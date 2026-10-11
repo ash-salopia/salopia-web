@@ -348,7 +348,7 @@ export async function addExercisesToSession(
 
 export async function updateSession(
   sessionId: string,
-  patch: Partial<Pick<Session, "name" | "date" | "type" | "hyrox_type" | "hyrox_config" | "cardio_type" | "cardio_config" | "recovery_category" | "recovery_format" | "recovery_config" | "is_primer" | "session_notes" | "warmup_notes" | "cooldown_notes" | "session_notes_video_url" | "warmup_video_url" | "cooldown_video_url" | "duration_min" | "rpe" | "sport_config" | "time_of_day">>
+  patch: Partial<Pick<Session, "name" | "date" | "type" | "hyrox_type" | "hyrox_config" | "cardio_type" | "cardio_config" | "recovery_category" | "recovery_format" | "recovery_config" | "is_primer" | "session_notes" | "warmup_notes" | "cooldown_notes" | "session_notes_video_url" | "warmup_video_url" | "cooldown_video_url" | "session_notes_template_id" | "warmup_notes_template_id" | "cooldown_notes_template_id" | "duration_min" | "rpe" | "sport_config" | "time_of_day">>
 ): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("sessions").update(patch).eq("id", sessionId);

@@ -97,6 +97,7 @@ export async function createProgrammeFromTemplate(template: Template): Promise<P
     recovery_format: def.recovery_format,
     recovery_config: def.recovery_config,
     notes: def.notes ?? "",
+    notes_template_id: (def as any).notes_template_id ?? null, // 0111
     sort_order: i,
     // Templates carry a days[]-weekday-repeat concept, not real dates, so
     // there's no rest-day pattern to preserve here - one day per def.
@@ -167,6 +168,7 @@ export async function createProgrammeFromSessions(sessions: Session[], name: str
     recovery_format: s.recovery_format,
     recovery_config: s.recovery_config,
     notes: s.session_notes ?? "",
+    notes_template_id: (s as any).session_notes_template_id ?? null, // 0111
     sort_order: i,
     day_offset: rangeStart ? daysBetween(rangeStart, s.date) : i,
   }));
@@ -282,6 +284,7 @@ export async function addTemplateDefsToProgramme(
     recovery_format: def.recovery_format,
     recovery_config: def.recovery_config,
     notes: def.notes ?? "",
+    notes_template_id: (def as any).notes_template_id ?? null, // 0111
     sort_order: sortOrderStart + i,
     day_offset: sortOrderStart + i,
   }));
@@ -343,6 +346,7 @@ export async function loadProgrammeSessionForAthlete(
       recovery_format: programmeSession.recovery_format,
       recovery_config: programmeSession.recovery_config,
       session_notes: programmeSession.notes ?? "",
+      session_notes_template_id: (programmeSession as any).notes_template_id ?? null, // 0111
       // source_session_id is a self-referencing FK into sessions(id) -
       // programmeSession.id is a programme_sessions row, a different
       // table/id-space entirely, so it can never satisfy that FK. Left

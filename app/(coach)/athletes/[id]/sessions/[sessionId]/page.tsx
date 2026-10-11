@@ -343,6 +343,18 @@ export default function SessionDetailPage() {
     }
   };
 
+  // Tracks which note template (if any) each field currently equals
+  // verbatim (0111), so editing that template later can offer to push
+  // the update here. See SessionNotesBlock's onTemplateIdChange.
+  const handleSessionNotesTemplateIdChange = async (session_notes_template_id: string | null) => {
+    setSession((prev) => (prev ? { ...prev, session_notes_template_id } : prev));
+    try {
+      await updateSession(sessionId, { session_notes_template_id });
+    } catch (e) {
+      console.error("Could not save session notes template link:", e);
+    }
+  };
+
   const handleWarmupNotesChange = async (warmup_notes: string) => {
     setSession((prev) => (prev ? { ...prev, warmup_notes } : prev));
     try {
@@ -352,12 +364,30 @@ export default function SessionDetailPage() {
     }
   };
 
+  const handleWarmupNotesTemplateIdChange = async (warmup_notes_template_id: string | null) => {
+    setSession((prev) => (prev ? { ...prev, warmup_notes_template_id } : prev));
+    try {
+      await updateSession(sessionId, { warmup_notes_template_id });
+    } catch (e) {
+      console.error("Could not save warm-up notes template link:", e);
+    }
+  };
+
   const handleCooldownNotesChange = async (cooldown_notes: string) => {
     setSession((prev) => (prev ? { ...prev, cooldown_notes } : prev));
     try {
       await updateSession(sessionId, { cooldown_notes } as any);
     } catch (e) {
       console.error("Could not save cool-down notes:", e);
+    }
+  };
+
+  const handleCooldownNotesTemplateIdChange = async (cooldown_notes_template_id: string | null) => {
+    setSession((prev) => (prev ? { ...prev, cooldown_notes_template_id } : prev));
+    try {
+      await updateSession(sessionId, { cooldown_notes_template_id });
+    } catch (e) {
+      console.error("Could not save cool-down notes template link:", e);
     }
   };
 
@@ -1048,6 +1078,7 @@ export default function SessionDetailPage() {
       <SessionNotesBlock
         value={(session as any).session_notes ?? ""}
         onChange={handleSessionNotesChange}
+        onTemplateIdChange={handleSessionNotesTemplateIdChange}
         sessionType={session.type}
         videoUrl={(session as any).session_notes_video_url ?? ""}
         onVideoUrlChange={handleSessionNotesVideoUrlChange}
@@ -1057,6 +1088,7 @@ export default function SessionDetailPage() {
         <SessionNotesBlock
           value={(session as any).warmup_notes ?? ""}
           onChange={handleWarmupNotesChange}
+          onTemplateIdChange={handleWarmupNotesTemplateIdChange}
           sessionType={session.type}
           label="Warm-up"
           icon="🔥"
@@ -1204,6 +1236,7 @@ export default function SessionDetailPage() {
         <SessionNotesBlock
           value={(session as any).cooldown_notes ?? ""}
           onChange={handleCooldownNotesChange}
+          onTemplateIdChange={handleCooldownNotesTemplateIdChange}
           sessionType={session.type}
           label="Cool-down"
           icon="🧊"

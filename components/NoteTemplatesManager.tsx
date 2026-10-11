@@ -11,7 +11,8 @@ import { useState, useEffect } from "react";
 import {
   listNoteTemplates, saveNoteTemplate,
   updateNoteTemplate, deleteNoteTemplate,
-  type NoteTemplate, type NoteCategory,
+  propagateNoteTemplateUpdate,
+  type NoteTemplate, type NoteCategory, type PropagateResult,
 } from "@/lib/data/note-templates";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import NoteCategoryPicker, { CATEGORIES, CATEGORY_LABELS } from "@/components/NoteCategoryPicker";
@@ -24,6 +25,13 @@ export default function NoteTemplatesManager() {
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState({ name: "", content: "", categories: [] as NoteCategory[], video_url: "" });
   const [saving, setSaving] = useState(false);
+  // "Update everywhere" prompt (0111) - offered right after saving an
+  // edit that actually changed the template's content, since that's
+  // the only moment we still have the pre-edit text to diff sessions/
+  // templates/programmes against (see propagateNoteTemplateUpdate).
+  const [pendingPropagate, setPendingPropagate] = useState<{ id: string; name: string; oldContent: string; newContent: string } | null>(null);
+  const [propagating, setPropagating] = useState(false);
+  const [propagateResult, setPropagateResult] = useState<PropagateResult | null>(null);
 
   useEffect(() => { load(); }, []);
 
@@ -51,14 +59,35 @@ export default function NoteTemplatesManager() {
   };
 
   const handleUpdate = async (t: NoteTemplate) => {
+    const original = templates.find(x => x.id === t.id);
     setSaving(true);
     try {
       await updateNoteTemplate(t.id, { name: t.name, content: t.content, categories: t.categories, video_url: t.video_url });
       setTemplates(prev => prev.map(x => x.id === t.id ? t : x));
       setEditingId(null);
+      // Only offer the push if the content itself actually changed —
+      // a name/category/video-only edit has nothing for existing
+      // sessions/templates/programmes to pick up.
+      if (original && original.content !== t.content) {
+        setPropagateResult(null);
+        setPendingPropagate({ id: t.id, name: t.name, oldContent: original.content, newContent: t.content });
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not save");
     } finally { setSaving(false); }
+  };
+
+  const handlePropagate = async () => {
+    if (!pendingPropagate) return;
+    setPropagating(true);
+    try {
+      const result = await propagateNoteTemplateUpdate(pendingPropagate.id, pendingPropagate.oldContent, pendingPropagate.newContent);
+      setPropagateResult(result);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update existing sessions/templates/programmes");
+    } finally {
+      setPropagating(false);
+    }
   };
 
   const handleDelete = async (id: string, name: string) => {
@@ -91,6 +120,39 @@ export default function NoteTemplatesManager() {
       </div>
 
       {error && <div style={s.error}>{error}</div>}
+
+      {pendingPropagate && (
+        <div style={s.propagateBox}>
+          {propagateResult ? (
+            <>
+              <div style={s.propagateTitle}>✓ Updated &quot;{pendingPropagate.name}&quot; everywhere</div>
+              <div style={s.propagateDetail}>
+                {propagateResult.sessionsUpdated} upcoming session note{propagateResult.sessionsUpdated === 1 ? "" : "s"}
+                {propagateResult.sessionsSkipped > 0 ? ` (${propagateResult.sessionsSkipped} skipped — already edited since)` : ""},{" "}
+                {propagateResult.templateDefsUpdated} saved Template{propagateResult.templateDefsUpdated === 1 ? "" : "s"}
+                {propagateResult.templateDefsSkipped > 0 ? ` (${propagateResult.templateDefsSkipped} skipped)` : ""},{" "}
+                {propagateResult.programmeSessionsUpdated} saved Programme session{propagateResult.programmeSessionsUpdated === 1 ? "" : "s"}
+                {propagateResult.programmeSessionsSkipped > 0 ? ` (${propagateResult.programmeSessionsSkipped} skipped)` : ""}.
+              </div>
+              <button style={s.cancelBtn} onClick={() => setPendingPropagate(null)}>Done</button>
+            </>
+          ) : (
+            <>
+              <div style={s.propagateTitle}>You edited &quot;{pendingPropagate.name}&quot;</div>
+              <div style={s.propagateDetail}>
+                Push this update to every upcoming session, saved Template, and saved Programme that's still using the old text?
+                Anything a coach has since customized for a specific athlete/session is left alone.
+              </div>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button style={s.cancelBtn} onClick={() => setPendingPropagate(null)}>Not now</button>
+                <button style={{ ...s.saveBtn, flex: "none", padding: "9px 16px", opacity: propagating ? 0.6 : 1 }} disabled={propagating} onClick={handlePropagate}>
+                  {propagating ? "Updating…" : "Update everywhere"}
+                </button>
+              </div>
+            </>
+          )}
+        </div>
+      )}
 
       {/* Create form */}
       {creating && (
@@ -201,6 +263,9 @@ const s: Record<string, React.CSSProperties> = {
   subtitle: { fontSize: 12, color: "var(--mute)" },
   addBtn: { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", flexShrink: 0 },
   error: { background: "#2a0c0c", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 12 },
+  propagateBox: { background: "var(--panel)", border: "1px solid var(--accent)44", borderRadius: 10, padding: 14, marginBottom: 16, display: "flex", flexDirection: "column" as const, gap: 8 },
+  propagateTitle: { fontSize: 13, fontWeight: 700, color: "var(--text)" },
+  propagateDetail: { fontSize: 12, color: "var(--mute)", lineHeight: 1.5 },
   empty: { color: "var(--mute)", fontSize: 13, padding: "16px 0" },
   group: { marginBottom: 20 },
   groupLabel: { fontSize: 11, fontWeight: 700, color: "var(--mute)", textTransform: "uppercase" as const, letterSpacing: "0.06em", marginBottom: 8 },

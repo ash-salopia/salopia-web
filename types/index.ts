@@ -439,6 +439,9 @@ export interface Session {
   session_notes_video_url: string | null; // 0105 — optional video link on the Session Notes block
   warmup_video_url: string | null; // 0105 — optional video link on the Warm-up block
   cooldown_video_url: string | null; // 0105 — optional video link on the Cool-down block
+  session_notes_template_id: string | null; // 0111 — which session_note_templates row this was applied from verbatim, if any; null once hand-edited since
+  warmup_notes_template_id: string | null; // 0111
+  cooldown_notes_template_id: string | null; // 0111
   athlete_notes: string | null; // 0033 — athlete's own note on the session, separate from the coach's session_notes
   athlete_notes_acknowledged: boolean; // 0036 — coach has dismissed this note off the dashboard
   source_session_id: string | null; // 0029 — links copies back to their original for future-update propagation
@@ -484,6 +487,7 @@ export interface TemplateDef {
   recovery_format: RecoveryFormat | null; // 0046
   recovery_config: RecoveryConfig; // 0046
   notes: string; // 0055 — snapshot of the source session's session_notes
+  notes_template_id: string | null; // 0111 — carried forward from the source session's session_notes_template_id at snapshot time, if any
   sort_order: number;
   created_at: string;
 }
@@ -570,6 +574,7 @@ export interface ProgrammeSession {
   recovery_format: RecoveryFormat | null; // 0046
   recovery_config: RecoveryConfig; // 0046
   notes: string; // 0055 — snapshot of the source session's session_notes
+  notes_template_id: string | null; // 0111 — carried forward from the source session/template def's tracked template id, if any
   sort_order: number;
   day_offset: number; // 0056 — day number relative to the first session in the saved range (0-indexed), preserves rest-day gaps when loaded back onto a calendar
 }
