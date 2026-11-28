@@ -310,7 +310,8 @@ export default function LiveGroupPage() {
     const ahead  = addDays(today, 7);    // only show up to 1 week ahead
     return sessions
       .filter((s) => s.athlete_id === athleteId && s.date >= cutoff && s.date <= ahead)
-      .sort((a, b) => a.date < b.date ? -1 : 1);
+      // Same-day sessions in the order they were made (AM before PM).
+      .sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : String((a as any).created_at ?? "").localeCompare(String((b as any).created_at ?? "")));
   };
 
   const getActiveSession = (athleteId: string): Session | null => {
@@ -322,6 +323,16 @@ export default function LiveGroupPage() {
     return choices.find((s) => s.date === today)
       ?? choices.filter((s) => s.date > today)[0]
       ?? choices[choices.length - 1];
+  };
+
+  // Every session this athlete has on the active session's day (e.g. AM
+  // strength + PM conditioning) - Live Group shows them all stacked so
+  // the coach scrolls between them instead of re-picking from the
+  // dropdown every time they switch athlete.
+  const getDaySessions = (athleteId: string): Session[] => {
+    const active = getActiveSession(athleteId);
+    if (!active) return [];
+    return athleteSessions(athleteId).filter((s) => s.date === active.date);
   };
 
   const setSessionPin = (athleteId: string, sessionId: string) => {
@@ -663,22 +674,22 @@ export default function LiveGroupPage() {
   // session data replaces the initial empty state, which a signature
   // tied only to activeTab/sessionMap would miss entirely.
   const targetsAthlete = shownAthletes.find((a) => a.id === activeTab) ?? shownAthletes[0];
-  const targetsSess = targetsAthlete ? getActiveSession(targetsAthlete.id) : null;
-  const percentSignature = (targetsSess?.exercises ?? [])
+  const targetsExercises = targetsAthlete ? getDaySessions(targetsAthlete.id).flatMap((x) => x.exercises ?? []) : [];
+  const percentSignature = targetsExercises
     .map((e) => `${e.id}:${e.use_percent_1rm ? (e.set_percents ?? []).join(",") : ""}:${e.use_rir ? (e.set_rir ?? []).join(",") : ""}`)
     .join("|");
 
   useEffect(() => {
     const athlete = shownAthletes.find((a) => a.id === activeTab) ?? shownAthletes[0];
-    const sess = athlete ? getActiveSession(athlete.id) : null;
+    const dayExercises = athlete ? getDaySessions(athlete.id).flatMap((x) => x.exercises ?? []) : [];
     // Computed for every %1RM/RIR (0112) exercise in the active session
     // (not just whichever one happens to be expanded), so the compact
     // per-set dots can capture a target on tap too, not only the
     // expanded set editor.
-    const withPercent = (sess?.exercises ?? []).filter(
+    const withPercent = dayExercises.filter(
       (e) => e.use_percent_1rm && (e.set_percents ?? []).some((p) => p)
     );
-    const withRIR = (sess?.exercises ?? []).filter(
+    const withRIR = dayExercises.filter(
       (e) => e.use_rir && (e.set_rir ?? []).some((r) => r)
     );
     if (!athlete || (!withPercent.length && !withRIR.length)) return;
@@ -722,7 +733,14 @@ export default function LiveGroupPage() {
   const activeAthlete = shownAthletes.find((a) => a.id === activeTab) ?? shownAthletes[0];
   const activeSess    = activeAthlete ? getActiveSession(activeAthlete.id) : null;
   const sessChoices   = activeAthlete ? athleteSessions(activeAthlete.id) : [];
-  const meta          = TYPE_META[activeSess?.type ?? "strength"];
+  const daySessions   = activeAthlete ? getDaySessions(activeAthlete.id) : [];
+  const multiDay      = daySessions.length > 1;
+  // Dropdown picks a DAY - one option per date, naming every session on it.
+  const dayChoices = sessChoices.reduce<{ date: string; sessions: Session[] }[]>((acc, x) => {
+    const last = acc[acc.length - 1];
+    if (last && last.date === x.date) last.sessions.push(x); else acc.push({ date: x.date, sessions: [x] });
+    return acc;
+  }, []);
 
   // Library search for the quick exercise-edit popup's name field -
   // same substring-match-anywhere convention as ExerciseCard's own
@@ -841,21 +859,23 @@ export default function LiveGroupPage() {
                   {activeAthlete.group && <div style={s.panelGroup}>{activeAthlete.group}</div>}
                 </div>
                 <div style={s.sesRow}>
-                  {sessChoices.length > 1 ? (
-                    <select style={s.sesSelect} value={activeSess?.id ?? ""}
+                  {dayChoices.length > 1 ? (
+                    <select style={s.sesSelect} value={daySessions[0]?.id ?? ""}
                       onChange={(e) => setSessionPin(activeAthlete.id, e.target.value)}>
-                      {sessChoices.map((sess) => (
-                        <option key={sess.id} value={sess.id}>
-                          {fmtDate(sess.date)} - {sess.name}
+                      {dayChoices.map((d) => (
+                        <option key={d.date} value={d.sessions[0].id}>
+                          {fmtDate(d.date)} - {d.sessions.map((x) => x.name || "Session").join(" + ")}
                         </option>
                       ))}
                     </select>
+                  ) : multiDay ? (
+                    <div style={s.sesSingle}>{fmtDate(daySessions[0].date)} - {daySessions.length} sessions</div>
                   ) : activeSess ? (
                     <div style={s.sesSingle}>{fmtDate(activeSess.date)} - {activeSess.name}</div>
                   ) : (
                     <div style={s.sesNone}>No upcoming sessions</div>
                   )}
-                  {activeSess && (
+                  {activeSess && !multiDay && (
                     <button
                       style={{ ...s.noteBtn, ...(activeSess.session_notes?.trim() ? s.noteBtnActive : {}) }}
                       disabled={control.readOnly}
@@ -870,7 +890,7 @@ export default function LiveGroupPage() {
                       ✅
                     </button>
                   )}
-                  {activeSess && (
+                  {activeSess && !multiDay && (
                     <button style={s.openBtn}
                       onClick={() => router.push(`/athletes/${activeAthlete.id}/sessions/${activeSess.id}`)}>
                       Open full session →
@@ -879,6 +899,32 @@ export default function LiveGroupPage() {
                 </div>
               </div>
 
+              {daySessions.map((activeSess, dayIdx) => {
+              const meta = TYPE_META[activeSess.type ?? "strength"];
+              return (
+              <div key={activeSess.id} style={multiDay ? s.daySession : undefined}>
+              {multiDay && (
+                <div style={s.daySessionHead}>
+                  <div style={s.daySessionName}>
+                    <span style={s.daySessionCount}>{dayIdx + 1}/{daySessions.length}</span>
+                    {activeSess.name || "Session"}
+                  </div>
+                  <div style={s.sesRow}>
+                    <button
+                      style={{ ...s.noteBtn, ...(activeSess.session_notes?.trim() ? s.noteBtnActive : {}) }}
+                      disabled={control.readOnly}
+                      onClick={() => openSessionNote(activeSess)}
+                      title={activeSess.session_notes?.trim() ? "Edit session note" : "Add session note"}
+                    >
+                      📝 {activeSess.session_notes?.trim() ? "Session note" : "Add note"}
+                    </button>
+                    <button style={s.openBtn}
+                      onClick={() => router.push(`/athletes/${activeAthlete.id}/sessions/${activeSess.id}`)}>
+                      Open full session →
+                    </button>
+                  </div>
+                </div>
+              )}
               {/* Everything editable below is locked while another
                   device controls Live Group (rows still expand). */}
               <fieldset disabled={control.readOnly} style={s.lockFieldset}>
@@ -939,12 +985,12 @@ export default function LiveGroupPage() {
                     // will take over once data comes in.
                     const expectedProgress = !bestSignal && !totalSignal ? (prevEx?.progress || null) : null;
                     return (
-                      <div key={ex.id} style={s.exBlock}>
+                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
                         {/* Clickable exercise header row */}
-                        <div style={s.exRow} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
+                        <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
                           <span style={s.exOrder}>{ex.order || String(i + 1)}</span>
                           <div style={s.exMeta}>
-                            <span style={s.exName}>{ex.name || "-"}</span>
+                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
                             {(ex.sets || ex.reps || ex.time || ex.target_load) && (
                               <span style={s.exPrescription}>
                                 {[ex.sets ? `${ex.sets}×` : "", ex.time || ex.reps, ex.target_load]
@@ -1335,11 +1381,11 @@ export default function LiveGroupPage() {
                       }));
 
                     return (
-                      <div key={ex.id} style={s.exBlock}>
-                        <div style={s.exRow} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
+                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
+                        <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
                           <span style={s.exOrder}>{ex.order || "-"}</span>
                           <div style={s.exMeta}>
-                            <span style={s.exName}>{ex.name || "-"}</span>
+                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
                             <span style={s.exPrescription}>
                               {ex.sets}×{reps}{(ex as any).distance ? ` · ${(ex as any).distance}` : ""}
                               {!completionOnly && tracked.length ? ` · ${tracked.map((k) => PS_METRIC_META[k].short).join(" / ")}` : ""}
@@ -1453,6 +1499,9 @@ export default function LiveGroupPage() {
                   {meta.label} session - use "Open full session" above for the timer &amp; log.
                 </div>
               )}
+              </div>
+              );
+              })}
 
               {!activeSess && (
                 <div style={s.noEx}>
@@ -1645,6 +1694,10 @@ const s: Record<string, React.CSSProperties> = {
   sesRow:       { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" as const },
   sesSelect:    { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 8, padding: "7px 10px", fontSize: 13 },
   sesSingle:    { fontSize: 13, color: "var(--mute)" },
+  daySession:   { borderTop: "1px solid var(--line)", paddingTop: 14, marginTop: 14 },
+  daySessionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 },
+  daySessionName: { display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "var(--text)", minWidth: 0 },
+  daySessionCount: { fontSize: 11, fontWeight: 700, color: "var(--mute)", border: "1px solid var(--line)", borderRadius: 6, padding: "2px 6px" },
   sesNone:      { fontSize: 13, color: "var(--mute)", fontStyle: "italic" as const },
   openBtn:      { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" },
   noteBtn:      { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" },
@@ -1653,7 +1706,11 @@ const s: Record<string, React.CSSProperties> = {
   exList:       { display: "flex", flexDirection: "column" as const, gap: 6 },
   noEx:         { fontSize: 13, color: "var(--mute)", padding: "8px 0" },
   addExBtn:     { marginTop: 4, width: "100%", background: "transparent", border: "1px dashed var(--line)", color: "var(--mute)", borderRadius: 8, padding: "10px 0", fontSize: 13, cursor: "pointer" },
-  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden" },
+  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden", border: "2px solid transparent" },
+  // The exercise being logged (expanded) - theme-colour border + name so
+  // it's obvious which one you're entering sets for.
+  exBlockActive: { borderColor: "var(--accent)", boxShadow: "0 0 0 3px var(--accent-dim)" },
+  exNameActive: { color: "var(--accent)" },
   exRow:        { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer" },
   exOrder:      { fontSize: 12, fontWeight: 800, color: "var(--accent)", minWidth: 24, flexShrink: 0 },
   exMeta:       { display: "flex", flexDirection: "column" as const, flex: 1, minWidth: 0 },
@@ -1669,7 +1726,11 @@ const s: Record<string, React.CSSProperties> = {
   // (the exercise name, flex:1 minWidth:0) gets more of the row's
   // width back on a narrow phone screen instead of being the only
   // thing that shrinks.
-  exRightMobile:{ flexDirection: "column" as const, alignItems: "flex-end", gap: 3 },
+  // Phones: wrap long names instead of cutting them to "Bulga…".
+  exNameMobile: { whiteSpace: "normal" as const },
+  // Phones: name gets the full width, dots + buttons go on a line below.
+  exRowMobile:  { flexWrap: "wrap" as const, rowGap: 6 },
+  exRightMobile:{ flexBasis: "100%", justifyContent: "space-between", flexWrap: "wrap" as const, gap: 6 },
   dotsRow:      { display: "flex", alignItems: "center", gap: 8 },
   thumbRow:     { display: "flex", alignItems: "center", gap: 2 },
   thumbBtn:     { background: "transparent", border: "1px solid var(--line)", borderRadius: 6, padding: "2px 5px", fontSize: 12, cursor: "pointer", opacity: 0.5, lineHeight: 1 },

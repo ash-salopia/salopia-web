@@ -7,9 +7,10 @@
 // Premium tier: full white-label - name, logo, colours.
 // ============================================================
 
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { createClient } from "@/lib/supabase-browser";
-import type { OrgBranding, OrgTier } from "@/types/branding";
+import type { LogoBackdrop, OrgBranding, OrgTier } from "@/types/branding";
+import { detectLogoTone, logoBacking, LOGO_BACKDROP_OPTIONS } from "@/lib/logo-tone";
 import CollapsibleSection from "@/components/CollapsibleSection";
 
 interface Props {
@@ -42,6 +43,13 @@ export default function BrandingSettings({ orgId, orgName, tier, branding: initi
 
   const isPremium = tier === "premium";
   const isOwner = role === "owner";
+
+  // Logos uploaded before tones were stored: work it out now so the
+  // preview is right (saved with the next "Save branding").
+  useEffect(() => {
+    if (!branding.logo_url || branding.logo_tone) return;
+    detectLogoTone(branding.logo_url).then(tone => tone && setBranding(b => (b.logo_url === branding.logo_url ? { ...b, logo_tone: tone } : b)));
+  }, [branding.logo_url, branding.logo_tone]);
 
   async function handleSave() {
     if (!isOwner) return;
@@ -86,7 +94,11 @@ export default function BrandingSettings({ orgId, orgName, tier, branding: initi
       const res = await fetch("/api/org-logo", { method: "POST", body: formData });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Upload failed");
-      setBranding(b => ({ ...b, logo_url: data.logo_url }));
+      // Light or dark logo? Read from the file itself so reports can put
+      // a backing behind a white logo (lib/logo-tone.ts).
+      const local = URL.createObjectURL(file);
+      const tone = await detectLogoTone(local).finally(() => URL.revokeObjectURL(local));
+      setBranding(b => ({ ...b, logo_url: data.logo_url, logo_tone: tone ?? undefined }));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Upload failed");
     } finally {
@@ -164,7 +176,7 @@ export default function BrandingSettings({ orgId, orgName, tier, branding: initi
             {branding.logo_url && (
               <div style={s.logoPreview}>
                 <img src={branding.logo_url} alt="Logo" style={{ height: 40, objectFit: "contain" }} />
-                <button style={s.removeLogoBtn} onClick={() => setBranding(b => ({ ...b, logo_url: undefined }))}>
+                <button style={s.removeLogoBtn} onClick={() => setBranding(b => ({ ...b, logo_url: undefined, logo_tone: undefined }))}>
                   Remove
                 </button>
               </div>
@@ -175,6 +187,32 @@ export default function BrandingSettings({ orgId, orgName, tier, branding: initi
               {uploading ? "Uploading…" : "Upload logo"}
             </button>
           </div>
+
+          {branding.logo_url && (
+            <div style={s.section}>
+              <div style={s.sectionLabel}>Logo background on reports</div>
+              <div style={s.sectionDesc}>
+                Reports are printed on white. A white or very light logo is put on a dark background so it can still be seen; a dark logo is put on white where it sits on colour.
+              </div>
+              <select
+                value={branding.logo_backdrop ?? "auto"}
+                onChange={e => setBranding(b => ({ ...b, logo_backdrop: e.target.value as LogoBackdrop }))}
+                style={s.input}
+              >
+                {LOGO_BACKDROP_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+              <div style={s.logoPreviewRow}>
+                {(["light", "dark"] as const).map(surface => {
+                  const bg = logoBacking({ logoTone: branding.logo_tone ?? null, logoBackdrop: branding.logo_backdrop ?? "auto" } as any, surface);
+                  return (
+                    <div key={surface} style={{ ...s.logoSurface, background: surface === "light" ? "#ffffff" : "#1f3b63" }}>
+                      <img src={branding.logo_url} alt="" style={{ height: 30, maxWidth: 140, objectFit: "contain", display: "block", ...(bg ? { background: bg, borderRadius: 6, padding: "4px 8px" } : {}) }} />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
 
           <div style={s.section}>
             <div style={s.sectionLabel}>Footer credit</div>
@@ -230,6 +268,8 @@ const s: Record<string, React.CSSProperties> = {
   colourPicker: { width: 28, height: 28, padding: 0, border: "none", borderRadius: 6, cursor: "pointer", background: "none" },
   preview: { background: "var(--panel)", border: "1px solid", borderRadius: 10, padding: "12px 16px", display: "flex", alignItems: "center", justifyContent: "space-between" },
   input: { width: "100%", background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 8, padding: "9px 12px", fontSize: 14 },
+  logoPreviewRow: { display: "flex", gap: 10, flexWrap: "wrap", marginTop: 10 },
+  logoSurface: { borderRadius: 8, padding: "12px 16px", border: "1px solid var(--line)", display: "flex", alignItems: "center" },
   logoPreview: { display: "flex", alignItems: "center", gap: 12, marginBottom: 10, background: "var(--ink)", borderRadius: 8, padding: "10px 14px" },
   removeLogoBtn: { background: "transparent", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 6, padding: "4px 10px", fontSize: 12, cursor: "pointer" },
   uploadBtn: { background: "var(--ink)", border: "1px dashed var(--line)", color: "var(--mute)", borderRadius: 8, padding: "9px 16px", fontSize: 13, cursor: "pointer" },

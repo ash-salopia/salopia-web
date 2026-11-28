@@ -35,6 +35,7 @@ import {
   type SquadCardioMetricOption,
 } from "@/lib/squad-report";
 import { METRIC_META } from "@/lib/cardio-metrics";
+import { useIsMobile } from "@/lib/use-is-mobile";
 
 type Tab = "athletes" | "squad";
 
@@ -145,6 +146,7 @@ async function fetchAiSummary(
 }
 
 export default function ReportingPage() {
+  const isMobile = useIsMobile();
   const { canExport } = useCoachPermissions();
   const [tab, setTab] = useState<Tab>("athletes");
 
@@ -747,7 +749,7 @@ export default function ReportingPage() {
       </div>
 
       {tab === "athletes" ? (
-        <div style={s.layout}>
+        <div style={isMobile ? s.layoutMobile : s.layout}>
           <div style={s.col}>
             <div style={s.card}>
               <div style={s.cardTitle}>Athletes</div>
@@ -991,7 +993,7 @@ export default function ReportingPage() {
           </div>
         </div>
       ) : (
-        <div style={s.layout}>
+        <div style={isMobile ? s.layoutMobile : s.layout}>
           <div style={s.col}>
             <div style={s.card}>
               <div style={s.cardTitle}>Group</div>
@@ -1394,6 +1396,7 @@ const s: Record<string, React.CSSProperties> = {
   tabBtn: { background: "transparent", border: "none", color: "var(--mute)", padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", borderRadius: 8 },
   tabBtnActive: { background: "var(--accent-dim)", color: "var(--accent)" },
   layout: { display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" },
+  layoutMobile: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 },
   col: { display: "flex", flexDirection: "column", gap: 16 },
   card: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, padding: 16 },
   cardTitle: { fontSize: 13, fontWeight: 700, color: "var(--text)", marginBottom: 12, textTransform: "uppercase" as const, letterSpacing: "0.04em" },

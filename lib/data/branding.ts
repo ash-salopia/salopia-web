@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase-browser";
 import { resolveBranding, DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
+import { withLogoTone } from "@/lib/logo-tone";
 
 // Client-side counterpart to app/(coach)/layout.tsx's server-side
 // branding resolution - needed anywhere a coach page builds a PDF in
@@ -21,5 +22,5 @@ export async function getMyBranding(): Promise<ResolvedBranding> {
 
   const org = Array.isArray(coach?.organisations) ? coach.organisations[0] : coach?.organisations;
   if (!org) return DEFAULT_BRANDING;
-  return resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} });
+  return withLogoTone(resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} }));
 }

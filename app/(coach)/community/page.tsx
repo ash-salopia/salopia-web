@@ -426,7 +426,7 @@ function GroupsTab({ groups, onGroupsChange }: {
                 )}
               </div>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
               {group.chat_enabled === false && <span style={s.offBadge}>Chat off</span>}
               {group.direct_messages_enabled === false && <span style={s.offBadge}>Coach msgs off</span>}
               <span style={s.memberCount}>{group.member_count ?? 0} members</span>
@@ -1161,8 +1161,8 @@ const s: Record<string, React.CSSProperties> = {
   headRow: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
   heading: { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 28, fontWeight: 700, color: "var(--text)", margin: 0 },
   errorBox: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 12 },
-  tabs: { display: "flex", gap: 4, borderBottom: "1px solid var(--line)", marginBottom: 20 },
-  tab: { background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "10px 16px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1 },
+  tabs: { display: "flex", gap: 4, borderBottom: "1px solid var(--line)", marginBottom: 20, overflowX: "auto", WebkitOverflowScrolling: "touch" },
+  tab: { whiteSpace: "nowrap", flexShrink: 0, background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "10px 16px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1 },
   tabActive: { color: "var(--text)", borderBottomColor: "var(--accent)" },
   loadingMsg: { fontSize: 14, color: "var(--mute)", padding: "20px 0" },
   tabContent: { display: "flex", flexDirection: "column", gap: 12 },

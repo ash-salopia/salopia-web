@@ -122,6 +122,9 @@ export default function ExerciseCard({
   progress,
   prescribeOnly = false,
 }: Props) {
+  const confirmRemove = () => {
+    if (confirm(`Delete "${exercise.name || "this exercise"}"? This can't be undone.`)) onRemove();
+  };
   const [applyFutureOn, setApplyFutureOn] = useState(false);
   const [eachSideInfoOpen, setEachSideInfoOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
@@ -260,7 +263,7 @@ export default function ExerciseCard({
           {prescSummary && <span style={styles.collapsedPresc}>{prescSummary}</span>}
           <button
             style={styles.removeBtn}
-            onClick={(e) => { e.stopPropagation(); onRemove(); }}
+            onClick={(e) => { e.stopPropagation(); confirmRemove(); }}
             title="Remove exercise"
           >
             ×
@@ -402,7 +405,7 @@ export default function ExerciseCard({
             ↪
           </button>
         )}
-        <button style={styles.removeBtn} onClick={(e) => { e.stopPropagation(); onRemove(); }}>
+        <button style={styles.removeBtn} onClick={(e) => { e.stopPropagation(); confirmRemove(); }}>
           ×
         </button>
       </div>
@@ -742,7 +745,7 @@ export default function ExerciseCard({
             <input
               value={exercise.target_pause ?? ""}
               onChange={(e) => onEditPresc({ target_pause: e.target.value.replace(/[^0-9.]/g, "") })}
-              placeholder="e.g. 2s"
+              placeholder="2s"
               inputMode="numeric"
               style={styles.miniInput}
             />
@@ -885,7 +888,7 @@ export default function ExerciseCard({
                 <input
                   value={set.pause ?? ""}
                   onChange={(e) => updateSet(i, { pause: e.target.value.replace(/[^0-9.]/g, "") })}
-                  placeholder={exercise.target_pause ? `${exercise.target_pause}s` : "pause s"}
+                  placeholder={exercise.target_pause ? `${exercise.target_pause}s` : "sec"}
                   inputMode="numeric"
                   style={styles.setInput}
                 />

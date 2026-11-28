@@ -196,6 +196,13 @@ export interface OrgSettings {
   // athletes and no new messages either way (DB triggers enforce it).
   direct_messages_enabled: boolean; // 1-to-1 coach <-> athlete messages
   group_chat_enabled: boolean; // Community group chats
+  // 0135 — athletes can request a Training Report from their app.
+  // "review": becomes a Dashboard task, the coach checks and sends it.
+  // "auto": built and sent with no review by the next open coach app.
+  report_requests_enabled: boolean;
+  report_request_mode: "review" | "auto";
+  // Auto mode only: also email it to the athlete's saved contact email.
+  report_request_email_contact: boolean;
 }
 
 // One picked strength lift + whether it gets a relative (÷BW) board, an
@@ -292,6 +299,9 @@ export const DEFAULT_SETTINGS: OrgSettings = {
   coaches_see_contact_details: true,
   direct_messages_enabled: true,
   group_chat_enabled: true,
+  report_requests_enabled: false,
+  report_request_mode: "review",
+  report_request_email_contact: false,
 };
 
 // Merge stored org settings over the defaults. A plain spread replaces nested

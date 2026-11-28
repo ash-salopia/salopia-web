@@ -10,6 +10,7 @@ import { DEFAULT_BRANDING } from "@/types/branding";
 import Avatar from "@/components/Avatar";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import SupportAgentChat from "@/components/SupportAgentChat";
+import AutoReportRunner from "@/components/AutoReportRunner";
 import { CoachPermissionsProvider } from "@/lib/use-coach-permissions";
 import { FULL_PERMISSIONS, type CoachPermissions } from "@/lib/coach-permissions";
 
@@ -182,6 +183,7 @@ export default function CoachShell({
         </aside>
         <main style={{ ...styles.main, ...(isMobile ? styles.mainMobile : {}) }}>
           <CoachPermissionsProvider value={permissions}>{children}</CoachPermissionsProvider>
+          <AutoReportRunner />
         </main>
       </div>
 
@@ -227,7 +229,7 @@ const styles: Record<string, React.CSSProperties> = {
   logo: { height: 42, width: "auto", objectFit: "contain" },
   // Phones: smaller logo and more room between it, Help and Sign out.
   headerMobile: { padding: "0 12px", gap: 14 },
-  logoMobile: { height: 28, width: "auto", maxWidth: "min(110px, 100%)", objectFit: "contain", display: "block" },
+  logoMobile: { height: 33, width: "auto", maxWidth: "min(130px, 100%)", objectFit: "contain", display: "block" },
   brandTextMobile: { fontSize: 16, letterSpacing: 1, whiteSpace: "nowrap" },
   smallBtn: { padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" },
   orgSeparator: { fontSize: 14, fontWeight: 400, color: "var(--mute)", letterSpacing: 0 },

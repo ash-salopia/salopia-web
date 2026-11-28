@@ -5,10 +5,10 @@
 // The middle button is the best guess for this set: what they typed on
 // the set before (or any set logged today), else the coach's %1RM target, else what they lifted on
 // this set last time, else the coach's kg load. Either side is one step
-// lighter / heavier, by the gym's own steps (lib/load-increments.ts:
+// lighter / heavier, snapped to weights the gym actually has (lib/load-increments.ts:
 // dumbbells, kettlebells, the smallest barbell plates, machines).
 
-import { DEFAULT_INCREMENTS, stepFor, type LoadIncrements } from "@/lib/load-increments";
+import { DEFAULT_INCREMENTS, neighbourLoads, type LoadIncrements } from "@/lib/load-increments";
 
 const num = (v: unknown): number | null => {
   const n = parseFloat(String(v ?? "").replace(/[^0-9.]/g, ""));
@@ -30,9 +30,7 @@ export function guessLoads(
     (lastTime?.length ? lastTime[Math.min(setIndex, lastTime.length - 1)] : null) ??
     num(ex.target_load);
   if (!base) return [];
-  const step = stepFor(ex.name, base, inc);
-  const r = (n: number) => Math.round(n * 100) / 100;
-  return [r(base - step), r(base), r(base + step)].filter((n, i, a) => n > 0 && a.indexOf(n) === i);
+  return neighbourLoads(ex.name, base, inc).filter((n, i, a) => n > 0 && a.indexOf(n) === i);
 }
 
 /**

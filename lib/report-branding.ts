@@ -14,6 +14,7 @@
 // always sits at the FOOT, regardless of tier.
 
 import type { ResolvedBranding } from "@/types/branding";
+import { logoBackingCss } from "@/lib/logo-tone";
 
 export const REPORT_CREDIT_TEXT = "Produced using visbuild.co.uk";
 
@@ -26,7 +27,7 @@ const esc = (s: string) =>
 export function brandHeaderHtml(branding: ResolvedBranding): string {
   const color = branding.primaryColor || "#1f6fd6";
   if (branding.logoUrl) {
-    return `<img src="${esc(branding.logoUrl)}" alt="${esc(branding.displayName)}" style="height:34px;max-width:230px;object-fit:contain;display:block" />`;
+    return `<img src="${esc(branding.logoUrl)}" alt="${esc(branding.displayName)}" style="height:34px;max-width:230px;object-fit:contain;display:block;${logoBackingCss(branding, "light")}" />`;
   }
   return `<div style="font-family:'Barlow Condensed',-apple-system,sans-serif;font-weight:700;font-size:22px;color:${esc(
     color,

@@ -9,6 +9,7 @@
 // Derivation lives in lib/data/testing.ts's buildTestReportView — this
 // file only lays the numbers out.
 
+import { logoBacking } from "@/lib/logo-tone";
 import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import type { ResolvedBranding } from "@/types/branding";
@@ -49,7 +50,7 @@ export default function TestReportBody({
     <div style={{ ...s.wrap, ...(pageBreak ? s.pageBreak : null) }}>
       <div style={s.brandRow}>
         {branding.logoUrl
-          ? <img src={branding.logoUrl} alt={branding.displayName} style={s.logo} />
+          ? <img src={branding.logoUrl} alt={branding.displayName} style={{ ...s.logo, ...(logoBacking(branding, "light") ? { background: logoBacking(branding, "light")!, borderRadius: 8, padding: "5px 9px" } : {}) }} />
           : <div style={{ ...s.brand, color: accent }}>{branding.displayName}</div>}
         <div style={s.athleteLine}>
           {athleteName}{athleteGroup ? ` · ${athleteGroup}` : ""} — Physical Testing Report

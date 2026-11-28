@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Icon from "@/components/ui/Icon";
 import { useParams, useRouter } from "next/navigation";
 import AthletePageHeading from "@/components/AthletePageHeading";
+import ReportRequestCard from "@/components/ReportRequestCard";
 
 // Training Reports the coach has shared to the athlete's app (0123).
 // Each opens the same /r/<id> page an emailed link goes to.
@@ -50,6 +51,7 @@ export default function AthleteReportsPage() {
       <AthletePageHeading title="Reports" />
 
       <div style={s.content}>
+        {token && <ReportRequestCard token={token} />}
         {error && <div style={s.errorBox}>{error}</div>}
         {loading ? (
           <div style={s.loading}>Loading…</div>

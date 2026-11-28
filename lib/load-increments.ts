@@ -62,16 +62,40 @@ export function kitFor(name: string): Kit {
   return "other";
 }
 
-/** The next weight up/down from `kg` for this exercise in this gym. */
-export function stepFor(name: string, kg: number, inc: LoadIncrements = DEFAULT_INCREMENTS): number {
-  switch (kitFor(name)) {
-    case "dumbbell": {
-      const [light, heavy] = inc.dumbbell.includes("-") ? inc.dumbbell.split("-").map(Number) : [Number(inc.dumbbell), Number(inc.dumbbell)];
-      return kg < 10 ? light : heavy;
-    }
-    case "kettlebell": return inc.kettlebell;
-    case "barbell": return inc.plate * 2;
-    case "machine": return inc.machine;
-    default: return kg < 12 ? 1 : inc.plate * 2;
+/**
+ * The real weights either side of `kg` for this exercise in this gym:
+ * [one lighter, `kg` snapped to a weight that exists, one heavier].
+ * Snapping matters - a %1RM target of 10.4kg on dumbbells that go
+ * 1kg to 10kg then 2.5kg must offer 9 / 10 / 12.5, never 9.4 / 10.4 / 11.4
+ * or 10.5. Unknown kit ("other") isn't snapped - we don't know its steps.
+ */
+export function neighbourLoads(name: string, kg: number, inc: LoadIncrements = DEFAULT_INCREMENTS): [number, number, number] {
+  const r = (n: number) => Math.round(n * 100) / 100;
+  const kit = kitFor(name);
+  if (kit === "dumbbell") {
+    const ladder = dumbbellLadder(inc.dumbbell);
+    let idx = 0;
+    for (let i = 1; i < ladder.length; i++) if (Math.abs(ladder[i] - kg) < Math.abs(ladder[idx] - kg)) idx = i;
+    return [ladder[idx - 1] ?? 0, ladder[idx], ladder[idx + 1] ?? r(ladder[idx] + (ladder[idx] - (ladder[idx - 1] ?? 0)))];
   }
+  if (kit === "other") {
+    const step = kg < 12 ? 1 : inc.plate * 2;
+    return [r(kg - step), r(kg), r(kg + step)];
+  }
+  const step = kit === "kettlebell" ? inc.kettlebell : kit === "barbell" ? inc.plate * 2 : inc.machine;
+  const snapped = r(Math.max(step, Math.round(kg / step) * step));
+  return [r(snapped - step), snapped, r(snapped + step)];
+}
+
+/** Every dumbbell weight that exists with these steps, lightest first. */
+export function dumbbellLadder(steps: DumbbellSteps): number[] {
+  const [light, heavy] = steps.includes("-") ? steps.split("-").map(Number) : [Number(steps), Number(steps)];
+  const out: number[] = [];
+  if (light === heavy) {
+    for (let w = light; w <= 120; w = Math.round((w + light) * 100) / 100) out.push(w);
+    return out;
+  }
+  for (let w = light; w <= 10; w += light) out.push(w);
+  for (let w = 10 + heavy; w <= 120; w = Math.round((w + heavy) * 100) / 100) out.push(w);
+  return out;
 }

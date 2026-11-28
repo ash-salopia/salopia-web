@@ -26,6 +26,8 @@ import { archiveAthlete, toggleLiveGroup, LiveGroupCapError, listGroups as listA
 import LiveGroupCapNotice from "@/components/LiveGroupCapNotice";
 import ReportRangeModal, { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/components/ReportRangeModal";
 import { getReportSchedule, markScheduledReportSent } from "@/lib/data/report-shares";
+import { getReportRequest, dismissReportRequest, requestReportOptions } from "@/lib/data/report-requests";
+import type { ReportRequest } from "@/lib/report-requests";
 import { updateAthleteTestingSchedule, updateAthlete } from "@/lib/data/athletes";
 import { recoverySessionCardLine } from "@/lib/recovery-constants";
 
@@ -358,6 +360,26 @@ export default function AthleteDetailPage() {
   // Deep link from the dashboard's "Athlete messages" panel
   useEffect(() => {
     if (searchParams.get("openMessages") === "1") setMessageOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Deep link from an athlete's report request (0135): build the report
+  // for the period they asked for, then open the Email dialog.
+  const [reportRequest, setReportRequest] = useState<ReportRequest | null>(null);
+  useEffect(() => {
+    const id = searchParams.get("reportRequest");
+    if (!id) return;
+    getReportRequest(id).then(async (r) => {
+      if (!r || r.athlete_id !== athleteId) return;
+      if (r.status !== "open" && r.status !== "failed" && r.status !== "processing") {
+        setFlash(r.status === "sent" ? "That report request has already been answered." : "That report request was cancelled.");
+        setTimeout(() => setFlash(""), 4000);
+        return;
+      }
+      setReportRequest(r);
+      setEmailOnOpen(true);
+      handleGenerateReport(r.range_start, r.range_end, await requestReportOptions(r));
+    });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -1319,8 +1341,16 @@ export default function AthleteDetailPage() {
           hasSavedContact={contact?.hasEmail ?? false}
           onAthleteEmailSaved={(email) => setContact({ visible: true, email, hasEmail: true })}
           initialEmailOpen={emailOnOpen}
-          onShared={() => { markScheduledReportSent(athleteId).catch(() => {}); }}
+          onShared={() => { markScheduledReportSent(athleteId).catch(() => {}); setReportRequest(null); }}
           onClose={() => { setReportData(null); setAiReportSummary(null); setSquadComparison(null); setEmailOnOpen(false); }}
+          requestBanner={reportRequest ? {
+            rangeLabel: reportRequest.range_label,
+            note: reportRequest.note,
+            onDismiss: () => {
+              if (!confirm(`Dismiss ${athlete.name.split(" ")[0]}'s report request without sending a report?`)) return;
+              dismissReportRequest(reportRequest.id).then(() => setReportRequest(null)).catch((e) => setError(e instanceof Error ? e.message : "Could not dismiss"));
+            },
+          } : undefined}
         />
       )}
 

@@ -37,6 +37,16 @@ textarea {
   font-family: inherit;
 }
 
+/* Browsers give text boxes a built-in minimum width (~150px), so a row
+   of flex:1 boxes (kg, %1RM, reps, pause, tick) couldn't shrink on a
+   phone and ran off the right edge. Let them shrink like any flex item;
+   boxes with an explicit width are unaffected. */
+input,
+select,
+textarea {
+  min-width: 0;
+}
+
 a {
   color: inherit;
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 
 // "Recommended actions" (beta) - one ranked to-do list at the top of the
 // coach Dashboard, built from the signals the Dashboard already loads
@@ -23,7 +24,7 @@ export interface RecAction {
   title: string;
   detail?: string;
   waitingDays?: number;
-  action: { label: string; kind: "message" | "athlete"; initialText?: string };
+  action: { label: string; kind: "message" | "athlete" | "link"; initialText?: string; href?: string };
 }
 
 export interface RecInputs {
@@ -36,6 +37,8 @@ export interface RecInputs {
   recovery: { athleteId: string; athleteName: string; lowCount: number }[];
   testsDue: { athleteId: string; athleteName: string; daysUntilTest: number }[];
   reportsDue: { athleteId: string; athleteName: string; daysOverdue: number }[];
+  // 0135 - athletes who asked for a report from their app.
+  reportRequests?: { id: string; athleteId: string; athleteName: string; rangeLabel: string; note: string; createdAt: string; failed: boolean }[];
   notTrained: { athleteId: string; athleteName: string }[];
   lowCompletion: { athleteId: string; athleteName: string; completionPct: number | null }[];
 }
@@ -158,6 +161,18 @@ export function buildRecommendedActions(inp: RecInputs, th: RecThresholds): RecA
       action: { label: "Testing", kind: "athlete" },
     });
   }
+  for (const r of inp.reportRequests ?? []) {
+    out.push({
+      id: `reportreq:${r.id}`,
+      severity: "high",
+      athleteId: r.athleteId,
+      athleteName: r.athleteName,
+      title: r.failed ? "Report requested - automatic send didn't work" : "Report requested",
+      detail: [r.rangeLabel, r.note ? `"${clip(r.note)}"` : ""].filter(Boolean).join(" · "),
+      waitingDays: daysSince(r.createdAt),
+      action: { label: "Build report", kind: "link", href: `/athletes/${r.athleteId}?reportRequest=${r.id}` },
+    });
+  }
   for (const r of inp.reportsDue) {
     out.push({
       id: `report:${r.athleteId}`,
@@ -212,6 +227,7 @@ export default function RecommendedActions({
   onMessage: (athleteId: string, athleteName: string, initialText?: string) => void;
   onOpenAthlete: (athleteId: string, label: string) => void;
 }) {
+  const router = useRouter();
   const [thresholds, setThresholds] = useState<RecThresholds>(DEFAULT_THRESHOLDS);
   const [done, setDone] = useState<Set<string>>(new Set());
   const [showAll, setShowAll] = useState(false);
@@ -300,7 +316,7 @@ export default function RecommendedActions({
               </div>
               <button
                 style={s.primary}
-                onClick={() => (i.action.kind === "message" ? onMessage(i.athleteId, i.athleteName, i.action.initialText) : onOpenAthlete(i.athleteId, i.action.label))}
+                onClick={() => (i.action.kind === "message" ? onMessage(i.athleteId, i.athleteName, i.action.initialText) : i.action.kind === "link" && i.action.href ? router.push(i.action.href) : onOpenAthlete(i.athleteId, i.action.label))}
               >
                 {i.action.label}
               </button>

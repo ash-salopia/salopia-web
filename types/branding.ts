@@ -3,6 +3,9 @@
 // ============================================================
 
 export type OrgTier = 'standard' | 'premium';
+// See lib/logo-tone.ts - keeps a white/dark logo visible on reports.
+export type LogoTone = 'light' | 'dark' | 'opaque';
+export type LogoBackdrop = 'auto' | 'dark' | 'white' | 'none';
 
 export interface OrgBranding {
   brand_name?: string;       // premium: replaces "VIS BUILD"
@@ -10,6 +13,8 @@ export interface OrgBranding {
   primary_color?: string;    // both: hex accent colour
   primary_color_dim?: string;// both: dim version for backgrounds
   show_powered_by?: boolean; // premium: show "Powered by VISBUILD.CO.UK" footer
+  logo_tone?: LogoTone;      // detected from the logo's pixels on upload
+  logo_backdrop?: LogoBackdrop; // owner's override for the backing behind the logo
 }
 
 export interface OrgWithBranding {
@@ -29,6 +34,8 @@ export interface ResolvedBranding {
   primaryColorDim: string;     // hex — for button backgrounds etc.
   isPremium: boolean;
   showPoweredBy: boolean;      // premium: optional footer credit
+  logoTone: LogoTone | null;
+  logoBackdrop: LogoBackdrop;
 }
 
 export const DEFAULT_BRANDING: ResolvedBranding = {
@@ -39,6 +46,8 @@ export const DEFAULT_BRANDING: ResolvedBranding = {
   primaryColorDim: "#002233",
   isPremium: false,
   showPoweredBy: false,
+  logoTone: null,
+  logoBackdrop: "auto",
 };
 
 export function resolveBranding(
@@ -55,5 +64,7 @@ export function resolveBranding(
     primaryColorDim: b.primary_color_dim ?? DEFAULT_BRANDING.primaryColorDim,
     isPremium,
     showPoweredBy: isPremium ? (b.show_powered_by ?? false) : false,
+    logoTone: b.logo_tone ?? null,
+    logoBackdrop: b.logo_backdrop ?? "auto",
   };
 }
