@@ -11,8 +11,9 @@
 // types for the on-screen header, which the PDF can't just assume.
 "use client";
 
-import { Image, Text, StyleSheet } from "@react-pdf/renderer";
+import { Image, Text, View, StyleSheet } from "@react-pdf/renderer";
 import type { ResolvedBranding } from "@/types/branding";
+import { logoBacking } from "@/lib/logo-tone";
 
 const style = StyleSheet.create({
   text: { fontFamily: "Helvetica-Bold", fontSize: 18, letterSpacing: 1 },
@@ -21,7 +22,9 @@ const style = StyleSheet.create({
 export default function BrandHeader({ branding }: { branding: ResolvedBranding }) {
   const isSvg = branding.logoUrl?.toLowerCase().split("?")[0].endsWith(".svg");
   if (branding.logoUrl && !isSvg) {
-    return <Image src={branding.logoUrl} style={{ height: 34, maxWidth: 200, objectFit: "contain" }} />;
+    const bg = logoBacking(branding, "light");
+    const img = <Image src={branding.logoUrl} style={{ height: 34, maxWidth: 200, objectFit: "contain" }} />;
+    return bg ? <View style={{ backgroundColor: bg, borderRadius: 6, paddingVertical: 5, paddingHorizontal: 9, alignSelf: "flex-start" }}>{img}</View> : img;
   }
   return <Text style={[style.text, { color: branding.primaryColor }]}>{branding.displayName}</Text>;
 }

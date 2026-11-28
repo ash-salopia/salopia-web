@@ -16,6 +16,7 @@ import { SESSION_TYPE_META } from "@/lib/report-options";
 import type { SquadComparisonContext, SquadComparisonMetric } from "@/lib/squad-comparison";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import { brandHeaderHtml, reportThemeColours, REPORT_CREDIT_TEXT } from "@/lib/report-branding";
+import { logoBackingCss } from "@/lib/logo-tone";
 import { daySpan, buildProgressRows, buildTrendSeries } from "@/lib/report-visuals";
 import EmailReportDialog from "@/components/reports/EmailReportDialog";
 import { PRINT_FLOW_CSS, tagPrintSections } from "@/lib/print-flow";
@@ -399,7 +400,7 @@ export default function ReportModal({
     if (style === "colour") {
       const c = reportThemeColours(branding);
       const brandMark = branding.logoUrl
-        ? `<img src="${esc(branding.logoUrl)}" alt="${esc(branding.displayName)}" style="height:30px;max-width:200px;object-fit:contain;display:block;background:#fff;border-radius:8px;padding:4px 8px" />`
+        ? `<img src="${esc(branding.logoUrl)}" alt="${esc(branding.displayName)}" style="height:30px;max-width:200px;object-fit:contain;display:block;${logoBackingCss(branding, "dark")}" />`
         : `<div style="font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:20px;letter-spacing:2px;color:${c.brand}">${esc(branding.displayName)}</div>`;
       return `<!DOCTYPE html>
 <html>

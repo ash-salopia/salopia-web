@@ -277,7 +277,7 @@ export default function PowerSpeedExerciseCard({
           </span>
         )}
 
-        <button style={card.deleteBtn} onClick={onDelete}>×</button>
+        <button style={card.deleteBtn} onClick={() => { if (confirm(`Delete "${exercise.name || "this exercise"}"? This can't be undone.`)) onDelete(); }}>×</button>
       </div>
 
       {videoOpen && exercise.video_url && (

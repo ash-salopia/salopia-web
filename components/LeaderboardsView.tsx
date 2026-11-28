@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { withLogoTone } from "@/lib/logo-tone";
 import type { LeaderboardBoard, AgeBand, LeaderboardEntry, LbSquad } from "@/lib/leaderboards";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import { brandHeaderHtml, reportCreditFooterHtml } from "@/lib/report-branding";
@@ -45,6 +46,10 @@ export default function LeaderboardsView({
   const squadList = squads ?? [];
   const hasSquads = squadList.length > 0;
 
+  // Logo colour check done ahead of time - the print window has to open
+  // straight from the tap or browsers block it as a popup.
+  const [printBranding, setPrintBranding] = useState(branding);
+  useEffect(() => { withLogoTone(branding).then(setPrintBranding); }, [branding]);
   const [view, setView] = useState<"bands" | "squads">("bands");
   const [squadLayout, setSquadLayout] = useState<"list" | "table">("list");
   const [sex, setSex] = useState<"male" | "female">(me?.sex === "female" ? "female" : "male");
@@ -306,7 +311,7 @@ export default function LeaderboardsView({
       td.empty{color:var(--line)}
       @page{margin:16mm}
     </style></head><body>
-      ${brandHeaderHtml(branding)}
+      ${brandHeaderHtml(printBranding)}
       <div class="subtitle">${escapeHtml(heading)}</div>
       <div class="date">Generated ${escapeHtml(date)}</div>
       ${sectionsHtml.join("") || "<p>Nothing to print.</p>"}

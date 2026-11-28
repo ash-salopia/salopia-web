@@ -985,12 +985,12 @@ export default function LiveGroupPage() {
                     // will take over once data comes in.
                     const expectedProgress = !bestSignal && !totalSignal ? (prevEx?.progress || null) : null;
                     return (
-                      <div key={ex.id} style={s.exBlock}>
+                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
                         {/* Clickable exercise header row */}
                         <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
                           <span style={s.exOrder}>{ex.order || String(i + 1)}</span>
                           <div style={s.exMeta}>
-                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}) }}>{ex.name || "-"}</span>
+                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
                             {(ex.sets || ex.reps || ex.time || ex.target_load) && (
                               <span style={s.exPrescription}>
                                 {[ex.sets ? `${ex.sets}×` : "", ex.time || ex.reps, ex.target_load]
@@ -1381,11 +1381,11 @@ export default function LiveGroupPage() {
                       }));
 
                     return (
-                      <div key={ex.id} style={s.exBlock}>
+                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
                         <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
                           <span style={s.exOrder}>{ex.order || "-"}</span>
                           <div style={s.exMeta}>
-                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}) }}>{ex.name || "-"}</span>
+                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
                             <span style={s.exPrescription}>
                               {ex.sets}×{reps}{(ex as any).distance ? ` · ${(ex as any).distance}` : ""}
                               {!completionOnly && tracked.length ? ` · ${tracked.map((k) => PS_METRIC_META[k].short).join(" / ")}` : ""}
@@ -1706,7 +1706,11 @@ const s: Record<string, React.CSSProperties> = {
   exList:       { display: "flex", flexDirection: "column" as const, gap: 6 },
   noEx:         { fontSize: 13, color: "var(--mute)", padding: "8px 0" },
   addExBtn:     { marginTop: 4, width: "100%", background: "transparent", border: "1px dashed var(--line)", color: "var(--mute)", borderRadius: 8, padding: "10px 0", fontSize: 13, cursor: "pointer" },
-  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden" },
+  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden", border: "2px solid transparent" },
+  // The exercise being logged (expanded) - theme-colour border + name so
+  // it's obvious which one you're entering sets for.
+  exBlockActive: { borderColor: "var(--accent)", boxShadow: "0 0 0 3px var(--accent-dim)" },
+  exNameActive: { color: "var(--accent)" },
   exRow:        { display: "flex", alignItems: "center", gap: 10, padding: "10px 12px", cursor: "pointer" },
   exOrder:      { fontSize: 12, fontWeight: 800, color: "var(--accent)", minWidth: 24, flexShrink: 0 },
   exMeta:       { display: "flex", flexDirection: "column" as const, flex: 1, minWidth: 0 },

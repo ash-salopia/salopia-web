@@ -122,6 +122,9 @@ export default function ExerciseCard({
   progress,
   prescribeOnly = false,
 }: Props) {
+  const confirmRemove = () => {
+    if (confirm(`Delete "${exercise.name || "this exercise"}"? This can't be undone.`)) onRemove();
+  };
   const [applyFutureOn, setApplyFutureOn] = useState(false);
   const [eachSideInfoOpen, setEachSideInfoOpen] = useState(false);
   const [videoOpen, setVideoOpen] = useState(false);
@@ -260,7 +263,7 @@ export default function ExerciseCard({
           {prescSummary && <span style={styles.collapsedPresc}>{prescSummary}</span>}
           <button
             style={styles.removeBtn}
-            onClick={(e) => { e.stopPropagation(); onRemove(); }}
+            onClick={(e) => { e.stopPropagation(); confirmRemove(); }}
             title="Remove exercise"
           >
             ×
@@ -402,7 +405,7 @@ export default function ExerciseCard({
             ↪
           </button>
         )}
-        <button style={styles.removeBtn} onClick={(e) => { e.stopPropagation(); onRemove(); }}>
+        <button style={styles.removeBtn} onClick={(e) => { e.stopPropagation(); confirmRemove(); }}>
           ×
         </button>
       </div>
