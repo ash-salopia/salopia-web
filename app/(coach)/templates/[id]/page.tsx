@@ -225,7 +225,7 @@ export default function TemplateDetailPage() {
           )}
         </div>
 
-        {activeDef && <SessionDefView key={activeDef.id} def={activeDef} />}
+        {activeDef && <div style={{ flex: "999 1 300px", minWidth: 0 }}><SessionDefView key={activeDef.id} def={activeDef} /></div>}
       </div>
 
       {loadOpen && (
@@ -316,8 +316,9 @@ const styles: Record<string, React.CSSProperties> = {
   toolbar: { display: "flex", gap: 8, marginBottom: 20, flexWrap: "wrap" },
   primaryBtn: { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "8px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" },
   ghostBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "8px 14px", fontSize: 13, cursor: "pointer" },
-  layout: { display: "flex", gap: 16 },
-  defList: { width: 220, flexShrink: 0, display: "flex", flexDirection: "column", gap: 6 },
+  // Wraps on phones: the session list sits above the selected session.
+  layout: { display: "flex", gap: 16, flexWrap: "wrap" },
+  defList: { width: 220, maxWidth: "100%", flex: "1 1 220px", display: "flex", flexDirection: "column", gap: 6 },
   defRow: { display: "flex", alignItems: "center", gap: 8, background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px", cursor: "pointer" },
   defRowActive: { boxShadow: "inset 0 0 0 1px var(--accent)" },
   defName: { fontWeight: 700, fontSize: 13, color: "var(--text)" },

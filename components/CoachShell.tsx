@@ -227,7 +227,7 @@ const styles: Record<string, React.CSSProperties> = {
   logo: { height: 42, width: "auto", objectFit: "contain" },
   // Phones: smaller logo and more room between it, Help and Sign out.
   headerMobile: { padding: "0 12px", gap: 14 },
-  logoMobile: { height: 28, width: "auto", maxWidth: "min(110px, 100%)", objectFit: "contain", display: "block" },
+  logoMobile: { height: 33, width: "auto", maxWidth: "min(130px, 100%)", objectFit: "contain", display: "block" },
   brandTextMobile: { fontSize: 16, letterSpacing: 1, whiteSpace: "nowrap" },
   smallBtn: { padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" },
   orgSeparator: { fontSize: 14, fontWeight: 400, color: "var(--mute)", letterSpacing: 0 },

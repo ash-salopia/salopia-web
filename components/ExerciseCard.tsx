@@ -742,7 +742,7 @@ export default function ExerciseCard({
             <input
               value={exercise.target_pause ?? ""}
               onChange={(e) => onEditPresc({ target_pause: e.target.value.replace(/[^0-9.]/g, "") })}
-              placeholder="e.g. 2s"
+              placeholder="2s"
               inputMode="numeric"
               style={styles.miniInput}
             />
@@ -885,7 +885,7 @@ export default function ExerciseCard({
                 <input
                   value={set.pause ?? ""}
                   onChange={(e) => updateSet(i, { pause: e.target.value.replace(/[^0-9.]/g, "") })}
-                  placeholder={exercise.target_pause ? `${exercise.target_pause}s` : "pause s"}
+                  placeholder={exercise.target_pause ? `${exercise.target_pause}s` : "sec"}
                   inputMode="numeric"
                   style={styles.setInput}
                 />

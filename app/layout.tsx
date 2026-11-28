@@ -18,6 +18,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // iPhones zoom in whenever a box with text under 16px is tapped, and
+  // stay zoomed - coaches had to pinch back out constantly. Capping the
+  // scale stops that auto-zoom; iOS still lets people pinch-zoom by hand.
+  maximumScale: 1,
 };
 
 export default function RootLayout({

@@ -453,7 +453,7 @@ export default function AthleteProfilePage() {
         <button style={p.backBtn} onClick={() => router.push(`/athletes/${athleteId}`)}>
           ← Back to sessions
         </button>
-        <div style={{ display: "flex", gap: 8 }}>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {canExport && (
             <button style={p.ghostBtn} onClick={() => setExportOpen(true)}>
               📥 Export
@@ -1556,7 +1556,7 @@ export default function AthleteProfilePage() {
 const p: Record<string, React.CSSProperties> = {
   page: { maxWidth: 700, margin: "0 auto" },
   loading: { fontSize: 14, color: "var(--mute)", padding: 24 },
-  backRow: { marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center" },
+  backRow: { marginBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 8 },
   backBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "7px 14px", fontSize: 13, cursor: "pointer" },
   ghostBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
   dangerBtn: { background: "transparent", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "7px 14px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
@@ -1570,7 +1570,7 @@ const p: Record<string, React.CSSProperties> = {
   name: { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 28, fontWeight: 700, color: "var(--text)", margin: 0 },
   group: { fontSize: 13, color: "var(--mute)", marginTop: 2 },
   since: { fontSize: 12, color: "var(--mute)", marginTop: 2 },
-  statsRow: { display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10, marginBottom: 28 },
+  statsRow: { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10, marginBottom: 28 },
   statCard: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, padding: "16px 12px", textAlign: "center" },
   statNum: { fontSize: 26, fontWeight: 700, color: "var(--text)", fontVariantNumeric: "tabular-nums" },
   statLabel: { fontSize: 10, color: "var(--mute)", fontWeight: 600, textTransform: "uppercase", marginTop: 4, letterSpacing: "0.04em" },
