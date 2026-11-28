@@ -182,6 +182,9 @@ export default function ReportModal({
   initialEmailOpen = false,
   onShared,
   onClose,
+  contentId = "report-content",
+  onReady,
+  requestBanner,
 }: {
   data: ReportData;
   athleteName: string;
@@ -199,6 +202,12 @@ export default function ReportModal({
   initialEmailOpen?: boolean; // open the Email dialog once the AI verdict is in (schedule reminders)
   onShared?: () => void;
   onClose: () => void;
+  // 0135 auto-send: rendered off screen with its own content id, and
+  // handed the document builder once the AI verdict is in.
+  contentId?: string;
+  onReady?: (r: { build: (style: ReportStyle) => string | null; summary: unknown; verdictMissing: boolean }) => void;
+  // 0135: opened from an athlete's report request.
+  requestBanner?: { rangeLabel: string; note: string; onDismiss: () => void };
 }) {
   // Exercises the coach has taken out of this report with the red ✕
   // (injured, not relevant, not a fair picture). Removed from every
@@ -367,7 +376,7 @@ export default function ReportModal({
   );
 
   const handleCopy = () => {
-    const el = document.getElementById("report-content");
+    const el = document.getElementById(contentId);
     if (!el) return;
     const text = el.innerText || el.textContent || "";
     navigator.clipboard
@@ -381,7 +390,7 @@ export default function ReportModal({
   // The report as a standalone light-theme document - used by Print and
   // by "Email report" (saved as the shared /r/<id> page).
   const buildReportDocument = (style: ReportStyle = "white"): string | null => {
-    const el = document.getElementById("report-content");
+    const el = document.getElementById(contentId);
     if (!el) return null;
 
     // Strip live UI controls (the All sessions / Weekly avg toggle)
@@ -512,6 +521,17 @@ ${fonts}
       setAutoEmailDone(true);
     }
   }, [initialEmailOpen, autoEmailDone, aiLoading, athleteId]);
+  const [readyFired, setReadyFired] = useState(false);
+  useEffect(() => {
+    if (!onReady || readyFired || aiLoading) return;
+    // Give the charts (sized by ResizeObserver) a moment to draw.
+    const t = setTimeout(() => {
+      setReadyFired(true);
+      onReady({ build: buildReportDocument, summary: visual?.headline ?? null, verdictMissing: options.coachVerdict !== false && !verdict.wentWell.trim() });
+    }, 1500);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [onReady, readyFired, aiLoading, verdict]);
   const rangeLabel = rangeStart && rangeEnd ? `${fmtRangeDate(rangeStart)} – ${fmtRangeDate(rangeEnd)}` : "All time";
 
   return (
@@ -571,7 +591,17 @@ ${fonts}
           </div>
         </div>
 
-        <div id="report-content" style={{ padding: 20 }}>
+        <div id={contentId} style={{ padding: 20 }}>
+          {requestBanner && (
+            <div data-no-print="true" style={styles.requestBanner}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <b>{athleteName.split(" ")[0]} asked for this report</b> ({requestBanner.rangeLabel})
+                {requestBanner.note && <div style={{ marginTop: 3 }}>&ldquo;{requestBanner.note}&rdquo;</div>}
+                <div style={{ marginTop: 3, opacity: 0.8 }}>Check it, then Email report - sending it to their app answers the request.</div>
+              </div>
+              <button style={styles.ghostBtn} onClick={requestBanner.onDismiss}>Dismiss request</button>
+            </div>
+          )}
           {hiddenExercises.size > 0 && (
             <div data-no-print="true" style={styles.hiddenBar}>
               <span>Removed from this report:</span>
@@ -1732,6 +1762,7 @@ const styles: Record<string, React.CSSProperties> = {
     color: "var(--accent)",
     letterSpacing: 2,
   },
+  requestBanner: { display: "flex", gap: 12, alignItems: "flex-start", flexWrap: "wrap", background: "var(--accent-dim)", border: "1px solid var(--accent)", borderRadius: 10, padding: "10px 12px", marginBottom: 14, fontSize: 13, color: "var(--text)", lineHeight: 1.45 },
   brandLogo: { height: 34, maxWidth: 230, objectFit: "contain", display: "block" },
   credit: {
     marginTop: 28,

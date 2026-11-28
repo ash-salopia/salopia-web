@@ -10,6 +10,7 @@ import { DEFAULT_BRANDING } from "@/types/branding";
 import Avatar from "@/components/Avatar";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import SupportAgentChat from "@/components/SupportAgentChat";
+import AutoReportRunner from "@/components/AutoReportRunner";
 import { CoachPermissionsProvider } from "@/lib/use-coach-permissions";
 import { FULL_PERMISSIONS, type CoachPermissions } from "@/lib/coach-permissions";
 
@@ -182,6 +183,7 @@ export default function CoachShell({
         </aside>
         <main style={{ ...styles.main, ...(isMobile ? styles.mainMobile : {}) }}>
           <CoachPermissionsProvider value={permissions}>{children}</CoachPermissionsProvider>
+          <AutoReportRunner />
         </main>
       </div>
 

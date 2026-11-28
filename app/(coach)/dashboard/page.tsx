@@ -25,6 +25,7 @@ import { flaggedConditions } from "@/lib/checkin";
 import { createClient } from "@/lib/supabase-browser";
 import DirectMessageThread from "@/components/DirectMessageThread";
 import RecommendedActions, { type RecInputs } from "@/components/dashboard/RecommendedActions";
+import { listWaitingReportRequests } from "@/lib/data/report-requests";
 import type { Athlete } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -114,6 +115,7 @@ export default function DashboardPage() {
   const [lowCompletion, setLowCompletion] = useState<WeekAlert[]>([]);
   const [testsDue, setTestsDue] = useState<TestAlert[]>([]);
   const [reportsDue, setReportsDue] = useState<ReportDue[]>([]);
+  const [reportRequests, setReportRequests] = useState<Awaited<ReturnType<typeof listWaitingReportRequests>>>([]);
   const [recentPBs, setRecentPBs] = useState<PersonalBest[]>([]);
   const [recentMessages, setRecentMessages] = useState<RecentDirectMessage[]>([]);
   const [sessionNotes, setSessionNotes] = useState<SessionNoteAlert[]>([]);
@@ -230,6 +232,9 @@ export default function DashboardPage() {
           }
           setReportsDue(reportAlerts.sort((a, b) => b.daysOverdue - a.daysOverdue));
         }
+
+        // ── Athletes who asked for a report (0135) ───────────────────────────
+        listWaitingReportRequests().then(setReportRequests).catch(() => {});
 
         // ── Low recovery (last 7 days) ────────────────────────────────────────
         if (orgSettings?.recovery_alert_enabled) {
@@ -393,6 +398,7 @@ export default function DashboardPage() {
     recovery: recoveryAlerts,
     testsDue: testsDue.map((t) => ({ athleteId: t.athlete.id, athleteName: t.athlete.name, daysUntilTest: t.daysUntilTest })),
     reportsDue: reportsDue.map((r) => ({ athleteId: r.athlete.id, athleteName: r.athlete.name, daysOverdue: r.daysOverdue })),
+    reportRequests: reportRequests.map((r) => ({ id: r.id, athleteId: r.athlete_id, athleteName: r.athlete_name, rangeLabel: r.range_label, note: r.note, createdAt: r.created_at, failed: r.status === "failed" })),
     notTrained: notTrained.map((n) => ({ athleteId: n.athlete.id, athleteName: n.athlete.name })),
     lowCompletion: lowCompletion.map((l) => ({ athleteId: l.athlete.id, athleteName: l.athlete.name, completionPct: l.completionPct })),
   };

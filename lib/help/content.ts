@@ -1809,6 +1809,25 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "report-requests",
+    category: "reporting",
+    title: "Athletes requesting a report",
+    summary: "Let athletes ask for a report from their app - you check and send it, or it sends itself.",
+    keywords: ["request report", "report request", "ask for report", "auto send", "automatic report", "athlete report"],
+    body: [
+      { type: "p", text: "Turn it on in **Settings → Reports → Athletes can request a report**. Athletes then get a **📊 Request a report** button on their app's **Reports** page: they pick the period (last 4, 8 or 12 weeks, or since their last report) and can add a note. One request at a time." },
+      { type: "subhead", text: "I check it, then send (default)" },
+      { type: "steps", items: [
+        "The request appears in your Dashboard's **Recommended actions** as **Report requested**, and coaches who look after that athlete get a push notification.",
+        "Tap **Build report** - the report opens already built for the period they asked for, with their note at the top.",
+        "Check the Coach's Verdict, then **✉️ Email report**. Sending it to their app answers the request. Or **Dismiss request** if you're not sending one.",
+      ] },
+      { type: "subhead", text: "Send it automatically" },
+      { type: "p", text: "The report is built and sent to the athlete's app with no review - including the AI-written Coach's Verdict. Reports are built in the browser, so it's done by the next coach's VIS BUILD that's open (any page), usually within minutes. **Also email it** sends it to their saved contact email too." },
+      { type: "note", text: "Auto-send never sends a report with an empty Coach's Verdict. If it can't build or send one (e.g. the AI is unavailable), it tries again, and after 3 tries the request moves to your Dashboard for you to do." },
+    ],
+  },
+  {
     id: "report-remove-exercises",
     category: "reporting",
     title: "Take exercises out of a report",

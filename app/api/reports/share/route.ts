@@ -196,6 +196,17 @@ export async function POST(req: NextRequest) {
     if (error) console.error("[reports/share] saving contact email failed", error);
   }
 
+  // 0135: a report sent to the athlete's app answers their open request
+  // (whether it came from the request task, auto-send or a normal send).
+  if (showInApp) {
+    const { error: reqErr } = await supabase
+      .from("report_requests")
+      .update({ status: "sent", shared_report_id: row.id, handled_by: coach.id, handled_at: new Date().toISOString() })
+      .eq("athlete_id", athlete.id)
+      .in("status", ["open", "processing"]);
+    if (reqErr && reqErr.code !== "42P01") console.error("[reports/share] closing report request failed", reqErr);
+  }
+
   if (showInApp) {
     const { data: ath } = await supabase.from("athletes").select("share_token").eq("id", athlete.id).maybeSingle();
     if (ath?.share_token) {
@@ -207,7 +218,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (!recipients.length) return NextResponse.json({ url, emailed: false });
+  if (!recipients.length) return NextResponse.json({ id: row.id, url, emailed: false });
 
   const coachName = String(coach.name || "Your coach").replace(/["<>\r\n]/g, "").slice(0, 60);
   const { data: org } = await supabase.from("organisations").select("name").eq("id", coach.organisation_id).maybeSingle();
@@ -225,11 +236,11 @@ export async function POST(req: NextRequest) {
     html: emailHtml({ brand, coachName, athleteName: athlete.name, rangeLabel, message, url, expires, summary: body.summary ?? null }),
     text: `${message ? message + "\n\n" : ""}View ${athlete.name}'s full training report: ${url}\n\nThe link works until ${expires}. Reply to this email to reach ${coachName}.`,
   });
-  if (!sent.ok) return NextResponse.json({ url, emailed: false, reason: sent.reason });
+  if (!sent.ok) return NextResponse.json({ id: row.id, url, emailed: false, reason: sent.reason });
 
   // Report history is visible to every coach, so a hidden address is recorded as a placeholder.
   const savedAddr = useSavedContact ? recipients[0] : null;
   const logged = recipients.map((e) => (e === savedAddr ? "(saved contact)" : e));
   await supabase.from("shared_reports").update({ emailed_to: logged, emailed_at: new Date().toISOString() }).eq("id", row.id);
-  return NextResponse.json({ url, emailed: true });
+  return NextResponse.json({ id: row.id, url, emailed: true });
 }

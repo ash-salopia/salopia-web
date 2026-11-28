@@ -626,6 +626,75 @@ export default function SettingsPage() {
             ))}
           </div>
         </div>
+        <div style={s.card}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+            <div>
+              <div style={s.cardLabel}>Athletes can request a report</div>
+              <div style={s.cardDesc}>
+                Adds a &ldquo;Request a report&rdquo; button to the athlete app&apos;s Reports page. They pick the
+                period (last 4, 8 or 12 weeks, or since their last report) and can add a note.
+              </div>
+            </div>
+            <button
+              style={{
+                ...s.toggleSwitch,
+                background: settings.report_requests_enabled ? "var(--accent)" : "var(--panel2)",
+              }}
+              onClick={() => setSettings((prev) => ({ ...prev, report_requests_enabled: !prev.report_requests_enabled }))}
+              aria-label="Athletes can request a report"
+            >
+              <div style={{
+                ...s.toggleThumb,
+                transform: settings.report_requests_enabled ? "translateX(20px)" : "translateX(0)",
+              }} />
+            </button>
+          </div>
+          {settings.report_requests_enabled && (
+            <>
+              <div style={{ ...s.cardLabel, marginTop: 14 }}>When an athlete asks</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 8, flexWrap: "wrap" as const }}>
+                {([
+                  { value: "review", label: "I check it, then send" },
+                  { value: "auto", label: "Send it automatically" },
+                ] as const).map((opt) => (
+                  <button
+                    key={opt.value}
+                    style={{ ...s.chipBtn, ...(settings.report_request_mode === opt.value ? s.chipBtnActive : {}) }}
+                    onClick={() => setSettings((prev) => ({ ...prev, report_request_mode: opt.value }))}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ ...s.cardDesc, marginTop: 8 }}>
+                {settings.report_request_mode === "review"
+                  ? "The request goes on your Dashboard to-do list (and a push notification). Tapping it opens the report already built for that period - check the Coach's Verdict, then send it in one click."
+                  : "The report is built and sent to the athlete's app with no review, including the AI-written Coach's Verdict. It's done by the next coach's VIS BUILD that's open (any page), usually within minutes; if nobody has it open, it goes when someone next does. If it can't be sent, it moves to your Dashboard to-do list instead."}
+              </div>
+              {settings.report_request_mode === "auto" && (
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginTop: 12 }}>
+                  <div>
+                    <div style={s.cardLabel}>Also email it</div>
+                    <div style={s.cardDesc}>Send it to the athlete&apos;s saved contact email as well as their app (when they have one).</div>
+                  </div>
+            <button
+              style={{
+                ...s.toggleSwitch,
+                background: settings.report_request_email_contact ? "var(--accent)" : "var(--panel2)",
+              }}
+              onClick={() => setSettings((prev) => ({ ...prev, report_request_email_contact: !prev.report_request_email_contact }))}
+              aria-label="Also email it"
+            >
+              <div style={{
+                ...s.toggleThumb,
+                transform: settings.report_request_email_contact ? "translateX(20px)" : "translateX(0)",
+              }} />
+            </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
       </CollapsibleSection>
 
       {/* ── Recovery alerts ── */}
