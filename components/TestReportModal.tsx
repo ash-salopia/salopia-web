@@ -61,7 +61,7 @@ function printReport(title: string) {
   const clone = el.cloneNode(true) as HTMLElement;
   tagPrintSections(clone);
   w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-<style>*{box-sizing:border-box}body{margin:0}@page{margin:14mm}${PRINT_FLOW_CSS}</style>
+<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0}@page{margin:14mm}${PRINT_FLOW_CSS}</style>
 </head><body>${clone.innerHTML}</body></html>`);
   w.document.close();
   w.onload = () => { w.focus(); w.print(); };

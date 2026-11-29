@@ -295,7 +295,7 @@ export default function LeaderboardsView({
         --text:#16202a;--mute:#6b7684;--accent:#1f6fd6;--line:#d8dde3;
         --panel:#f7f8fa;--panel2:#eef0f3;
       }
-      *{box-sizing:border-box}
+      *{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
       body{margin:0;padding:24px;background:#fff;color:var(--text);
         font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif}
       .subtitle{font-size:13px;font-weight:600;margin-top:4px}

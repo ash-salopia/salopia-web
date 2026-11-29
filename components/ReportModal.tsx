@@ -467,7 +467,7 @@ ${fonts}
     --text: #16202a; --mute: #6b7684; --accent: #1f6fd6; --accent-dim: #e7f0fb;
     --good: #1a8f57; --good-dim: #e6f7ee;
   }
-  * { box-sizing: border-box; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   body {
     margin: 0 auto; padding: 24px; max-width: 900px; background: #fff; color: var(--text);
     font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
