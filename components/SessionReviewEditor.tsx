@@ -14,7 +14,7 @@
 
 import { useState, useRef } from "react";
 import { saveLibraryEntry } from "@/lib/data/library";
-import { normalizeExerciseName, exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import { sameExerciseName, exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import SessionNotesBlock from "@/components/SessionNotesBlock";
 import type { LibraryEntry } from "@/types";
 import { defaultDose } from "@/lib/exercise-dose";
@@ -113,8 +113,7 @@ export function enrichWithLibrary(
     // coach would consider obviously the same exercise (e.g. "DB Lateral
     // Raises" vs "Dumbbell Lateral Raise") without exact string equality.
     if (!lib) {
-      const normalizedTarget = normalizeExerciseName(e.name);
-      lib = library.find((l) => normalizeExerciseName(l.name) === normalizedTarget);
+      lib = library.find((l) => sameExerciseName(l.name, e.name));
     }
     const dose = defaultDose(e, lib, sessionType);
     return {
@@ -594,8 +593,8 @@ export default function SessionReviewEditor({
                             startEditing(si, ei, ex.time ? "time" : "reps")
                           }
                           onChange={(v) =>
-                            // "A" typed into an empty reps chip = AMRAP (same as the exercise card).
-                            setEditingCell((c) => c ? { ...c, value: !ex.time && !c.value.trim() && /^a$/i.test(v) ? "AMRAP" : v } : c)
+                            // "A"/"a" typed as the whole reps chip = AMRAP (same as the exercise card).
+                            setEditingCell((c) => c ? { ...c, value: !ex.time && !/^a/i.test(c.value.trim()) && /^a$/i.test(v) ? "AMRAP" : v } : c)
                           }
                           onCommit={(v) =>
                             commitEdit(si, ei, ex.time ? "time" : "reps", v)

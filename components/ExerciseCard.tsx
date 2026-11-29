@@ -1130,14 +1130,8 @@ const styles: Record<string, React.CSSProperties> = {
     fontSize: 13,
     marginBottom: 8,
   },
-  removeBtn: {
-    background: "transparent",
-    border: "none",
-    color: "var(--mute)",
-    fontSize: 18,
-    cursor: "pointer",
-    padding: 4,
-  },
+  // Delete exercise - red so it's never mistaken for another control.
+  removeBtn: { background: "rgba(239, 68, 68, 0.1)", border: "1px solid #ef4444", color: "#ef4444", borderRadius: 8, width: 30, height: 30, padding: 0, fontSize: 17, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },
   videoBtn: {
     background: "var(--accent-dim)",
     border: "none",

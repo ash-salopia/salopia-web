@@ -39,10 +39,11 @@ export default function RepsTimeField({ reps, time, onChange, inputStyle, labelS
     if (mode === "time") {
       onChange({ time: v });
     } else {
-      // Typing "A"/"a" into an EMPTY box auto-completes to "AMRAP". Only
-      // from empty - otherwise backspacing "AMRAP" down to "A" re-filled
-      // it and the box could never be cleared.
-      onChange({ reps: !reps.trim() && (v === "A" || v === "a") ? "AMRAP" : v });
+      // Typing "A"/"a" as the whole box (empty, or over the selected
+      // value - clicking a box selects it) auto-completes to "AMRAP".
+      // Not when backspacing "AMRAP" down to "A" (the old value already
+      // starts with A), or the box could never be cleared.
+      onChange({ reps: /^a$/i.test(v) && !/^a/i.test(reps.trim()) ? "AMRAP" : v });
     }
   };
 

@@ -567,7 +567,7 @@ const card: Record<string, React.CSSProperties> = {
   addError: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 8 },
   completionRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 2 },
   badge: { fontSize: 11, fontWeight: 700, borderRadius: 6, padding: "2px 7px", flexShrink: 0 },
-  deleteBtn: { background: "transparent", border: "none", color: "var(--mute)", fontSize: 18, cursor: "pointer", padding: 4, flexShrink: 0 },
+  deleteBtn: { background: "rgba(239, 68, 68, 0.1)", border: "1px solid #ef4444", color: "#ef4444", borderRadius: 8, width: 30, height: 30, padding: 0, fontSize: 17, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },
   metricSummary: { background: "transparent", border: "none", color: "var(--text)", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: "2px 0", textAlign: "left" as const },
   metricPicker: { display: "flex", flexWrap: "wrap" as const, gap: 5, marginTop: 6, padding: 8, background: "var(--ink)", borderRadius: 8 },
   metricChip: { display: "flex", alignItems: "center", border: "1px solid", borderRadius: 6, padding: "4px 8px", fontSize: 11, fontWeight: 700, cursor: "pointer" },

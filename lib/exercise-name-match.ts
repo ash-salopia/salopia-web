@@ -18,8 +18,15 @@ const ABBREVIATIONS: Array<[RegExp, string]> = [
   [/\bohp\b/g, "overhead press"],
   [/\brfess\b/g, "rear foot elevated split squat"],
   [/\bbss\b/g, "bulgarian split squat"],
-  [/\bmb\b/g, "medicine ball"],
   [/\bmed ball\b/g, "medicine ball"],
+  [/\bmedball\b/g, "medicine ball"],
+  [/\brbs?\b/g, "resistance band"],
+  [/\bres band\b/g, "resistance band"],
+  [/\bminiband\b/g, "mini band"],
+  [/\bloop band\b/g, "mini band"],
+  // Swiss / exercise / stability / gym ball are one piece of kit.
+  [/\b(sb|eb)\b/g, "swiss ball"],
+  [/\b(exercise|stability|gym|physio) ball\b/g, "swiss ball"],
   [/\bcmj\b/g, "countermovement jump"],
   [/\bbody weight\b/g, "bodyweight"],
   [/\bdumb bell\b/g, "dumbbell"],
@@ -34,6 +41,28 @@ const ABBREVIATIONS: Array<[RegExp, string]> = [
   [/\bbiceps\b/g, "bicep"],
   [/\btriceps\b/g, "tricep"],
 ];
+
+// Abbreviations that mean two different things - "MB" is a medicine
+// ball (MB Slam) or a mini band (MB Clamshell). Each reading is tried.
+const AMBIGUOUS: Array<[RegExp, string[]]> = [
+  [/\bmbs?\b/g, ["medicine ball", "mini band"]],
+];
+
+/** Every way a name can be read once ambiguous abbreviations are expanded. */
+export function exerciseNameVariants(name: string): string[] {
+  let variants = [name.trim().toLowerCase().replace(/[-_/(),.&+]/g, " ")];
+  for (const [pattern, options] of AMBIGUOUS) {
+    if (!variants.some((v) => new RegExp(pattern.source).test(v))) continue;
+    variants = variants.flatMap((v) => options.map((o) => v.replace(pattern, o)));
+  }
+  return [...new Set(variants.map(normalizeExerciseName))];
+}
+
+/** Same exercise under a different spelling ("DB RDL" = "Dumbbell Romanian Deadlift"). */
+export function sameExerciseName(a: string, b: string): boolean {
+  const va = exerciseNameVariants(a);
+  return exerciseNameVariants(b).some((v) => va.includes(v));
+}
 
 export function normalizeExerciseName(name: string): string {
   // Hyphens, slashes, brackets, commas, full stops -> spaces, so
@@ -68,11 +97,13 @@ export function exerciseMatchesQuery(name: string, query: string): boolean {
   const q = query.trim().toLowerCase();
   if (!q) return true;
   if (name.toLowerCase().includes(q)) return true;
-  const hay = normalizeExerciseName(name).split(" ");
   const raw = name.toLowerCase().replace(/[-_/(),.&+]/g, " ").split(/\s+/);
-  const words = normalizeExerciseName(q).split(" ").filter(Boolean);
   // A half-typed word ("dumb", "kettl") won't expand, so also try it raw.
   const rawWords = q.replace(/[-_/(),.&+]/g, " ").split(/\s+/).filter(Boolean);
-  const has = (w: string) => hay.some((h) => h.startsWith(w)) || raw.some((h) => h.startsWith(w));
-  return words.every(has) || rawWords.every(has);
+  const queries = [...exerciseNameVariants(q).map((v) => v.split(" ").filter(Boolean)), rawWords];
+  return exerciseNameVariants(name).some((variant) => {
+    const hay = variant.split(" ");
+    const has = (w: string) => hay.some((h) => h.startsWith(w)) || raw.some((h) => h.startsWith(w));
+    return queries.some((words) => words.every(has));
+  });
 }

@@ -84,14 +84,14 @@ export function useRestTimer(): RestTimerState {
   };
 }
 
-/** "Start rest (90s)" button, or the running countdown for this exercise. */
+/** "Start Rest Timer (90s)" button, or the running countdown for this exercise. */
 export function RestTimerControl({ exerciseId, rest, rt }: { exerciseId: string; rest: string | null | undefined; rt: RestTimerState }) {
   const restSeconds = parseRestSeconds(rest);
   if (restSeconds == null || restSeconds <= 0) return null;
   if (rt.timer?.exerciseId !== exerciseId) {
     return (
       <button style={styles.startBtn} onClick={() => rt.start(exerciseId, restSeconds)}>
-        Start rest ({rest})
+        Start Rest Timer ({rest})
       </button>
     );
   }
