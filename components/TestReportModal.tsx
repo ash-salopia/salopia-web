@@ -2,6 +2,8 @@
 
 import { PRINT_FLOW_CSS, tagPrintSections } from "@/lib/print-flow";
 import { useState } from "react";
+import EmailReportDialog from "@/components/reports/EmailReportDialog";
+import { getAthleteContact, type AthleteContact } from "@/lib/data/athlete-contact";
 import { useCoachPermissions } from "@/lib/use-coach-permissions";
 import { EXPORT_BLOCKED_MESSAGE } from "@/lib/coach-permissions";
 import { buildTestReportView, testResultsToCSV, downloadCSV, RATING_SCOPE_LABEL, type CompareBasis, type RatingScope } from "@/lib/data/testing";
@@ -26,6 +28,7 @@ type ReportMode = "full" | "progress" | "csv";
 // Only the fields the report actually reads — lets the group-session
 // viewer pass a lightweight athlete without the full Athlete row.
 export interface ReportAthlete {
+  id?: string; // enables "Email report"
   name: string;
   group?: string | null;
   sex: "male" | "female" | null;
@@ -52,17 +55,25 @@ interface Props {
 // ReportModal (an embedded print is unreliable across browsers; a real
 // tab's native PDF viewer always works). TestReportBody is already a
 // hard light palette, so almost no CSS is needed here.
-function printReport(title: string) {
+// The report as a standalone document - printed, or saved as the shared
+// /r/<id> page by "Email report".
+function buildTestReportDoc(title: string): string | null {
   const el = document.getElementById("testing-report-content");
-  if (!el) return;
-  const w = window.open("", "_blank", "width=900,height=1200");
-  if (!w) return;
+  if (!el) return null;
   const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const clone = el.cloneNode(true) as HTMLElement;
   tagPrintSections(clone);
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
-<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0}@page{margin:14mm}${PRINT_FLOW_CSS}</style>
-</head><body>${clone.innerHTML}</body></html>`);
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title>
+<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0 auto;max-width:900px;background:#fff}@page{margin:14mm}${PRINT_FLOW_CSS}</style>
+</head><body>${clone.innerHTML}</body></html>`;
+}
+
+function printReport(title: string) {
+  const doc = buildTestReportDoc(title);
+  if (!doc) return;
+  const w = window.open("", "_blank", "width=900,height=1200");
+  if (!w) return;
+  w.document.write(doc);
   w.document.close();
   w.onload = () => { w.focus(); w.print(); };
 }
@@ -74,6 +85,13 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
   const [ratingScope, setRatingScope] = useState<RatingScope>(initialRatingScope ?? "both");
 
   const view = buildTestReportView(athlete, sessions, metrics, benchmarksByMetric, compareTo);
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [contact, setContact] = useState<AthleteContact | null>(null);
+  const openEmail = () => {
+    setEmailOpen(true);
+    if (athlete.id && !contact) getAthleteContact(athlete.id).then(setContact).catch(() => {});
+  };
+  const testLabel = view.latestSession ? `test on ${fmtShortDate(view.latestSession.date)}` : "latest test";
 
   const handleExportCSV = () => {
     const csv = testResultsToCSV(sessions, metrics, athlete.name);
@@ -172,8 +190,26 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
               />
             </div>
             <div style={s.footerBar} className="no-print">
+              {athlete.id && view.latestSession && (
+                <button style={s.ghostBtn} onClick={openEmail}>✉️ Email report</button>
+              )}
               <button style={s.ghostBtn} onClick={() => printReport(`${athlete.name} - Testing Report`)}>🖨 Print / Save PDF</button>
             </div>
+            {emailOpen && athlete.id && (
+              <EmailReportDialog
+                kind="testing"
+                athleteId={athlete.id}
+                athleteName={athlete.name}
+                savedEmail={contact?.email ?? null}
+                contactHidden={contact ? !contact.visible : false}
+                hasSavedContact={contact?.hasEmail ?? false}
+                rangeLabel={testLabel}
+                summary={null}
+                buildHtml={() => buildTestReportDoc(`${athlete.name} - Testing Report`)}
+                onSavedEmail={(email) => setContact({ visible: true, email, hasEmail: true })}
+                onClose={() => setEmailOpen(false)}
+              />
+            )}
           </>
         )}
       </div>
@@ -203,6 +239,6 @@ const s: Record<string, React.CSSProperties> = {
   csvTitle: { fontSize: 16, fontWeight: 700, color: "var(--text)" },
   csvDesc: { fontSize: 13, color: "var(--mute)", maxWidth: 420, lineHeight: 1.5 },
   primaryBtn: { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "10px 20px", fontSize: 13, fontWeight: 700, cursor: "pointer", marginTop: 8 },
-  footerBar: { padding: "12px 20px 18px", display: "flex", justifyContent: "flex-end", background: "var(--panel)" },
+  footerBar: { padding: "12px 20px 18px", display: "flex", justifyContent: "flex-end", gap: 8, flexWrap: "wrap", background: "var(--panel)" },
   ghostBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "8px 16px", fontSize: 13, cursor: "pointer" },
 };

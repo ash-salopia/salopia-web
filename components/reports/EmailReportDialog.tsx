@@ -28,7 +28,10 @@ export default function EmailReportDialog({
   onSavedEmail,
   onShared,
   onClose,
+  kind = "training",
 }: {
+  // "testing" = a Physical Testing Report: one fixed style, own wording.
+  kind?: "training" | "testing";
   athleteId: string;
   athleteName: string;
   savedEmail: string | null;
@@ -44,7 +47,9 @@ export default function EmailReportDialog({
   const firstName = athleteName.split(" ")[0] || athleteName;
   const [to, setTo] = useState(savedEmail ?? "");
   const [saveEmail, setSaveEmail] = useState(!savedEmail);
-  const [message, setMessage] = useState(`Hi,\n\nHere's ${firstName}'s training report for ${rangeLabel}.`);
+  const [message, setMessage] = useState(
+    kind === "testing" ? `Hi,\n\nHere's ${firstName}'s physical testing report (${rangeLabel}).` : `Hi,\n\nHere's ${firstName}'s training report for ${rangeLabel}.`
+  );
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [result, setResult] = useState<Result | null>(null);
@@ -78,9 +83,10 @@ export default function EmailReportDialog({
         body: JSON.stringify({
           athleteId,
           html,
-          title: `${athleteName} - Training Report (${rangeLabel})`,
+          title: `${athleteName} - ${kind === "testing" ? "Testing Report" : "Training Report"} (${rangeLabel})`,
+          reportType: kind,
           rangeLabel,
-          style,
+          style: kind === "testing" ? "white" : style,
           showInApp,
           message: withEmail ? message : "",
           emailTo: withEmail ? recipients : [],
@@ -196,8 +202,8 @@ export default function EmailReportDialog({
               </label>
             )}
 
-            <div style={d.label}>Report style</div>
-            <div style={{ display: "flex", gap: 8 }}>
+            {kind === "training" && <div style={d.label}>Report style</div>}
+            {kind === "training" && <div style={{ display: "flex", gap: 8 }}>
               {([
                 ["colour", "Colour", "Branded, best on screen"],
                 ["white", "White", "Plain, print-friendly"],
@@ -212,7 +218,7 @@ export default function EmailReportDialog({
                   <span style={{ fontSize: 11, color: "var(--mute)", fontWeight: 400 }}>{hint}</span>
                 </button>
               ))}
-            </div>
+            </div>}
 
             <div style={d.label}>Message</div>
             <textarea value={message} onChange={(e) => setMessage(e.target.value)} rows={4} style={{ ...d.input, resize: "vertical", fontFamily: "inherit" }} />
@@ -223,7 +229,7 @@ export default function EmailReportDialog({
             </label>
 
             <div style={d.hint}>
-              They&apos;ll get a short email with the headline numbers and a button to the full report. The link works for 90 days, and
+              They&apos;ll get a short email with {kind === "testing" ? "" : "the headline numbers and "}a button to the full report. The link works for 90 days, and
               replies come straight to you.
             </div>
 

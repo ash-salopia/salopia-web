@@ -312,7 +312,7 @@ function SequentialViewer({ athletes, historyFor, metrics, benchmarksByMetric, b
   return (
     <TestReportModal
       key={athlete.id}
-      athlete={{ name: athlete.name, group: athlete.group, sex: athlete.sex, date_of_birth: athlete.date_of_birth }}
+      athlete={{ id: athlete.id, name: athlete.name, group: athlete.group, sex: athlete.sex, date_of_birth: athlete.date_of_birth }}
       sessions={historyFor(athlete.id)}
       metrics={metrics}
       benchmarksByMetric={benchmarksByMetric}

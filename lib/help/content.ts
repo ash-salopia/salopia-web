@@ -1809,6 +1809,23 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "testing-reports-tab",
+    category: "reporting",
+    title: "Testing reports from the Reporting page",
+    summary: "Reporting → Testing Reports: physical testing reports for any athletes, or a whole testing day.",
+    keywords: ["testing report", "test report", "reporting testing", "squad testing summary", "zip testing", "email testing report"],
+    body: [
+      { type: "steps", items: [
+        "Open **Reporting → Testing Reports**.",
+        "**By athlete**: pick one athlete, several, or a group. Each report uses that athlete's most recent test (athletes with no tests yet are listed and left out).",
+        "Press **📄 Reports ▾**, choose **Compare to** and **Ratings**, then **Athlete reports** (one by one, with Prev / Next), **Squad summary**, **Print all** or **Download all as PDF ZIP**.",
+        "**Group test sessions** lists your testing days - the same Reports menu, reported as of that day.",
+      ] },
+      { type: "p", text: "Each athlete's report has **✉️ Email report**: it sends a link to the report (and can show it in their app's Reports tab), the same as training reports." },
+      { type: "note", text: "These are the same testing reports as on each athlete's Testing page and in Testing → Group - same norms, ratings and commentary." },
+    ],
+  },
+  {
     id: "report-requests",
     category: "reporting",
     title: "Athletes requesting a report",
