@@ -50,6 +50,7 @@ function num(v: unknown): number | null {
 }
 
 function emailHtml(opts: {
+  reportName: string;
   brand: string;
   coachName: string;
   athleteName: string;
@@ -86,7 +87,7 @@ function emailHtml(opts: {
     <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;padding:28px 24px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#16202a;">
       <tr><td>
         <div style="font-size:13px;font-weight:800;letter-spacing:.12em;color:#1f6fd6;text-transform:uppercase;">${esc(opts.brand)}</div>
-        <h1 style="font-size:22px;margin:10px 0 2px;">${esc(opts.athleteName)} &middot; Training Report</h1>
+        <h1 style="font-size:22px;margin:10px 0 2px;">${esc(opts.athleteName)} &middot; ${esc(opts.reportName)}</h1>
         <div style="font-size:13px;color:#6b7684;">${esc(opts.rangeLabel)}</div>
         ${message ? `<p style="font-size:15px;line-height:1.55;margin:20px 0 0;">${message}</p>` : ""}
         ${stats.length ? `<table cellpadding="0" cellspacing="0" style="margin-top:22px;width:100%;border-collapse:separate;"><tr>${statCells}</tr></table>` : ""}
@@ -94,7 +95,7 @@ function emailHtml(opts: {
           <a href="${esc(opts.url)}" style="display:inline-block;background:#1f6fd6;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:10px;">View full report</a>
         </div>
         <p style="font-size:13px;color:#6b7684;line-height:1.5;margin:22px 0 0;">
-          The full report has progress charts, personal bests and a consistency calendar, and can be printed or saved as a PDF from your browser. The link works until ${esc(opts.expires)}.
+          ${opts.reportName === "Testing Report" ? "The full report has every test result with its rating and change since last time, and can be printed" : "The full report has progress charts, personal bests and a consistency calendar, and can be printed"} or saved as a PDF from your browser. The link works until ${esc(opts.expires)}.
         </p>
         <p style="font-size:13px;color:#6b7684;line-height:1.5;margin:14px 0 0;">Sent by ${esc(opts.coachName)}. Reply to this email to reach them directly.</p>
       </td></tr>
@@ -163,12 +164,14 @@ export async function POST(req: NextRequest) {
   }
 
   const showInApp = body.showInApp !== false;
+  const isTesting = body.reportType === "testing";
+  const reportName = isTesting ? "Testing Report" : "Training Report";
   const style = body.style === "colour" ? "colour" : "white";
   const base = {
     organisation_id: coach.organisation_id,
     athlete_id: athlete.id,
     created_by: coach.id,
-    title: title || `${athlete.name} - Training Report`,
+    title: title || `${athlete.name} - ${reportName}`,
     html: sanitise(html),
   };
   // 0123 columns (history / athlete app); fall back to the 0122 shape if
@@ -198,7 +201,7 @@ export async function POST(req: NextRequest) {
 
   // 0135: a report sent to the athlete's app answers their open request
   // (whether it came from the request task, auto-send or a normal send).
-  if (showInApp) {
+  if (showInApp && !isTesting) {
     const { error: reqErr } = await supabase
       .from("report_requests")
       .update({ status: "sent", shared_report_id: row.id, handled_by: coach.id, handled_at: new Date().toISOString() })
@@ -211,7 +214,7 @@ export async function POST(req: NextRequest) {
     const { data: ath } = await supabase.from("athletes").select("share_token").eq("id", athlete.id).maybeSingle();
     if (ath?.share_token) {
       sendPushToAthlete(athlete.id, {
-        title: "New training report",
+        title: isTesting ? "New testing report" : "New training report",
         body: `${String(coach.name || "Your coach")} shared your report${rangeLabel ? ` for ${rangeLabel}` : ""}`,
         url: `/a/${ath.share_token}/reports`,
       }).catch(() => {});
@@ -226,15 +229,15 @@ export async function POST(req: NextRequest) {
   const subject =
     typeof body.subject === "string" && body.subject.trim()
       ? body.subject.trim()
-      : `${athlete.name} - Training Report${rangeLabel ? ` (${rangeLabel})` : ""}`;
+      : `${athlete.name} - ${reportName}${rangeLabel ? ` (${rangeLabel})` : ""}`;
 
   const sent = await sendEmail({
     to: recipients,
     subject,
     fromName: `${coachName} via VIS BUILD`,
     replyTo: coach.email,
-    html: emailHtml({ brand, coachName, athleteName: athlete.name, rangeLabel, message, url, expires, summary: body.summary ?? null }),
-    text: `${message ? message + "\n\n" : ""}View ${athlete.name}'s full training report: ${url}\n\nThe link works until ${expires}. Reply to this email to reach ${coachName}.`,
+    html: emailHtml({ reportName, brand, coachName, athleteName: athlete.name, rangeLabel, message, url, expires, summary: body.summary ?? null }),
+    text: `${message ? message + "\n\n" : ""}View ${athlete.name}'s full ${reportName.toLowerCase()}: ${url}\n\nThe link works until ${expires}. Reply to this email to reach ${coachName}.`,
   });
   if (!sent.ok) return NextResponse.json({ id: row.id, url, emailed: false, reason: sent.reason });
 

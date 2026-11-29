@@ -1,5 +1,6 @@
 "use client";
 
+import TestingReportsTab from "@/components/reports/TestingReportsTab";
 import { useEffect, useMemo, useState } from "react";
 import { reportAiBody } from "@/lib/report-ai-request";
 import { todayISO, resolveDateRange, type ReportRangeMode } from "@/lib/date-utils";
@@ -37,7 +38,7 @@ import {
 import { METRIC_META } from "@/lib/cardio-metrics";
 import { useIsMobile } from "@/lib/use-is-mobile";
 
-type Tab = "athletes" | "squad";
+type Tab = "athletes" | "squad" | "testing";
 
 // Squad Report's config, for the squad preset row (see 0059) - a
 // different shape from ReportOptions, sharing the same report_presets
@@ -741,14 +742,16 @@ export default function ReportingPage() {
       <h1 style={s.title}>Reporting</h1>
 
       <div style={s.tabRow}>
-        {(["athletes", "squad"] as Tab[]).map((t) => (
+        {(["athletes", "squad", "testing"] as Tab[]).map((t) => (
           <button key={t} style={{ ...s.tabBtn, ...(tab === t ? s.tabBtnActive : {}) }} onClick={() => setTab(t)}>
-            {t === "athletes" ? "Athlete Reports" : "Squad Report"}
+            {t === "athletes" ? "Athlete Reports" : t === "squad" ? "Squad Report" : "Testing Reports"}
           </button>
         ))}
       </div>
 
-      {tab === "athletes" ? (
+      {tab === "testing" ? (
+        <TestingReportsTab />
+      ) : tab === "athletes" ? (
         <div style={isMobile ? s.layoutMobile : s.layout}>
           <div style={s.col}>
             <div style={s.card}>
@@ -1392,8 +1395,8 @@ export default function ReportingPage() {
 const s: Record<string, React.CSSProperties> = {
   page: { maxWidth: 1000 },
   title: { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 28, fontWeight: 700, margin: "0 0 16px" },
-  tabRow: { display: "flex", gap: 4, border: "1px solid var(--line)", borderRadius: 10, padding: 4, marginBottom: 20, width: "fit-content" },
-  tabBtn: { background: "transparent", border: "none", color: "var(--mute)", padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", borderRadius: 8 },
+  tabRow: { display: "flex", gap: 4, border: "1px solid var(--line)", borderRadius: 10, padding: 4, marginBottom: 20, width: "fit-content", maxWidth: "100%", overflowX: "auto" },
+  tabBtn: { background: "transparent", border: "none", color: "var(--mute)", padding: "8px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer", borderRadius: 8, whiteSpace: "nowrap", flexShrink: 0 },
   tabBtnActive: { background: "var(--accent-dim)", color: "var(--accent)" },
   layout: { display: "grid", gridTemplateColumns: "320px 1fr", gap: 16, alignItems: "start" },
   layoutMobile: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 16 },
