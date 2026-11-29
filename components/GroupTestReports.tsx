@@ -386,7 +386,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
     const w = window.open("", "_blank", "width=1100,height=1200");
     if (!w) return;
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${groupSession.name} — Squad Testing Summary</title>
-<style>*{box-sizing:border-box}body{margin:0}@page{size:landscape;margin:12mm}table{border-collapse:collapse}${PRINT_FLOW_CSS}</style>
+<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0}@page{size:landscape;margin:12mm}table{border-collapse:collapse}${PRINT_FLOW_CSS}</style>
 </head><body>${el.innerHTML}</body></html>`);
     w.document.close();
     w.onload = () => { w.focus(); w.print(); };

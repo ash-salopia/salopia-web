@@ -377,16 +377,15 @@ export default function AthleteDetailPage() {
         return;
       }
       setReportRequest(r);
-      setEmailOnOpen(true);
       handleGenerateReport(r.range_start, r.range_end, await requestReportOptions(r));
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Deep link from a report-schedule reminder (0123): build the report
-  // with the schedule's saved options over the last N weeks, then open
-  // the Email dialog once the AI verdict is ready.
-  const [emailOnOpen, setEmailOnOpen] = useState(false);
+  // with the schedule's saved options over the last N weeks. The Email
+  // dialog is NOT opened for them - the coach checks and tweaks the
+  // report first, then presses Email report.
   useEffect(() => {
     if (searchParams.get("scheduledReport") !== "1") return;
     getReportSchedule(athleteId).then((s) => {
@@ -394,7 +393,6 @@ export default function AthleteDetailPage() {
       const end = todayISO();
       const d = new Date(end + "T12:00:00Z");
       d.setUTCDate(d.getUTCDate() - (weeks * 7 - 1));
-      setEmailOnOpen(true);
       handleGenerateReport(d.toISOString().slice(0, 10), end, { ...DEFAULT_REPORT_OPTIONS, ...(s?.options ?? {}) } as ReportOptions);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1340,9 +1338,8 @@ export default function AthleteDetailPage() {
           contactHidden={contact ? !contact.visible : false}
           hasSavedContact={contact?.hasEmail ?? false}
           onAthleteEmailSaved={(email) => setContact({ visible: true, email, hasEmail: true })}
-          initialEmailOpen={emailOnOpen}
           onShared={() => { markScheduledReportSent(athleteId).catch(() => {}); setReportRequest(null); }}
-          onClose={() => { setReportData(null); setAiReportSummary(null); setSquadComparison(null); setEmailOnOpen(false); }}
+          onClose={() => { setReportData(null); setAiReportSummary(null); setSquadComparison(null); }}
           requestBanner={reportRequest ? {
             rangeLabel: reportRequest.range_label,
             note: reportRequest.note,
