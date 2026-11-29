@@ -12,7 +12,7 @@ import { useState, useRef, useEffect } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { listLibrary, saveLibraryEntry } from "@/lib/data/library";
 import { deleteSession } from "@/lib/data/sessions";
-import { normalizeExerciseName } from "@/lib/exercise-name-match";
+import { sameExerciseName } from "@/lib/exercise-name-match";
 import { todayISO } from "@/lib/date-utils";
 import type { Session, LibraryEntry } from "@/types";
 
@@ -108,8 +108,7 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
   const isInLibrary = (name: string): boolean => {
     const target = name.toLowerCase().trim();
     if (library.some((l) => l.name.toLowerCase() === target)) return true;
-    const normalizedTarget = normalizeExerciseName(name);
-    return library.some((l) => normalizeExerciseName(l.name) === normalizedTarget);
+    return library.some((l) => sameExerciseName(l.name, name));
   };
 
   // The exercise name a change introduces that's worth checking against the

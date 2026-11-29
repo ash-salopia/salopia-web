@@ -11,6 +11,7 @@ import Avatar from "@/components/Avatar";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import SupportAgentChat from "@/components/SupportAgentChat";
 import AutoReportRunner from "@/components/AutoReportRunner";
+import { useSelectOnFocus } from "@/lib/use-select-on-focus";
 import { CoachPermissionsProvider } from "@/lib/use-coach-permissions";
 import { FULL_PERMISSIONS, type CoachPermissions } from "@/lib/coach-permissions";
 
@@ -64,6 +65,7 @@ export default function CoachShell({
   // its own "Speak to an agent" buttons.
   const [helpOpen, setHelpOpen] = useState(false);
   const onHelpPage = pathname?.startsWith("/help");
+  useSelectOnFocus();
 
   useEffect(() => {
     const root = document.documentElement;
@@ -229,7 +231,7 @@ const styles: Record<string, React.CSSProperties> = {
   logo: { height: 42, width: "auto", objectFit: "contain" },
   // Phones: smaller logo and more room between it, Help and Sign out.
   headerMobile: { padding: "0 12px", gap: 14 },
-  logoMobile: { height: 33, width: "auto", maxWidth: "min(130px, 100%)", objectFit: "contain", display: "block" },
+  logoMobile: { height: 38, width: "auto", maxWidth: "min(150px, 100%)", objectFit: "contain", display: "block" },
   brandTextMobile: { fontSize: 16, letterSpacing: 1, whiteSpace: "nowrap" },
   smallBtn: { padding: "6px 10px", fontSize: 12, whiteSpace: "nowrap" },
   orgSeparator: { fontSize: 14, fontWeight: 400, color: "var(--mute)", letterSpacing: 0 },

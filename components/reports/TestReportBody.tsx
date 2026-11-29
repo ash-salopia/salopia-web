@@ -50,7 +50,7 @@ export default function TestReportBody({
     <div style={{ ...s.wrap, ...(pageBreak ? s.pageBreak : null) }}>
       <div style={s.brandRow}>
         {branding.logoUrl
-          ? <img src={branding.logoUrl} alt={branding.displayName} style={{ ...s.logo, ...(logoBacking(branding, "light") ? { background: logoBacking(branding, "light")!, borderRadius: 8, padding: "5px 9px" } : {}) }} />
+          ? <img src={branding.logoUrl} alt={branding.displayName} style={{ ...s.logo, ...(logoBacking(branding, "light") ? { background: logoBacking(branding, "light")!, borderRadius: 8, padding: "5px 9px", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" } : {}) }} />
           : <div style={{ ...s.brand, color: accent }}>{branding.displayName}</div>}
         <div style={s.athleteLine}>
           {athleteName}{athleteGroup ? ` · ${athleteGroup}` : ""} — Physical Testing Report

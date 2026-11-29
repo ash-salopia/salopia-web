@@ -24,6 +24,7 @@ export interface RecAction {
   title: string;
   detail?: string;
   waitingDays?: number;
+  pinned?: boolean; // always at the top (an athlete is directly waiting on you)
   action: { label: string; kind: "message" | "athlete" | "link"; initialText?: string; href?: string };
 }
 
@@ -165,6 +166,7 @@ export function buildRecommendedActions(inp: RecInputs, th: RecThresholds): RecA
     out.push({
       id: `reportreq:${r.id}`,
       severity: "high",
+      pinned: true,
       athleteId: r.athleteId,
       athleteName: r.athleteName,
       title: r.failed ? "Report requested - automatic send didn't work" : "Report requested",
@@ -205,6 +207,7 @@ export function buildRecommendedActions(inp: RecInputs, th: RecThresholds): RecA
   };
   return out.sort(
     (a, b) =>
+      Number(!!b.pinned) - Number(!!a.pinned) ||
       rank[a.severity] - rank[b.severity] ||
       kindRank(a) - kindRank(b) ||
       (b.waitingDays ?? 0) - (a.waitingDays ?? 0) ||

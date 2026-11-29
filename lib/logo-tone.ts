@@ -83,5 +83,8 @@ export function logoBacking(b: ResolvedBranding, surface: "light" | "dark"): str
 /** Inline CSS for the logo <img> in an HTML-string report. */
 export function logoBackingCss(b: ResolvedBranding, surface: "light" | "dark"): string {
   const bg = logoBacking(b, surface);
-  return bg ? `background:${bg};border-radius:8px;padding:6px 10px;` : "";
+  // print-color-adjust: browsers drop background colours when printing
+  // (to save ink), which took the backing away in the print preview and
+  // left a white logo invisible on white paper.
+  return bg ? `background:${bg};border-radius:8px;padding:6px 10px;-webkit-print-color-adjust:exact;print-color-adjust:exact;` : "";
 }
