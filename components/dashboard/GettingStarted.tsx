@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase-browser";
 // its own once the account is up and running - existing clubs never see it.
 // "Send their link" can't be detected (athletes have no log-in), so it ticks
 // when the coach copies a link from here, or once an athlete has logged.
-// Dismissing it is remembered per coach, per browser.
+// Dismissing it is remembered per coach, per browser. It also goes once an
+// athlete has logged anything - by then the account is clearly up and running.
 
 type Step = { key: string; title: string; detail: string; done: boolean; href?: string; action?: React.ReactNode };
 
@@ -110,7 +111,9 @@ export default function GettingStarted() {
   ];
 
   const doneCount = steps.filter((x) => x.done).length;
-  if (doneCount === steps.length) return null;
+  // Athletes already logging = past onboarding, even if branding was skipped
+  // (established clubs shouldn't suddenly get a checklist).
+  if (doneCount === steps.length || state.hasLogged) return null;
   const next = steps.find((x) => !x.done)?.key;
 
   return (
