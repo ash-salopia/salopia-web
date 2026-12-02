@@ -82,8 +82,10 @@ export const ATHLETE_HELP: AthleteHelpItem[] = [
     q: "My session is locked - what do I do?",
     a: [
       "Your coach wants a quick check-in first. Tap Check in now, answer the questions, and the session unlocks.",
+      "The first time, you'll be asked whether you agree to share your check-ins with your coach. If you say no, the session unlocks anyway.",
+      "To change your mind later, or delete check-ins you've already sent, go to Menu → Privacy → Check-ins.",
     ],
-    keywords: "locked lock check-in wellness questions",
+    keywords: "locked lock check-in checkin wellness questions consent agree share stop delete withdraw",
   },
   {
     id: "notifications",

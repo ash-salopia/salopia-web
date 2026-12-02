@@ -442,6 +442,11 @@ export default function SettingsPage() {
                 Before each session, athletes answer 4 quick questions and receive readiness recommendations.
                 Turn this off to hide the check-in button from all sessions.
               </div>
+              <div style={s.cardDesc}>
+                The answers are health information, so each athlete is asked to agree in their app before
+                their first check-in, and can withdraw in Menu → Privacy. Athletes who say no are never locked
+                out of a session. For under-18s, make sure a parent or guardian knows.
+              </div>
             </div>
             <button
               style={{

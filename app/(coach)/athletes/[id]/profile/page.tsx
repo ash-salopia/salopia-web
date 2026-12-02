@@ -548,6 +548,13 @@ export default function AthleteProfilePage() {
                 ? "Check-in is enabled for this athlete. They will see readiness questions before each session."
                 : "Check-in is disabled for this athlete. The check-in button will be hidden from their sessions."}
             </div>
+            <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 3 }}>
+              {athlete?.health_consent === "agreed"
+                ? `Agreed to share check-ins${athlete.health_consent_at ? ` on ${new Date(athlete.health_consent_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.`
+                : athlete?.health_consent === "declined"
+                  ? "Said no to sharing check-ins (or withdrew), so nothing is saved and they're never locked out."
+                  : "Not asked yet - they'll be asked to agree in their app before their first check-in."}
+            </div>
           </div>
           <button
             style={{

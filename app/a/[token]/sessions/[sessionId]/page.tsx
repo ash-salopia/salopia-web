@@ -45,7 +45,8 @@ export default async function AthleteLinkSessionPage({
       getOrgSettingsForAthlete(athlete.id),
       getTodayCheckIn(athlete.id),
     ]);
-    lockUntilCheckin = !!settings.lock_until_checkin;
+    // 0137 — an athlete who said no to sharing check-ins is never locked out.
+    lockUntilCheckin = !!settings.lock_until_checkin && athlete.health_consent !== "declined";
     bands = bandsFrom(settings);
     // The athlete's own gym first, then the coach's default.
     increments = resolveIncrements(athlete.load_increments, settings.load_increments);

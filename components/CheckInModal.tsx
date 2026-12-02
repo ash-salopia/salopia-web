@@ -30,9 +30,54 @@ interface Props {
   // Passed by the athlete surface from server-resolved settings.
   wellnessEnabled?: boolean;
   painEnabled?: boolean;
+  // 0137 — called when the athlete says no to sharing check-ins, so the
+  // caller can lift "lock until check-in" for them.
+  onDeclined?: () => void;
 }
 
-export default function CheckInModal({ onClose, token, onSubmitted, wellnessEnabled, painEnabled }: Props) {
+export default function CheckInModal({ onClose, token, onSubmitted, wellnessEnabled, painEnabled, onDeclined }: Props) {
+  // 0137 — athlete surface only: the check-in is health data, so the athlete
+  // agrees once before their first one (/api/athlete-link/health-consent).
+  // "unknown" while loading; the coach-side Live caller has no token and
+  // never asks.
+  const [consent, setConsent] = useState<"unknown" | "agreed" | "ask">(token ? "unknown" : "agreed");
+  const [ticked, setTicked] = useState(false);
+  const [consentSaving, setConsentSaving] = useState(false);
+  const [consentError, setConsentError] = useState("");
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`/api/athlete-link/health-consent?token=${token}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => setConsent(d.consent === "agreed" ? "agreed" : "ask"))
+      .catch(() => setConsent("ask"));
+  }, [token]);
+
+  const answerConsent = async (agree: boolean) => {
+    if (!token) return;
+    setConsentSaving(true);
+    setConsentError("");
+    try {
+      const res = await fetch("/api/athlete-link/health-consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ token, agree }),
+      });
+      if (!res.ok) throw new Error();
+      if (agree) {
+        setConsent("agreed");
+      } else {
+        onDeclined?.();
+        onClose();
+      }
+    } catch {
+      setConsentError("Couldn't save that - check your signal and try again.");
+    } finally {
+      setConsentSaving(false);
+    }
+  };
+
   const [answers, setAnswers] = useState<CheckInAnswers>({ energy: 3, sleep: 3, soreness: 2, volume: 3 });
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
   const [rules, setRules] = useState<CheckInRules>(DEFAULT_CHECKIN_RULES);
@@ -56,11 +101,17 @@ export default function CheckInModal({ onClose, token, onSubmitted, wellnessEnab
     if (!token) return;
     setSaving(true);
     try {
-      await fetch("/api/athlete-link/checkin", {
+      const res = await fetch("/api/athlete-link/checkin", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, ...answers }),
       });
+      // Consent withdrawn in another tab since this opened - ask again.
+      if (res.status === 403) {
+        setSuggestions(null);
+        setConsent("ask");
+        return;
+      }
       onSubmitted?.();
     } catch {
       // Fail open - suggestions already shown, nothing blocks the athlete
@@ -69,6 +120,54 @@ export default function CheckInModal({ onClose, token, onSubmitted, wellnessEnab
       setSaving(false);
     }
   };
+
+  if (consent === "unknown") {
+    return (
+      <div style={styles.overlay} onClick={onClose}>
+        <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+          <div style={styles.note}>Loading…</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (consent === "ask") {
+    const items = ["energy", "sleep", "muscle soreness", "training volume"];
+    if (wellnessEnabled) items.push("fatigue", "stress");
+    if (painEnabled) items.push("pain");
+    return (
+      <div style={styles.overlay} onClick={onClose}>
+        <div style={styles.modal} onClick={(e) => e.stopPropagation()}>
+          <div style={styles.title}>Before you check in</div>
+          <p style={styles.note}>
+            Your coach asks how you&apos;re feeling: {items.slice(0, -1).join(", ")} and {items[items.length - 1]}.
+            This counts as health information, so we need your OK first.
+          </p>
+          <ul style={styles.consentList}>
+            <li>Only your coaches see your answers.</li>
+            <li>They&apos;re used to adjust your training, nothing else.</li>
+            <li>You can stop any time in Menu → Privacy, and delete your past answers there.</li>
+            <li>Under 18? Check with your parent or guardian before you agree.</li>
+          </ul>
+          <label style={styles.consentTick}>
+            <input type="checkbox" checked={ticked} onChange={(e) => setTicked(e.target.checked)} style={{ width: 20, height: 20, flexShrink: 0, accentColor: "var(--accent)" }} />
+            <span>I agree to share my check-in answers with my coach</span>
+          </label>
+          {consentError && <div style={styles.consentError}>{consentError}</div>}
+          <div style={styles.footer}>
+            <button style={styles.ghostBtn} onClick={() => answerConsent(false)} disabled={consentSaving}>No thanks</button>
+            <button
+              style={{ ...styles.primaryBtn, opacity: ticked && !consentSaving ? 1 : 0.5 }}
+              onClick={() => answerConsent(true)}
+              disabled={!ticked || consentSaving}
+            >
+              {consentSaving ? "Saving…" : "Agree and continue"}
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (suggestions) {
     return (
@@ -243,5 +342,8 @@ const styles: Record<string, React.CSSProperties> = {
   scaleLabels: { display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--mute)", marginTop: 4 },
   footer: { display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 8 },
   ghostBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 600, cursor: "pointer" },
+  consentList: { margin: "0 0 16px", paddingLeft: 18, fontSize: 13, color: "var(--mute)", lineHeight: 1.6 },
+  consentTick: { display: "flex", alignItems: "center", gap: 10, fontSize: 14, fontWeight: 600, color: "var(--text)", background: "var(--panel2)", border: "1px solid var(--line)", borderRadius: 10, padding: "12px", marginBottom: 12, cursor: "pointer" },
+  consentError: { fontSize: 13, color: "#FF6B6B", marginBottom: 8 },
   primaryBtn: { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "10px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" },
 };
