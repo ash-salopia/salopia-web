@@ -10,6 +10,8 @@ const ERROR_MESSAGES: Record<string, string> = {
     "Signed in, but couldn't set up your account. Please try again, or contact support if this keeps happening.",
   no_coach_profile:
     "Signed in, but your account isn't fully set up yet. Try signing in again - if this keeps happening, contact support.",
+  closed:
+    "This account has been closed. If that's a mistake, email support@visbuild.co.uk and we'll reopen it.",
   archived:
     "Your access to this organisation has been paused. Contact your organisation owner if you think this is a mistake.",
   demo_unavailable:

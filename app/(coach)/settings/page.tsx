@@ -4,6 +4,7 @@ import BrandingSettings from "@/components/BrandingSettings";
 import CoachProfileSettings from "@/components/CoachProfileSettings";
 import TeamSettings from "@/components/TeamSettings";
 import CollapsibleSection from "@/components/CollapsibleSection";
+import CloseAccountSettings from "@/components/CloseAccountSettings";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import DeletePasswordSettings from "@/components/DeletePasswordSettings";
 import BandsEditor from "@/components/BandsEditor";
@@ -1372,6 +1373,7 @@ export default function SettingsPage() {
         onSaved={setOrgBranding}
         role={coachRole}
       />
+      {orgId && coachRole === "owner" && <CloseAccountSettings orgId={orgId} />}
     </div>
   );
 }

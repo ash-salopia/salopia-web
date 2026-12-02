@@ -45,6 +45,18 @@ export default async function CoachLayout({
   }
 
   const org = coach.organisations;
+
+  // A closed account (0138, lib/account-closure.ts): its coaches' log-ins are
+  // banned, but a still-valid session would otherwise carry on until it
+  // expires. Queried on its own so a missing column can never lock everyone
+  // out.
+  if (org?.id) {
+    const { data: closed } = await supabase.from("organisations").select("closed_at").eq("id", org.id).maybeSingle();
+    if (closed?.closed_at) {
+      await supabase.auth.signOut();
+      redirect("/login?error=closed");
+    }
+  }
   const branding = org
     ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
     : DEFAULT_BRANDING;

@@ -2774,18 +2774,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["link security", "token", "share link safe", "guess", "rotate"],
     body: [
       { type: "p", text: "The link contains a long, unguessable token. Anyone who has the link can view that one athlete's data (not anyone else's). Malformed or unknown links show a generic \"not found\" so links can't be probed." },
-      { type: "p", text: "If a link is shared with the wrong person, contact support to rotate that athlete's token — the old link then stops working." },
+      { type: "p", text: "If a link is shared with the wrong person, open the athlete → **Manage** → **Reset share link**. The old link stops working straight away and the new one is copied for you to send." },
     ],
   },
   {
     id: "data-storage",
     category: "data-privacy",
     title: "Where is my data stored?",
-    summary: "On managed cloud infrastructure, encrypted in transit. Contact support for specifics or a DPA.",
+    summary: "In the EU (Ireland), encrypted in transit and at rest. The Data processing agreement has the details.",
     keywords: ["data storage", "hosting", "server", "cloud", "encryption", "where"],
     body: [
-      { type: "p", text: "VIS BUILD runs on managed cloud infrastructure (a hosted Postgres database and edge hosting). Traffic between your browser and the servers is encrypted (HTTPS)." },
-      { type: "p", text: `For hosting region, sub-processors, retention specifics, or a data processing agreement (DPA), email **${SUPPORT}**.` },
+      { type: "p", text: "Your data is stored in the EU (Ireland) on a managed Postgres database, encrypted at rest. Traffic between your browser and the servers is encrypted (HTTPS)." },
+      { type: "p", text: `The **Data processing agreement** (visbuild.co.uk/data-processing) lists every sub-processor, the security measures and how long data is kept. Questions: **${SUPPORT}**.` },
     ],
   },
   {
@@ -2796,7 +2796,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["gdpr", "dpa", "data processing agreement", "controller", "processor", "subject access"],
     body: [
       { type: "p", text: "For your athletes' personal data you are the controller and VIS BUILD is the processor. You're responsible for having a lawful basis to hold their data and for your own privacy notice to athletes." },
-      { type: "p", text: `For a signed DPA, sub-processor list, or help with a subject-access or erasure request, email **${SUPPORT}**.` },
+      { type: "p", text: "Our **Data processing agreement** (visbuild.co.uk/data-processing) covers this and applies automatically when you create an account. Health data (daily check-ins) needs the athlete's agreement: VIS BUILD asks each athlete in their app before their first check-in." },
+      { type: "p", text: `For help with a subject-access or erasure request, email **${SUPPORT}**.` },
     ],
   },
   {
@@ -2820,7 +2821,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Archived data is retained and restorable. Deleted data is gone.",
     keywords: ["retention", "archive", "delete", "kept", "backup"],
     body: [
-      { type: "p", text: "Archiving an athlete (or unlinking a programme, or deleting a battery) keeps all the underlying data — you can reverse it. Only **permanent delete** and **Delete range** actually destroy data. Closing the whole account triggers deletion on a timeline we'll confirm with you." },
+      { type: "p", text: "Archiving an athlete (or unlinking a programme, or deleting a battery) keeps all the underlying data — you can reverse it. Only **permanent delete** and **Delete range** actually destroy data. Closing the whole account deletes everything 90 days later — see **Closing your account**." },
+    ],
+  },
+  {
+    id: "close-account",
+    category: "data-privacy",
+    title: "Closing your account",
+    summary: "Settings → Close account (owner only). Access stops at once; everything is deleted 90 days later.",
+    keywords: ["close account", "cancel account", "delete account", "leave", "stop using", "delete organisation", "reopen"],
+    body: [
+      { type: "steps", items: [
+        "Export anything you want to keep: **Reporting → Export**.",
+        "On a paid plan? Cancel it in **Settings → Billing** first.",
+        "**Settings → Close account**, type your organisation name and confirm.",
+      ] },
+      { type: "p", text: "Straight away, no coach can sign in and every athlete link, home programme link, shared report and store product stops working. You'll get a confirmation email, and a reminder 7 days before deletion." },
+      { type: "p", text: "**90 days after closing**, everything is permanently deleted: athletes, sessions, testing, messages, files and your coaches' log-ins. Backups roll off within a further 30 days." },
+      { type: "note", text: `Closed it by mistake? Email **${SUPPORT}** before the deletion date and we'll reopen it. Your athletes will need their links sent again.` },
     ],
   },
   {

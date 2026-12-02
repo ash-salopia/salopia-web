@@ -2,6 +2,7 @@
   "regions": ["dub1"],
   "crons": [
     { "path": "/api/cron/notifications", "schedule": "0 19 * * *" },
-    { "path": "/api/cron/morning-reminder", "schedule": "0 7 * * *" }
+    { "path": "/api/cron/morning-reminder", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/account-cleanup", "schedule": "0 3 * * *" }
   ]
 }

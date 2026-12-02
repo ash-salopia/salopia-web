@@ -104,7 +104,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Ending",
     body: [
-      `You can stop using VIS BUILD at any time and ask us to close your account by emailing ${LEGAL.email} from the owner's address. If you're on a paid plan, cancel it in Settings first. When an account closes, its data is deleted as set out in the Data processing agreement and Privacy policy.`,
+      `You can stop using VIS BUILD at any time. The organisation owner can close the account in Settings → Close account, or ask us to by emailing ${LEGAL.email} from the owner's address. If you're on a paid plan, cancel it first. Closing stops all access straight away; the account's data is then deleted within 90 days, as set out in the Data processing agreement and Privacy policy, and we can reopen it if you ask before then.`,
     ],
   },
   {
