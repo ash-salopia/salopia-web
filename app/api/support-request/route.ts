@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createServiceRoleClient } from "@/lib/supabase-service";
-import { verifiedSender } from "@/lib/email";
+import { sendEmail, escapeHtml } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -15,26 +15,21 @@ const DAILY_LIMIT = 5;
 const MAX_MESSAGE = 4000;
 const MAX_TRANSCRIPT = 8000;
 
-async function sendEmail(opts: { replyTo: string; subject: string; text: string }): Promise<boolean> {
-  const key = process.env.RESEND_API_KEY;
-  if (!key) return false;
-  const from = verifiedSender(process.env.SUPPORT_EMAIL_FROM || "VIS BUILD Support <support@mail.visbuild.co.uk>");
+// Sent through the same Resend sender as report emails (lib/email.ts),
+// which is known to deliver - this route used to build its own sender
+// from SUPPORT_EMAIL_FROM and failed silently while reports went out.
+async function sendSupportEmail(opts: { replyTo: string; subject: string; text: string }): Promise<boolean> {
   const to = process.env.SUPPORT_EMAIL_TO || "support@visbuild.co.uk";
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], reply_to: opts.replyTo, subject: opts.subject, text: opts.text }),
-    });
-    if (!res.ok) {
-      console.error("[support-request] Resend failed", res.status, await res.text().catch(() => ""));
-      return false;
-    }
-    return true;
-  } catch (e) {
-    console.error("[support-request] Resend unreachable", e);
-    return false;
-  }
+  const res = await sendEmail({
+    to: [to],
+    replyTo: opts.replyTo,
+    subject: opts.subject,
+    text: opts.text,
+    html: `<pre style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap;">${escapeHtml(opts.text)}</pre>`,
+    fromName: "VIS BUILD Support",
+  });
+  if (!res.ok) console.error("[support-request] email not sent:", res.reason);
+  return res.ok;
 }
 
 export async function POST(req: NextRequest) {
@@ -95,7 +90,7 @@ export async function POST(req: NextRequest) {
   }
 
   const emailed = user.email
-    ? await sendEmail({
+    ? await sendSupportEmail({
         replyTo: user.email,
         subject: `Support request: ${coach.name || user.email}${orgName ? ` (${orgName})` : ""}`,
         text: [
