@@ -5,7 +5,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-// GET /api/cron/account-cleanup - once daily (vercel.json). Warns, then
+// GET /api/cron/account-cleanup - run daily from the morning cron via lib/daily-jobs.ts (Hobby allows only two cron entries); this route is for running it by hand. Warns, then
 // closes, accounts left without a paid plan; sends the last reminder before
 // a closed account is deleted, then deletes it (lib/account-closure.ts).
 // Emails support whenever anything was closed, deleted or failed.

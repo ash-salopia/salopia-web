@@ -3,6 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { sendEmail, simpleEmailHtml, escapeHtml } from "@/lib/email";
 import { sendPushToCoaches } from "@/lib/push/send";
 import { runStoreSeatReminders } from "@/lib/store/server";
+import { runAccountCleanup } from "@/lib/account-closure";
+import { runBetaReminders } from "@/lib/billing/beta-reminders";
 
 // Once-a-day coach jobs, run from the existing morning cron (Vercel's
 // Hobby plan allows only two cron entries, both already used). Each job
@@ -77,6 +79,22 @@ export async function runDailyCoachJobs(origin: string): Promise<Record<string, 
     out.storeSeatReminders = await runStoreSeatReminders(origin);
   } catch (e) {
     console.error("[daily-jobs] store seat reminders failed", e);
+  }
+  // End-of-beta emails, then unpaid/closed account clean-up (0138-0140).
+  // Both remember what they've done, so a 15-minute cron on Pro is fine.
+  try {
+    out.betaReminders = (await runBetaReminders(origin)).sent;
+  } catch (e) {
+    console.error("[daily-jobs] beta reminders failed", e);
+  }
+  try {
+    const r = await runAccountCleanup(origin);
+    out.lapseWarned = r.lapseWarned.length;
+    out.lapseClosed = r.lapseClosed.length;
+    out.accountsDeleted = r.deleted.length;
+    if (r.failed.length) console.error("[daily-jobs] account clean-up problems", r.failed);
+  } catch (e) {
+    console.error("[daily-jobs] account clean-up failed", e);
   }
   return out;
 }
