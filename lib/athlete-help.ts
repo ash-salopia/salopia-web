@@ -137,8 +137,9 @@ export const ATHLETE_HELP: AthleteHelpItem[] = [
       "Your coach (and other coaches at your club) can see everything you log. Other athletes in your club only see what's on the Community feed, like PBs, and anything you post in a group chat.",
       "Nobody outside your club can see your information.",
       "Menu → Settings lets you hide your PBs from the feed, or only show your first name.",
+      "If you're under 18, your PBs start hidden from the feed. You can choose to show them in Menu → Settings.",
     ],
-    keywords: "privacy hide name feed community see who",
+    keywords: "privacy hide name feed community see who under 18",
   },
   {
     id: "my-information",

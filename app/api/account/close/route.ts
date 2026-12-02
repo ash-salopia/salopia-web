@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const { closedAt } = await closeOrganisation(coach.organisation_id, user.id);
+    const { closedAt } = await closeOrganisation(coach.organisation_id, user.id, "owner");
     return NextResponse.json({ ok: true, deleteOn: formatDay(deletionDate(closedAt)) });
   } catch (e) {
     console.error("[account-close] failed:", e);

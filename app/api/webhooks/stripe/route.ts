@@ -77,6 +77,8 @@ export async function POST(req: NextRequest) {
           seat_limit: tier.seatLimit,
           coach_seat_limit: tier.coachLimit,
           ...(session.metadata?.founding === "1" ? { founding_member: true } : {}),
+          canceled_at: null,
+          lapse_warned_at: null,
           subscription_status: "active",
           billing_interval: interval ?? null,
           past_due_since: null,
@@ -124,7 +126,7 @@ export async function POST(req: NextRequest) {
 
       await service
         .from("organisations")
-        .update({ subscription_status: "canceled", past_due_since: null })
+        .update({ subscription_status: "canceled", past_due_since: null, canceled_at: new Date().toISOString() })
         .eq("id", org.id);
       break;
     }

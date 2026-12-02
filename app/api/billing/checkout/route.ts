@@ -75,7 +75,7 @@ export async function POST(req: NextRequest) {
     if (!founding.eligible) {
       return NextResponse.json({ error: founding.reason ?? "The Founding 20 offer isn't available." }, { status: 400 });
     }
-    discounts = [{ coupon: process.env.STRIPE_COUPON_FOUNDING20! }];
+    discounts = [{ coupon: founding.couponId! }];
   }
 
   const stripe = getStripe();

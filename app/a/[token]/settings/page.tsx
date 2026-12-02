@@ -174,7 +174,7 @@ export default function AthleteSettingsPage() {
                 <div style={s.rowLabel}>Hide my PBs from the feed</div>
                 <div style={s.rowDesc}>
                   Your PBs won&apos;t appear in other athletes&apos; Community feed. You&apos;ll still
-                  see your own PBs, and your coach still sees everything.
+                  see your own PBs, and your coach still sees everything. On to start with if you&apos;re under 18.
                 </div>
               </div>
               <button

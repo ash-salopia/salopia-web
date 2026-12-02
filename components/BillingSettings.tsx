@@ -35,7 +35,15 @@ interface PlansResponse {
   plans: PlanOption[];
   currentPlan: string | null;
   studentVerified: boolean;
-  founding: { configured: boolean; placesLeft: number | null; eligible: boolean; reason?: string };
+  founding: {
+    configured: boolean;
+    placesLeft: number | null;
+    eligible: boolean;
+    granted: boolean;
+    reason?: string;
+    usage?: { sessions: number; activeWeeks: number; accountDays: number };
+    rules: { minSessions: number; minWeeks: number; usageWeeks: number; minAccountDays: number };
+  };
   billingExempt: boolean;
 }
 
@@ -171,6 +179,21 @@ export default function BillingSettings({ orgId, role }: Props) {
                   </button>
                 ))}
               </div>
+
+              {!foundingOn && plans.founding.configured && plans.founding.usage && (plans.founding.placesLeft ?? 1) > 0 && (
+                <div style={{ ...s.previewBox, marginBottom: 10 }}>
+                  <p style={s.previewText}>
+                    <strong>Founding 20</strong> - half price for your first year, for beta accounts actively using VIS BUILD
+                    {plans.founding.placesLeft != null ? ` (${plans.founding.placesLeft} place${plans.founding.placesLeft === 1 ? "" : "s"} left)` : ""}.
+                  </p>
+                  <p style={{ ...s.previewText, margin: 0 }}>
+                    Your athletes have logged {Math.min(plans.founding.usage.sessions, plans.founding.rules.minSessions)} of {plans.founding.rules.minSessions} sessions,
+                    in {Math.min(plans.founding.usage.activeWeeks, plans.founding.rules.minWeeks)} of {plans.founding.rules.minWeeks} different weeks
+                    (last {plans.founding.rules.usageWeeks} weeks)
+                    {plans.founding.usage.accountDays < plans.founding.rules.minAccountDays ? `, and the account needs to be ${plans.founding.rules.minAccountDays} days old` : ""}.
+                  </p>
+                </div>
+              )}
 
               {foundingOn && (
                 <div style={s.foundingBox}>

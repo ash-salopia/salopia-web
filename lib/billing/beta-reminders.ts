@@ -3,6 +3,7 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { sendEmail, simpleEmailHtml } from "@/lib/email";
 import { betaEndDate, betaLockDate, formatBetaDate } from "@/lib/billing/beta";
 import { LEGAL } from "@/lib/legal";
+import { LAPSE_WARNING_DAYS, UNPAID_RETENTION_DAYS } from "@/lib/account-closure";
 
 // End-of-beta emails to the owner of every beta account that hasn't chosen a
 // plan (not exempt, not closed). Daily from /api/cron/billing-reminders.
@@ -12,12 +13,13 @@ import { LEGAL } from "@/lib/legal";
 //   1  14 days before the beta ends
 //   2  the day after it ends - 14 days to choose a plan, Founding 20 window
 //   3  3 days before the account goes read-only
-//   4  it's now read-only (nothing deleted; choose a plan to unlock)
+// Once it's read-only, lib/account-closure.ts takes over (30-day warning,
+// then closed, then deleted).
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 function dueStage(now: number, end: Date, lock: Date): number {
-  if (now > lock.getTime()) return 4;
+  if (now > lock.getTime()) return 0; // read-only: the account-cleanup job's warning covers it
   if (now > lock.getTime() - 3 * DAY_MS) return 3;
   if (now > end.getTime()) return 2;
   if (now > end.getTime() - 14 * DAY_MS) return 1;
@@ -43,7 +45,7 @@ function message(stage: number, end: string, lock: string, settingsUrl: string) 
         subject: "The VIS BUILD beta has ended - choose a plan by " + lock,
         heading: "The free beta has ended",
         paragraphs: [
-          `Thank you for helping shape VIS BUILD. Everything still works until <strong>${lock}</strong>. After that, your account becomes read-only until you choose a plan - nothing is deleted.`,
+          `Thank you for helping shape VIS BUILD. Everything still works until <strong>${lock}</strong>. After that, your account becomes read-only until you choose a plan, and is closed ${LAPSE_WARNING_DAYS} days later if you don't.`,
           plans,
           founding + ` The offer closes on ${lock}.`,
         ],
@@ -53,7 +55,7 @@ function message(stage: number, end: string, lock: string, settingsUrl: string) 
         subject: `3 days to choose a VIS BUILD plan`,
         heading: "Your account goes read-only soon",
         paragraphs: [
-          `On <strong>${lock}</strong> your VIS BUILD account becomes read-only unless you choose a plan. Your athletes' data stays safe either way.`,
+          `On <strong>${lock}</strong> your VIS BUILD account becomes read-only unless you choose a plan. ${LAPSE_WARNING_DAYS} days after that it's closed, and the data is deleted ${UNPAID_RETENTION_DAYS} days later.`,
           plans,
         ],
       };

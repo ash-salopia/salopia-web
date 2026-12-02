@@ -77,7 +77,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "How long we keep data",
     body: [
-      "We keep data for as long as the coach's organisation has an account. Coaches can delete athletes and their data at any time. When an organisation closes its account, we delete its data within 90 days, except where we must keep limited records (such as invoices) for legal or accounting reasons. Backups roll off within a further 30 days.",
+      "We keep data for as long as the coach's organisation has an account. Coaches can delete athletes and their data at any time. When an organisation closes its account, we delete its data within 90 days (within 14 days when we close an account because it has no paid plan, after 30 days' notice), except where we must keep limited records (such as invoices) for legal or accounting reasons. Backups roll off within a further 30 days.",
     ],
   },
   {
