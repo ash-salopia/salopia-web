@@ -8,10 +8,11 @@
 // Device limits are always per subscription (counted across the whole
 // organisation, whichever coach or device), never per coach.
 //
-// Plan ids: the new tier names, plus the legacy ids lib/billing/plans.ts
-// still uses with Stripe, mapped to their nearest equivalent. "trial" and
-// any unknown/legacy plan string get full access, never lock an existing
-// org out of something it could do yesterday.
+// Plan ids resolve through lib/billing/plans.ts (which also maps the old
+// starter/pro/unlimited ids). "trial" and any unknown plan string get full
+// access, never lock an existing org out of something it could do yesterday.
+
+import { resolvePlan } from "@/lib/billing/plans";
 
 export type LiveGroupTier = "student" | "coach" | "squad" | "performance" | "organisation" | "network";
 
@@ -32,13 +33,6 @@ const TIERS: Record<LiveGroupTier, TierLimits> = {
   network:      { name: "Network",      maxAthletes: null, maxDevices: 10 },
 };
 
-// Legacy Stripe plan ids (lib/billing/plans.ts) -> nearest new tier.
-const LEGACY: Record<string, LiveGroupTier> = {
-  starter: "coach",
-  pro: "squad",
-  unlimited: "performance",
-};
-
 export interface LiveGroupLimits {
   // null on trial / unknown plans (full access, no upsell shown).
   tier: LiveGroupTier | null;
@@ -48,9 +42,7 @@ export interface LiveGroupLimits {
 }
 
 export function liveGroupLimits(plan?: string | null): LiveGroupLimits {
-  const key = (plan ?? "trial").trim().toLowerCase();
-  const tier: LiveGroupTier | null =
-    key in TIERS ? (key as LiveGroupTier) : LEGACY[key] ?? null;
+  const tier: LiveGroupTier | null = resolvePlan(plan)?.id ?? null;
   if (!tier) return { tier: null, planName: null, maxAthletes: null, maxDevices: null };
   const t = TIERS[tier];
   return { tier, planName: t.name, maxAthletes: t.maxAthletes, maxDevices: t.maxDevices };

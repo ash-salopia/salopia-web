@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { redirect } from "next/navigation";
 import CoachShell from "@/components/CoachShell";
 import { resolveBranding, DEFAULT_BRANDING } from "@/types/branding";
-import { graceDaysRemaining } from "@/lib/billing/access";
+import { graceDaysRemaining, freeAccessEnds, isReadOnlyRestricted } from "@/lib/billing/access";
+import { daysUntil, formatBetaDate } from "@/lib/billing/beta";
 import { coachPermissions } from "@/lib/coach-permissions";
 
 export default async function CoachLayout({
@@ -46,15 +47,22 @@ export default async function CoachLayout({
 
   const org = coach.organisations;
 
-  // A closed account (0138, lib/account-closure.ts): its coaches' log-ins are
-  // banned, but a still-valid session would otherwise carry on until it
-  // expires. Queried on its own so a missing column can never lock everyone
-  // out.
+  // Queried on its own (select *) so a column a migration hasn't added yet
+  // can never break the main lookup above and lock everyone out.
+  // - closed account (0138, lib/account-closure.ts): log-ins are banned, but
+  //   a still-valid session would otherwise carry on until it expires.
+  // - free beta ending / ended for an account with no plan (0139).
+  let betaBanner: { type: "beta_ending"; daysLeft: number; date: string } | { type: "beta_locked" } | null = null;
   if (org?.id) {
-    const { data: closed } = await supabase.from("organisations").select("closed_at").eq("id", org.id).maybeSingle();
-    if (closed?.closed_at) {
+    const { data: full } = await supabase.from("organisations").select("*").eq("id", org.id).maybeSingle();
+    if (full?.closed_at) {
       await supabase.auth.signOut();
       redirect("/login?error=closed");
+    }
+    if (full && !full.subscription_status) {
+      const ends = freeAccessEnds(full);
+      if (ends && isReadOnlyRestricted(full)) betaBanner = { type: "beta_locked" };
+      else if (ends && daysUntil(ends) <= 28) betaBanner = { type: "beta_ending", daysLeft: daysUntil(ends), date: formatBetaDate(ends) };
     }
   }
   const branding = org
@@ -66,7 +74,7 @@ export default async function CoachLayout({
       ? ({ type: "canceled" } as const)
       : org?.subscription_status === "past_due"
       ? ({ type: "past_due", daysLeft: graceDaysRemaining(org) } as const)
-      : null;
+      : betaBanner;
 
   return (
     <CoachShell

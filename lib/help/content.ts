@@ -1686,7 +1686,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       { type: "p", text: "The **Reporting** page has **Athlete Reports** (a Training Load report per athlete) and **Squad Report** (leaderboards and trends for a group). They share the date range you set." },
       { type: "p", text: "You can also generate a single athlete's report from their page: **Manage** → **Reports**." },
-      { type: "note", text: "Every report carries your branding at the top (your logo/colour on Premium, the wordmark otherwise) and a \"Produced using visbuild.co.uk\" credit at the foot — see the Branding article." },
+      { type: "note", text: "Every report carries your branding at the top (your logo, or the wordmark in your colour) and a \"Produced using visbuild.co.uk\" credit at the foot — see the Branding article." },
     ],
   },
   {
@@ -2459,13 +2459,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "branding",
     category: "settings",
     title: "Branding",
-    summary: "Accent colour on every plan; brand name and logo on Premium (white-label).",
+    summary: "Logo and accent colour on every plan; your own brand name (full white-label) from the Organisation plan.",
     keywords: ["branding", "logo", "colour", "white label", "premium", "brand name"],
     body: [
-      { type: "p", text: "**Settings → 🎨 Branding**. Every plan can set an **Accent colour** (presets or a custom picker) — it applies across your dashboard and the athlete app." },
-      { type: "p", text: "**Premium** adds white-labelling: a **Brand name** and **Logo** (PNG or SVG, max 2 MB) that replace \"VIS BUILD\" for your athletes, plus an optional powered-by footer toggle." },
-      { type: "p", text: "**On reports** (Training Load, Testing, Squad and the Leaderboards print — printed or saved as PDF) your branding sits at the **top**: your logo and accent colour on Premium, otherwise the \"VIS BUILD\" wordmark in your accent colour. A small **\"Produced using visbuild.co.uk\"** credit always appears at the **foot** of every report." },
-      { type: "note", text: "Owner only. Premium isn't self-serve — contact support to upgrade your organisation." },
+      { type: "p", text: "**Settings → 🎨 Branding**. Every plan can set an **Accent colour** (presets or a custom picker) and upload a **Logo** (PNG or SVG, max 2 MB). They apply across your dashboard, the athlete app and your reports." },
+      { type: "p", text: "**Full white-label** (Organisation plan and up) adds a **Brand name** that replaces \"VIS BUILD\" for your athletes, plus an optional powered-by footer toggle." },
+      { type: "p", text: "**On reports** (Training Load, Testing, Squad and the Leaderboards print — printed or saved as PDF) your branding sits at the **top**: your logo, or the \"VIS BUILD\" wordmark in your accent colour if you haven't uploaded one. A small **\"Produced using visbuild.co.uk\"** credit always appears at the **foot** of every report." },
+      { type: "note", text: "Owner only." },
     ],
   },
   {
@@ -3093,10 +3093,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "faq-white-label",
     category: "faq",
     title: "Can I remove VIS BUILD branding for my athletes?",
-    summary: "Yes, on the Premium branding tier.",
+    summary: "Your logo and colours on every plan; full white-label from the Organisation plan.",
     keywords: ["white label", "remove branding", "own logo", "premium", "rebrand"],
     body: [
-      { type: "p", text: "The **Premium** tier lets you set your own **Brand name** and **Logo**, which replace \"VIS BUILD\" in your athletes' app, plus hide the powered-by footer. Every plan can already set a custom **accent colour**. Premium isn't self-serve — email " + SUPPORT + " to enable it." },
+      { type: "p", text: "Every plan can upload your **Logo** and set your **accent colour**. Full white-label — your own **Brand name** replacing \"VIS BUILD\" in your athletes' app, and hiding the powered-by footer — comes with the **Organisation** plan." },
     ],
   },
   {

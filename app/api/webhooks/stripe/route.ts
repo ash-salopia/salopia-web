@@ -75,6 +75,8 @@ export async function POST(req: NextRequest) {
           stripe_subscription_id: subscription.id,
           plan: tier.id,
           seat_limit: tier.seatLimit,
+          coach_seat_limit: tier.coachLimit,
+          ...(session.metadata?.founding === "1" ? { founding_member: true } : {}),
           subscription_status: "active",
           billing_interval: interval ?? null,
           past_due_since: null,
@@ -107,7 +109,7 @@ export async function POST(req: NextRequest) {
         .update({
           subscription_status: status,
           past_due_since: pastDueSince,
-          ...(tier ? { plan: tier.id, seat_limit: tier.seatLimit } : {}),
+          ...(tier ? { plan: tier.id, seat_limit: tier.seatLimit, coach_seat_limit: tier.coachLimit } : {}),
           ...(interval ? { billing_interval: interval } : {}),
         })
         .eq("id", org.id);

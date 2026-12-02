@@ -1,69 +1,138 @@
-// Fixed subscription tiers. This is the ONE place to edit when adding,
-// renaming, or repricing a tier. The actual £ amounts are never stored
-// here or anywhere in code -- they live entirely in the Stripe Dashboard
-// as Product/Price objects. This file just maps a tier id to its Stripe
-// Price IDs (via env vars) and the athlete seat limit it grants, which
-// is what check_seat_limit() (0030_seat_licensing.sql) actually enforces.
+// The six launch plans (pricing PDF agreed 2 Dec 2026). THIS IS THE ONE
+// PLACE to change a plan's limits, display price or Stripe Price env var.
+// The amount actually charged lives in Stripe (Product/Price objects);
+// the £ figures here are only for display and must match Stripe.
 //
-// Prices below are placeholders set directly in the Stripe Dashboard --
-// repricing later means creating a new Stripe Price and swapping the env
-// var, not editing this file.
+// Pure and dependency-free (no Supabase, no server-only imports) so it can
+// be used from client components, API routes and the proxy alike. The
+// Stripe Price ids are read from server-only env vars, so they're
+// undefined in the browser - use /api/billing/plans for "can this be
+// bought yet?".
+//
+// seatLimit -> organisations.seat_limit (active athletes, enforced by
+// check_seat_limit(), 0030). coachLimit -> organisations.coach_seat_limit
+// (active coaches, 0050). null = unlimited.
 
 export type BillingInterval = "month" | "year";
 
+export type PlanId = "student" | "coach" | "squad" | "performance" | "organisation" | "network";
+
 export interface PlanTier {
-  id: string;
+  id: PlanId;
   name: string;
-  seatLimit: number | null; // null = unlimited
+  seatLimit: number | null;
+  coachLimit: number | null;
+  priceGBP: Record<BillingInterval, number>;
+  bestFor: string;
+  highlights: string[];
   priceIds: Record<BillingInterval, string | undefined>;
+  // Founding 20: 50% off the first annual payment (lib/billing/founding.ts).
+  foundingEligible: boolean;
+  // Student: only buyable once VIS BUILD has verified the coach is a student
+  // (organisations.student_verified_until, checked yearly).
+  needsVerification?: boolean;
 }
 
 export const PLAN_TIERS: PlanTier[] = [
   {
-    id: "starter",
-    name: "Starter",
-    seatLimit: 15,
-    priceIds: {
-      month: process.env.STRIPE_PRICE_STARTER_MONTHLY,
-      year: process.env.STRIPE_PRICE_STARTER_YEARLY,
-    },
+    id: "student",
+    name: "Student",
+    seatLimit: 5,
+    coachLimit: 1,
+    priceGBP: { month: 8, year: 80 },
+    bestFor: "Verified students starting out",
+    highlights: ["Everything in the core product", "Verified once a year"],
+    priceIds: { month: process.env.STRIPE_PRICE_STUDENT_MONTHLY, year: process.env.STRIPE_PRICE_STUDENT_YEARLY },
+    foundingEligible: true,
+    needsVerification: true,
   },
   {
-    id: "pro",
-    name: "Pro",
-    seatLimit: 40,
-    priceIds: {
-      month: process.env.STRIPE_PRICE_PRO_MONTHLY,
-      year: process.env.STRIPE_PRICE_PRO_YEARLY,
-    },
+    id: "coach",
+    name: "Coach",
+    seatLimit: 20,
+    coachLimit: 2,
+    priceGBP: { month: 24, year: 240 },
+    bestFor: "Independent coaches and small client groups",
+    highlights: ["Full programming, delivery, testing and individual reporting", "Your logo and colours, community tools"],
+    priceIds: { month: process.env.STRIPE_PRICE_COACH_MONTHLY, year: process.env.STRIPE_PRICE_COACH_YEARLY },
+    foundingEligible: true,
   },
   {
-    id: "unlimited",
-    name: "Unlimited",
-    seatLimit: null,
-    priceIds: {
-      month: process.env.STRIPE_PRICE_UNLIMITED_MONTHLY,
-      year: process.env.STRIPE_PRICE_UNLIMITED_YEARLY,
-    },
+    id: "squad",
+    name: "Squad",
+    seatLimit: 75,
+    coachLimit: 5,
+    priceGBP: { month: 66, year: 660 },
+    bestFor: "Single squads and growing coaching teams",
+    highlights: ["Live Group delivery", "Custom test batteries and bulk testing", "Squad dashboards, leaderboards and AI highlights"],
+    priceIds: { month: process.env.STRIPE_PRICE_SQUAD_MONTHLY, year: process.env.STRIPE_PRICE_SQUAD_YEARLY },
+    foundingEligible: true,
+  },
+  {
+    id: "performance",
+    name: "Performance",
+    seatLimit: 250,
+    coachLimit: null,
+    priceGBP: { month: 129, year: 1290 },
+    bestFor: "Performance programmes needing advanced intelligence",
+    highlights: ["Norms, percentiles and change scores", "VBT load-velocity profiles", "Advanced and batch reports"],
+    priceIds: { month: process.env.STRIPE_PRICE_PERFORMANCE_MONTHLY, year: process.env.STRIPE_PRICE_PERFORMANCE_YEARLY },
+    foundingEligible: false,
+  },
+  {
+    id: "organisation",
+    name: "Organisation",
+    seatLimit: 500,
+    coachLimit: null,
+    priceGBP: { month: 179, year: 1790 },
+    bestFor: "Multi-squad departments and academies",
+    highlights: ["Scheduled reports", "Coach roles and advanced permissions", "Full white-label", "Priority support"],
+    priceIds: { month: process.env.STRIPE_PRICE_ORGANISATION_MONTHLY, year: process.env.STRIPE_PRICE_ORGANISATION_YEARLY },
+    foundingEligible: false,
+  },
+  {
+    id: "network",
+    name: "Network",
+    seatLimit: 1000,
+    coachLimit: null,
+    priceGBP: { month: 219, year: 2190 },
+    bestFor: "Multi-site and centrally governed programmes",
+    highlights: ["Everything in Organisation", "Named support contact"],
+    priceIds: { month: process.env.STRIPE_PRICE_NETWORK_MONTHLY, year: process.env.STRIPE_PRICE_NETWORK_YEARLY },
+    foundingEligible: false,
   },
 ];
+
+// Old Stripe plan ids (before Dec 2026) -> nearest new plan, so an org that
+// somehow still carries one keeps sensible access.
+const LEGACY: Record<string, PlanId> = { starter: "coach", pro: "squad", unlimited: "performance" };
 
 export function getPlanTier(tierId: string): PlanTier | undefined {
   return PLAN_TIERS.find((t) => t.id === tierId);
 }
 
-export function getTierByPriceId(priceId: string): PlanTier | undefined {
-  return PLAN_TIERS.find(
-    (t) => t.priceIds.month === priceId || t.priceIds.year === priceId
-  );
+/** The plan an organisations.plan value means, or null for the beta/trial (full access). */
+export function resolvePlan(plan?: string | null): PlanTier | null {
+  const key = (plan ?? "trial").trim().toLowerCase();
+  return getPlanTier(LEGACY[key] ?? key) ?? null;
 }
 
-export function getIntervalByPriceId(
-  priceId: string
-): BillingInterval | undefined {
+export function planRank(id: PlanId): number {
+  return PLAN_TIERS.findIndex((t) => t.id === id);
+}
+
+export function getTierByPriceId(priceId: string): PlanTier | undefined {
+  return PLAN_TIERS.find((t) => t.priceIds.month === priceId || t.priceIds.year === priceId);
+}
+
+export function getIntervalByPriceId(priceId: string): BillingInterval | undefined {
   const tier = getTierByPriceId(priceId);
   if (!tier) return undefined;
   if (tier.priceIds.month === priceId) return "month";
   if (tier.priceIds.year === priceId) return "year";
   return undefined;
+}
+
+export function formatGBP(n: number): string {
+  return `£${n.toLocaleString("en-GB")}`;
 }
