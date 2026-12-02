@@ -18,14 +18,14 @@ const MAX_TRANSCRIPT = 8000;
 // Sent through the same Resend sender as report emails (lib/email.ts),
 // which is known to deliver - this route used to build its own sender
 // from SUPPORT_EMAIL_FROM and failed silently while reports went out.
-async function sendSupportEmail(opts: { replyTo: string; subject: string; text: string }): Promise<boolean> {
+async function sendSupportEmail(opts: { replyTo: string; subject: string; text: string; html: string }): Promise<boolean> {
   const to = process.env.SUPPORT_EMAIL_TO || "support@visbuild.co.uk";
   const res = await sendEmail({
     to: [to],
     replyTo: opts.replyTo,
     subject: opts.subject,
     text: opts.text,
-    html: `<pre style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;white-space:pre-wrap;">${escapeHtml(opts.text)}</pre>`,
+    html: opts.html,
     fromName: "VIS BUILD Support",
   });
   if (!res.ok) console.error("[support-request] email not sent:", res.reason);
@@ -89,19 +89,50 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  // Who sent it, up front - name, email, organisation - and the page they
+  // were on in words (an athlete page names the athlete) with a full link,
+  // so nobody has to look anything up before replying.
+  let where = page || "-";
+  const athleteId = page?.match(/^\/athletes\/([0-9a-f-]{36})/i)?.[1];
+  if (athleteId) {
+    const { data: a } = await service
+      .from("athletes")
+      .select("name")
+      .eq("id", athleteId)
+      .eq("organisation_id", coach.organisation_id)
+      .maybeSingle();
+    if (a?.name) where = `Athlete page - ${a.name}`;
+  }
+  const pageUrl = page ? `${req.nextUrl.origin}${page}` : null;
+  const details: [string, string][] = [
+    ["Coach", coach.name || "-"],
+    ["Email", user.email ?? "-"],
+    ["Organisation", orgName || "-"],
+    ["Page", where],
+  ];
+  const font = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
+  const html = `<div style="font-family:${font};font-size:14px;color:#1a1f26;line-height:1.5;">
+    <table style="border-collapse:collapse;margin-bottom:14px;">${details
+      .map(([k, v]) => `<tr><td style="padding:2px 14px 2px 0;color:#6b7480;">${k}</td><td style="padding:2px 0;font-weight:600;">${escapeHtml(v)}</td></tr>`)
+      .join("")}${pageUrl ? `<tr><td></td><td style="padding:2px 0;"><a href="${escapeHtml(pageUrl)}" style="color:#1f6fd6;font-size:12px;">Open the page they were on</a></td></tr>` : ""}</table>
+    <div style="white-space:pre-wrap;border-left:3px solid #1f6fd6;padding:6px 12px;background:#f4f6f9;">${escapeHtml(message)}</div>
+    ${transcript ? `<div style="margin-top:16px;font-size:12px;color:#6b7480;">Help assistant conversation</div><div style="white-space:pre-wrap;font-size:12px;color:#4a525c;">${escapeHtml(transcript)}</div>` : ""}
+    <div style="margin-top:16px;font-size:11px;color:#8a94a1;">Reply to this email to answer ${escapeHtml(coach.name || "them")} directly. Request ${saved.id}.</div>
+  </div>`;
+
   const emailed = user.email
     ? await sendSupportEmail({
         replyTo: user.email,
         subject: `Support request: ${coach.name || user.email}${orgName ? ` (${orgName})` : ""}`,
+        html,
         text: [
-          `From: ${coach.name || "-"} <${user.email}>`,
-          `Organisation: ${orgName || "-"}`,
-          `Page: ${page || "-"}`,
+          ...details.map(([k, v]) => `${k}: ${v}`),
+          ...(pageUrl ? [`Link: ${pageUrl}`] : []),
           "",
           message,
           ...(transcript ? ["", "--- Help assistant conversation ---", transcript] : []),
           "",
-          `(Request ${saved.id} - also saved in the support_requests table.)`,
+          `Reply to this email to answer them directly. (Request ${saved.id})`,
         ].join("\n"),
       })
     : false;
