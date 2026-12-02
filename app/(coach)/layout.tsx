@@ -13,9 +13,15 @@ export default async function CoachLayout({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  // Only a session the auth server rejects gets here (no session at all is
+  // sent to /login by proxy.ts first). It must carry an ?error=, or the
+  // proxy - which still sees the old cookie - bounces /login back to the
+  // app and the browser loops. Banned = a closed account (0138).
+  if (!user) {
+    redirect(userError && /banned/i.test(userError.message) ? "/login?error=closed" : "/login?error=signed_out");
+  }
 
   const { data: coach, error: coachError } = await supabase
     .from("coaches")
