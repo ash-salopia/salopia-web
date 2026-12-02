@@ -15,11 +15,11 @@ export async function getOrgSettingsForAthlete(athleteId: string): Promise<OrgSe
   const supabase = createServiceRoleClient();
   const { data } = await supabase
     .from("athletes")
-    .select("organisation_id, organisations(settings)")
+    .select("organisation_id, organisations(settings, plan)")
     .eq("id", athleteId)
     .single();
   const org = Array.isArray(data?.organisations) ? data.organisations[0] : (data?.organisations as any);
-  return mergeOrgSettings(org?.settings);
+  return mergeOrgSettings(org?.settings, org?.plan ?? null);
 }
 
 // Looks up the athlete matching a share token. Returns null if the

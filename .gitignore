@@ -7,3 +7,6 @@ node_modules
 tsconfig.tsbuildinfo
 supabase/.DS_Store
 .vercel
+
+# staging database connection strings (scripts/staging/clone-schema.sh)
+.env.staging.local

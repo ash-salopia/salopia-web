@@ -3,7 +3,8 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { redirect } from "next/navigation";
 import CoachShell from "@/components/CoachShell";
 import { resolveBranding, DEFAULT_BRANDING } from "@/types/branding";
-import { graceDaysRemaining } from "@/lib/billing/access";
+import { graceDaysRemaining, freeAccessEnds, isReadOnlyRestricted } from "@/lib/billing/access";
+import { daysUntil, formatBetaDate } from "@/lib/billing/beta";
 import { coachPermissions } from "@/lib/coach-permissions";
 
 export default async function CoachLayout({
@@ -12,13 +13,19 @@ export default async function CoachLayout({
   children: React.ReactNode;
 }) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  // Only a session the auth server rejects gets here (no session at all is
+  // sent to /login by proxy.ts first). It must carry an ?error=, or the
+  // proxy - which still sees the old cookie - bounces /login back to the
+  // app and the browser loops. Banned = a closed account (0138).
+  if (!user) {
+    redirect(userError && /banned/i.test(userError.message) ? "/login?error=closed" : "/login?error=signed_out");
+  }
 
   const { data: coach, error: coachError } = await supabase
     .from("coaches")
-    .select("*, organisations(id, name, tier, branding, settings, subscription_status, past_due_since)")
+    .select("*, organisations(id, name, tier, branding, plan, settings, subscription_status, past_due_since)")
     .eq("id", user.id)
     .single();
 
@@ -45,8 +52,27 @@ export default async function CoachLayout({
   }
 
   const org = coach.organisations;
+
+  // Queried on its own (select *) so a column a migration hasn't added yet
+  // can never break the main lookup above and lock everyone out.
+  // - closed account (0138, lib/account-closure.ts): log-ins are banned, but
+  //   a still-valid session would otherwise carry on until it expires.
+  // - free beta ending / ended for an account with no plan (0139).
+  let betaBanner: { type: "beta_ending"; daysLeft: number; date: string } | { type: "beta_locked" } | null = null;
+  if (org?.id) {
+    const { data: full } = await supabase.from("organisations").select("*").eq("id", org.id).maybeSingle();
+    if (full?.closed_at) {
+      await supabase.auth.signOut();
+      redirect("/login?error=closed");
+    }
+    if (full && !full.subscription_status) {
+      const ends = freeAccessEnds(full);
+      if (ends && isReadOnlyRestricted(full)) betaBanner = { type: "beta_locked" };
+      else if (ends && daysUntil(ends) <= 28) betaBanner = { type: "beta_ending", daysLeft: daysUntil(ends), date: formatBetaDate(ends) };
+    }
+  }
   const branding = org
-    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
+    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan })
     : DEFAULT_BRANDING;
 
   const billingBanner =
@@ -54,7 +80,7 @@ export default async function CoachLayout({
       ? ({ type: "canceled" } as const)
       : org?.subscription_status === "past_due"
       ? ({ type: "past_due", daysLeft: graceDaysRemaining(org) } as const)
-      : null;
+      : betaBanner;
 
   return (
     <CoachShell

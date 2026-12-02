@@ -306,12 +306,18 @@ export default function GroupChat({ groupId, groupName, coachId, coachName }: Pr
                     <span style={s.time}>
                       {formatTime(msg.created_at)}{msg.edited_at ? " · edited" : ""}
                     </span>
-                    {isMe && (
+                    {isMe ? (
                       <span style={s.msgActions}>
                         {!msg.audio_path && (
                           <button style={s.msgActionBtn} onClick={() => startEdit(msg)}>Edit</button>
                         )}
                         <button style={s.msgActionBtn} onClick={() => deleteMessage(msg.id)}>Delete</button>
+                      </span>
+                    ) : msg.sender_type === "athlete" && (
+                      // Moderation: a coach can take down anything an athlete
+                      // posts in a group (RLS already allows it).
+                      <span style={s.msgActions}>
+                        <button style={s.msgActionBtn} onClick={() => deleteMessage(msg.id)}>Remove</button>
                       </span>
                     )}
                   </div>

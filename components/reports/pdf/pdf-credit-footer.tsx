@@ -7,6 +7,7 @@
 
 import { View, Text, StyleSheet } from "@react-pdf/renderer";
 import { REPORT_CREDIT_TEXT } from "@/lib/report-branding";
+import type { ResolvedBranding } from "@/types/branding";
 
 const s = StyleSheet.create({
   footer: {
@@ -25,7 +26,9 @@ const s = StyleSheet.create({
   text: { fontFamily: "Helvetica", fontSize: 6.5, color: "#6b7684" },
 });
 
-export default function CreditFooter() {
+// Hidden on full white-label (branding.showReportCredit, types/branding.ts).
+export default function CreditFooter({ branding }: { branding?: ResolvedBranding }) {
+  if (branding && !branding.showReportCredit) return null;
   return (
     <View style={s.footer} fixed>
       <Text style={s.mark}>VIS BUILD</Text>

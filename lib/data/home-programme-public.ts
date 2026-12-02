@@ -26,7 +26,7 @@ export async function getPublishedTemplateByCode(code: string): Promise<Template
 
     const { data: org } = await supabase
       .from("organisations")
-      .select("subscription_status, past_due_since")
+      .select("*")
       .eq("id", template.organisation_id)
       .single();
     if (org && isReadOnlyRestricted(org)) return null;

@@ -4,6 +4,9 @@ import BrandingSettings from "@/components/BrandingSettings";
 import CoachProfileSettings from "@/components/CoachProfileSettings";
 import TeamSettings from "@/components/TeamSettings";
 import CollapsibleSection from "@/components/CollapsibleSection";
+import CloseAccountSettings from "@/components/CloseAccountSettings";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import DeletePasswordSettings from "@/components/DeletePasswordSettings";
 import BandsEditor from "@/components/BandsEditor";
@@ -23,6 +26,7 @@ import type { OrgSettings, OneRMSource } from "@/lib/data/settings";
 const AUTOSAVE_DEBOUNCE_MS = 600;
 
 export default function SettingsPage() {
+  const planAllows = usePlanAllows();
   const [settings, setSettings] = useState<OrgSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [orgId, setOrgId] = useState("");
@@ -441,6 +445,11 @@ export default function SettingsPage() {
               <div style={s.cardDesc}>
                 Before each session, athletes answer 4 quick questions and receive readiness recommendations.
                 Turn this off to hide the check-in button from all sessions.
+              </div>
+              <div style={s.cardDesc}>
+                The answers are health information, so each athlete is asked to agree in their app before
+                their first check-in, and can withdraw in Menu → Settings. Athletes who say no are never locked
+                out of a session. For under-18s, make sure a parent or guardian knows.
               </div>
             </div>
             <button
@@ -1143,6 +1152,7 @@ export default function SettingsPage() {
       </CollapsibleSection>
 
       <CollapsibleSection title="Community leaderboards">
+        {!planAllows("leaderboards") ? <PlanLock feature="leaderboards" what="Leaderboards" /> : (
         <div style={s.card}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
@@ -1269,6 +1279,7 @@ export default function SettingsPage() {
             </>
           )}
         </div>
+        )}
       </CollapsibleSection>
 
       {/* ── Coach permissions (0114 delete, 0134 export / contacts / messaging) ── */}
@@ -1367,6 +1378,7 @@ export default function SettingsPage() {
         onSaved={setOrgBranding}
         role={coachRole}
       />
+      {orgId && coachRole === "owner" && <CloseAccountSettings orgId={orgId} />}
     </div>
   );
 }

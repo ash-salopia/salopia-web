@@ -19,7 +19,7 @@ const SECTIONS: LegalSection[] = [
       "VIS BUILD is currently in a free beta. During the beta:",
       [
         "Beta access is free for the published beta period and no card is needed. The beta end date, and the standard price of the plan that fits your account, are confirmed before you start onboarding.",
-        "There is no automatic charge when the beta ends. You only pay if you choose a paid plan; otherwise you can export your data and leave.",
+        "There is no automatic charge when the beta ends. You only pay if you choose a paid plan; otherwise you can export your data and leave. Fourteen days after the beta ends, accounts without a paid plan become read-only, and are then closed as described under Ending.",
         "Features may change, be added or be removed, and there may be bugs or downtime. Please keep your own copy of anything critical, and tell us about problems at " + LEGAL.email + ".",
         "Which features come with which plan may be refined during the beta. We'll tell you about any change before you subscribe.",
         "We may end the beta, or your access to it, with reasonable notice - or immediately if these terms are broken.",
@@ -45,7 +45,8 @@ const SECTIONS: LegalSection[] = [
     body: [
       [
         "The first 20 eligible beta accounts that subscribe to the Student, Coach or Squad plan can pay for their first 12 months at half the standard annual price.",
-        "It's open to beta participants who complete onboarding, actively use VIS BUILD and give feedback, and must be taken up within 14 days of the beta ending.",
+        "It's open to beta participants who actively use VIS BUILD, and must be taken up within 14 days of the beta ending. Active use means an account at least 28 days old whose athletes logged at least 10 sessions, across at least 4 different weeks, in the 8 weeks before you subscribe.",
+        "We may also offer it, at our discretion, to other beta participants who have used VIS BUILD actively, including after the 20 places have gone.",
         "The founding payment is made upfront and starts a new 12-month term. The plan then renews at the standard annual price unless cancelled.",
         "The offer can't be combined with referral or other cash discounts. Performance, Organisation and Network partnerships are agreed separately.",
       ],
@@ -104,7 +105,8 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Ending",
     body: [
-      `You can stop using VIS BUILD at any time and ask us to close your account by emailing ${LEGAL.email} from the owner's address. If you're on a paid plan, cancel it in Settings first. When an account closes, its data is deleted as set out in the Data processing agreement and Privacy policy.`,
+      `You can stop using VIS BUILD at any time. The organisation owner can close the account in Settings → Close account, or ask us to by emailing ${LEGAL.email} from the owner's address. If you're on a paid plan, cancel it first. Closing stops all access straight away; the account's data is then deleted within 90 days, as set out in the Data processing agreement and Privacy policy, and we can reopen it if you ask before then.`,
+      "We don't keep accounts that aren't on a paid plan. If your account has been read-only for lack of a paid plan (after the free beta or a trial ends, or after a subscription is cancelled), we'll email the owner, and if no plan is chosen within 30 days of that email the account is closed and its data deleted 14 days later.",
     ],
   },
   {

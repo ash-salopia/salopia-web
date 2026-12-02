@@ -1,5 +1,7 @@
 "use client";
 
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
@@ -222,6 +224,7 @@ export default function AthleteProfilePage() {
   const [oneRmNameDropdownOpen, setOneRmNameDropdownOpen] = useState(false);
   const [savingOneRM, setSavingOneRM] = useState(false);
   const [velocityProfiles, setVelocityProfiles] = useState<AthleteVelocityProfile[]>([]);
+  const planAllows = usePlanAllows();
   const [addingProfile, setAddingProfile] = useState(false);
   const [newProfile, setNewProfile] = useState<{ exercise_name: string; mvt: string; points: { load: string; velocity: string }[] }>({
     exercise_name: "",
@@ -547,6 +550,13 @@ export default function AthleteProfilePage() {
               {(athlete as any).checkin_enabled !== false
                 ? "Check-in is enabled for this athlete. They will see readiness questions before each session."
                 : "Check-in is disabled for this athlete. The check-in button will be hidden from their sessions."}
+            </div>
+            <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 3 }}>
+              {athlete?.health_consent === "agreed"
+                ? `Agreed to share check-ins${athlete.health_consent_at ? ` on ${new Date(athlete.health_consent_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : ""}.`
+                : athlete?.health_consent === "declined"
+                  ? "Said no to sharing check-ins (or withdrew), so nothing is saved and they're never locked out."
+                  : "Not asked yet - they'll be asked to agree in their app before their first check-in."}
             </div>
           </div>
           <button
@@ -1121,11 +1131,15 @@ export default function AthleteProfilePage() {
           trend, unchanged.
         </p>
 
+        {!planAllows("vbt") ? (
+          <div style={{ marginBottom: 8 }}><PlanLock feature="vbt" what="Velocity profiles" /></div>
+        ) : (
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
           <button style={p.ghostBtn} onClick={() => { if (addingProfile) resetProfileForm(); setAddingProfile((v) => !v); }}>
             {addingProfile ? "Cancel" : "+ Add profile"}
           </button>
         </div>
+        )}
 
         {addingProfile && (
           <div style={{ background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 12, padding: 14, marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 }}>

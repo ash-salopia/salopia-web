@@ -432,11 +432,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "athletes",
     title: "The athlete profile & per-athlete settings",
     summary: "Manage → Profile: stats, per-athlete toggles, date of birth, sex and bodyweight.",
-    keywords: ["profile", "date of birth", "dob", "sex", "bodyweight", "per athlete toggle", "override"],
+    keywords: ["profile", "date of birth", "dob", "sex", "bodyweight", "per athlete toggle", "override", "consent", "check-in consent"],
     body: [
       { type: "p", text: "Open the athlete → **Manage** → **Profile**." },
       { type: "subhead", text: "Per-athlete overrides" },
       { type: "p", text: "Each of these can be turned off for one athlete even if it's on for the org: **Session check-in**, **Hybrid sessions**, **Personal Bests**, **Challenges**, **Squad comparison**." },
+      { type: "p", text: "Under **Session check-in** you can also see whether the athlete has agreed to share their check-ins. Check-in answers are health information, so each athlete is asked to agree in their app before their first one. If they say no (or later withdraw in Menu → Settings), nothing is saved and they're never locked out of a session." },
       { type: "subhead", text: "Athlete details" },
       { type: "p", text: "**Date of birth** and **Sex** drive age- and sex-matched norms in the testing reports. **Bodyweight (kg)** pre-fills test sessions and is needed for relative-strength scores (e.g. force per kg)." },
       { type: "subhead", text: "Also on the Profile" },
@@ -1685,7 +1686,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       { type: "p", text: "The **Reporting** page has **Athlete Reports** (a Training Load report per athlete) and **Squad Report** (leaderboards and trends for a group). They share the date range you set." },
       { type: "p", text: "You can also generate a single athlete's report from their page: **Manage** → **Reports**." },
-      { type: "note", text: "Every report carries your branding at the top (your logo/colour on Premium, the wordmark otherwise) and a \"Produced using visbuild.co.uk\" credit at the foot — see the Branding article." },
+      { type: "note", text: "Every report carries your branding at the top (your logo, or the wordmark in your colour) and a \"Produced using visbuild.co.uk\" credit at the foot — see the Branding article." },
     ],
   },
   {
@@ -2458,13 +2459,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "branding",
     category: "settings",
     title: "Branding",
-    summary: "Accent colour on every plan; brand name and logo on Premium (white-label).",
+    summary: "Logo and accent colour on every plan; your own brand name (full white-label) from the Organisation plan.",
     keywords: ["branding", "logo", "colour", "white label", "premium", "brand name"],
     body: [
-      { type: "p", text: "**Settings → 🎨 Branding**. Every plan can set an **Accent colour** (presets or a custom picker) — it applies across your dashboard and the athlete app." },
-      { type: "p", text: "**Premium** adds white-labelling: a **Brand name** and **Logo** (PNG or SVG, max 2 MB) that replace \"VIS BUILD\" for your athletes, plus an optional powered-by footer toggle." },
-      { type: "p", text: "**On reports** (Training Load, Testing, Squad and the Leaderboards print — printed or saved as PDF) your branding sits at the **top**: your logo and accent colour on Premium, otherwise the \"VIS BUILD\" wordmark in your accent colour. A small **\"Produced using visbuild.co.uk\"** credit always appears at the **foot** of every report." },
-      { type: "note", text: "Owner only. Premium isn't self-serve — contact support to upgrade your organisation." },
+      { type: "p", text: "**Settings → 🎨 Branding**. Every plan can set an **Accent colour** (presets or a custom picker) and upload a **Logo** (PNG or SVG, max 2 MB). They apply across your dashboard, the athlete app and your reports." },
+      { type: "p", text: "**Full white-label** (Organisation plan and up) adds a **Brand name** that replaces \"VIS BUILD\" for your athletes, plus an optional powered-by footer toggle." },
+      { type: "p", text: "**On reports** (Training Load, Testing, Squad and the Leaderboards print — printed or saved as PDF) your branding sits at the **top**: your logo, or the \"VIS BUILD\" wordmark in your accent colour if you haven't uploaded one. A small **\"Produced using visbuild.co.uk\"** credit always appears at the **foot** of every report." },
+      { type: "note", text: "Owner only." },
     ],
   },
   {
@@ -2533,7 +2534,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "p", text: "Annual billing is 10 months' price (2 months free). Only active athletes use a seat — archived ones don't — and there are no overage charges: move up a plan when you hit a limit. Prices are in GBP; any VAT is shown before you pay." },
-      { type: "tip", text: "**Founding 20:** the first 20 beta accounts that subscribe to Student, Coach or Squad get their first year at half the annual price (£40 / £120 / £330). Take it up within 14 days of the beta ending; it then renews at the standard annual price unless cancelled." },
+      { type: "tip", text: "**Founding 20:** the first 20 beta accounts actively using VIS BUILD that subscribe to an annual Student, Coach or Squad plan get their first year at half price (£40 / £120 / £330). Active means your athletes logged at least 10 sessions across 4 different weeks in the 8 weeks before you subscribe, on an account at least 28 days old — Settings → Billing shows your progress. Take it up within 14 days of the beta ending; it then renews at the standard annual price unless cancelled. Been using VIS BUILD all beta and missed out? Email " + SUPPORT + "." },
+      { type: "p", text: "**When the beta ends** you get 14 more days free to choose a plan. After that an account without a plan becomes read-only (you can still see and export everything). We don't keep accounts that aren't on a plan: 30 days after we email you about it, the account is closed, and its data is deleted 14 days later." },
       { type: "note", text: "Got a question about pricing for a larger squad or a multi-site setup? Email " + SUPPORT + "." },
     ],
   },
@@ -2773,18 +2775,18 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["link security", "token", "share link safe", "guess", "rotate"],
     body: [
       { type: "p", text: "The link contains a long, unguessable token. Anyone who has the link can view that one athlete's data (not anyone else's). Malformed or unknown links show a generic \"not found\" so links can't be probed." },
-      { type: "p", text: "If a link is shared with the wrong person, contact support to rotate that athlete's token — the old link then stops working." },
+      { type: "p", text: "If a link is shared with the wrong person, open the athlete → **Manage** → **Reset share link**. The old link stops working straight away and the new one is copied for you to send." },
     ],
   },
   {
     id: "data-storage",
     category: "data-privacy",
     title: "Where is my data stored?",
-    summary: "On managed cloud infrastructure, encrypted in transit. Contact support for specifics or a DPA.",
+    summary: "In the EU (Ireland), encrypted in transit and at rest. The Data processing agreement has the details.",
     keywords: ["data storage", "hosting", "server", "cloud", "encryption", "where"],
     body: [
-      { type: "p", text: "VIS BUILD runs on managed cloud infrastructure (a hosted Postgres database and edge hosting). Traffic between your browser and the servers is encrypted (HTTPS)." },
-      { type: "p", text: `For hosting region, sub-processors, retention specifics, or a data processing agreement (DPA), email **${SUPPORT}**.` },
+      { type: "p", text: "Your data is stored in the EU (Ireland) on a managed Postgres database, encrypted at rest. Traffic between your browser and the servers is encrypted (HTTPS)." },
+      { type: "p", text: `The **Data processing agreement** (visbuild.co.uk/data-processing) lists every sub-processor, the security measures and how long data is kept. Questions: **${SUPPORT}**.` },
     ],
   },
   {
@@ -2795,7 +2797,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["gdpr", "dpa", "data processing agreement", "controller", "processor", "subject access"],
     body: [
       { type: "p", text: "For your athletes' personal data you are the controller and VIS BUILD is the processor. You're responsible for having a lawful basis to hold their data and for your own privacy notice to athletes." },
-      { type: "p", text: `For a signed DPA, sub-processor list, or help with a subject-access or erasure request, email **${SUPPORT}**.` },
+      { type: "p", text: "Our **Data processing agreement** (visbuild.co.uk/data-processing) covers this and applies automatically when you create an account. Health data (daily check-ins) needs the athlete's agreement: VIS BUILD asks each athlete in their app before their first check-in." },
+      { type: "p", text: `For help with a subject-access or erasure request, email **${SUPPORT}**.` },
     ],
   },
   {
@@ -2819,7 +2822,25 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Archived data is retained and restorable. Deleted data is gone.",
     keywords: ["retention", "archive", "delete", "kept", "backup"],
     body: [
-      { type: "p", text: "Archiving an athlete (or unlinking a programme, or deleting a battery) keeps all the underlying data — you can reverse it. Only **permanent delete** and **Delete range** actually destroy data. Closing the whole account triggers deletion on a timeline we'll confirm with you." },
+      { type: "p", text: "Archiving an athlete (or unlinking a programme, or deleting a battery) keeps all the underlying data — you can reverse it. Only **permanent delete** and **Delete range** actually destroy data. Closing the whole account deletes everything 90 days later — see **Closing your account**." },
+    ],
+  },
+  {
+    id: "close-account",
+    category: "data-privacy",
+    title: "Closing your account",
+    summary: "Settings → Close account (owner only). Access stops at once; everything is deleted 90 days later.",
+    keywords: ["close account", "cancel account", "delete account", "leave", "stop using", "delete organisation", "reopen"],
+    body: [
+      { type: "steps", items: [
+        "Export anything you want to keep: **Reporting → Export**.",
+        "On a paid plan? Cancel it in **Settings → Billing** first.",
+        "**Settings → Close account**, type your organisation name and confirm.",
+      ] },
+      { type: "p", text: "Straight away, no coach can sign in and every athlete link, home programme link, shared report and store product stops working. You'll get a confirmation email, and a reminder 7 days before deletion." },
+      { type: "p", text: "Accounts left without a paid plan are closed automatically, with 30 days' notice by email, and deleted 14 days after that — see **Pricing & the beta**." },
+      { type: "p", text: "**90 days after closing**, everything is permanently deleted: athletes, sessions, testing, messages, files and your coaches' log-ins. Backups roll off within a further 30 days." },
+      { type: "note", text: `Closed it by mistake? Email **${SUPPORT}** before the deletion date and we'll reopen it. Your athletes will need their links sent again.` },
     ],
   },
   {
@@ -3074,10 +3095,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "faq-white-label",
     category: "faq",
     title: "Can I remove VIS BUILD branding for my athletes?",
-    summary: "Yes, on the Premium branding tier.",
+    summary: "Your logo and colours on every plan; full white-label from the Organisation plan.",
     keywords: ["white label", "remove branding", "own logo", "premium", "rebrand"],
     body: [
-      { type: "p", text: "The **Premium** tier lets you set your own **Brand name** and **Logo**, which replace \"VIS BUILD\" in your athletes' app, plus hide the powered-by footer. Every plan can already set a custom **accent colour**. Premium isn't self-serve — email " + SUPPORT + " to enable it." },
+      { type: "p", text: "Every plan can upload your **Logo** and set your **accent colour**. Full white-label — your own **Brand name** replacing \"VIS BUILD\" in your athletes' app, and hiding the powered-by footer — comes with the **Organisation** plan." },
     ],
   },
   {

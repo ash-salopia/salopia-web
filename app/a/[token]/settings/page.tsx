@@ -23,6 +23,47 @@ export default function AthleteSettingsPage() {
   const [saved, setSaved] = useState(false);
   const [zoneData, setZoneData] = useState<{ enabled: boolean; hasProfile: boolean; usesReserve: boolean; zones: ComputedZone[] } | null>(null);
   const [availability, setAvailability] = useState<{ status: string; note: string | null; since: string | null } | null>(null);
+  // 0137 — consent to the daily check-in (health data). null = not asked yet.
+  const [consent, setConsent] = useState<"agreed" | "declined" | null | undefined>(undefined);
+  const [confirmStop, setConfirmStop] = useState(false);
+  const [deletePast, setDeletePast] = useState(false);
+  const [consentMsg, setConsentMsg] = useState("");
+  const [consentSaving, setConsentSaving] = useState(false);
+
+  useEffect(() => {
+    if (!token) return;
+    fetch(`/api/athlete-link/health-consent?token=${token}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => { if (!d.error) setConsent(d.consent ?? null); })
+      .catch(() => {});
+  }, [token]);
+
+  const saveConsent = async (agree: boolean) => {
+    setConsentSaving(true);
+    setConsentMsg("");
+    try {
+      const res = await fetch("/api/athlete-link/health-consent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-store",
+        body: JSON.stringify({ token, agree, deletePast: !agree && deletePast }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "Could not save - try again");
+      setConsent(agree ? "agreed" : "declined");
+      setConfirmStop(false);
+      setDeletePast(false);
+      setConsentMsg(agree
+        ? "✓ Your check-ins will be shared with your coach"
+        : data.deleted
+          ? `✓ Stopped, and ${data.deleted} past check-in${data.deleted === 1 ? "" : "s"} deleted`
+          : "✓ Stopped - nothing new will be shared");
+    } catch (e) {
+      setConsentMsg(e instanceof Error ? e.message : "Could not save - try again");
+    } finally {
+      setConsentSaving(false);
+    }
+  };
 
   useEffect(() => {
     if (!token) return;
@@ -133,7 +174,7 @@ export default function AthleteSettingsPage() {
                 <div style={s.rowLabel}>Hide my PBs from the feed</div>
                 <div style={s.rowDesc}>
                   Your PBs won&apos;t appear in other athletes&apos; Community feed. You&apos;ll still
-                  see your own PBs, and your coach still sees everything.
+                  see your own PBs, and your coach still sees everything. On to start with if you&apos;re under 18.
                 </div>
               </div>
               <button
@@ -165,6 +206,51 @@ export default function AthleteSettingsPage() {
             {saved && <div style={s.savedMsg}>✓ Saved</div>}
           </div>
         )}
+
+        {consent !== undefined && <>
+        <AthletePageHeading title="Check-ins" style={{ padding: "24px 0 4px" }} />
+        <div style={s.pageSubtitle}>
+          Your daily check-in (energy, sleep, soreness and training volume) is health information, so it&apos;s
+          only shared with your coaches if you agree.
+        </div>
+        <div style={s.card}>
+          <div style={s.row}>
+            <div style={{ flex: 1 }}>
+              <div style={s.rowLabel}>Share my check-ins with my coach</div>
+              <div style={s.rowDesc}>
+                {consent === "agreed"
+                  ? "On. Your coach sees your answers and uses them to adjust your training."
+                  : consent === "declined"
+                    ? "Off. Nothing you enter is shared, and you're never locked out of a session."
+                    : "You'll be asked the first time you check in."}
+              </div>
+            </div>
+            <button
+              style={{ ...s.toggleSwitch, background: consent === "agreed" ? "var(--accent)" : "var(--panel2)" }}
+              onClick={() => (consent === "agreed" ? setConfirmStop(true) : saveConsent(true))}
+              disabled={consentSaving}
+              aria-label="Share my check-ins with my coach"
+            >
+              <div style={{ ...s.toggleThumb, transform: consent === "agreed" ? "translateX(20px)" : "translateX(0)" }} />
+            </button>
+          </div>
+          {confirmStop && (
+            <div style={{ borderTop: "1px solid var(--line)", paddingTop: 12, marginTop: 8, display: "flex", flexDirection: "column", gap: 10 }}>
+              <label style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 13, color: "var(--text)", cursor: "pointer" }}>
+                <input type="checkbox" checked={deletePast} onChange={(e) => setDeletePast(e.target.checked)} style={{ width: 18, height: 18, accentColor: "var(--accent)" }} />
+                Also delete the check-ins I&apos;ve already sent
+              </label>
+              <div style={{ display: "flex", gap: 8 }}>
+                <button style={s.backBtn} onClick={() => { setConfirmStop(false); setDeletePast(false); }} disabled={consentSaving}>Cancel</button>
+                <button style={{ ...s.backBtn, color: "var(--text)", borderColor: "var(--accent)" }} onClick={() => saveConsent(false)} disabled={consentSaving}>
+                  {consentSaving ? "Saving…" : "Stop sharing"}
+                </button>
+              </div>
+            </div>
+          )}
+          {consentMsg && <div style={s.savedMsg}>{consentMsg}</div>}
+        </div>
+        </>}
 
         {zoneData?.enabled !== false && <>
         <AthletePageHeading title="Training zones" style={{ padding: "24px 0 4px" }} />

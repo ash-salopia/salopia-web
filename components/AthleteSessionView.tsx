@@ -140,6 +140,7 @@ export default function AthleteSessionView({
   const [saving, setSaving] = useState<string | null>(null);
   const [videoModal, setVideoModal] = useState<{ url: string; title: string } | null>(null);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  const [consentDeclined, setConsentDeclined] = useState(false); // 0137
   const [historyExercise, setHistoryExercise] = useState<string | null>(null);
   const [swapExerciseId, setSwapExerciseId] = useState<string | null>(null);
   // Recurring per-exercise setup notes (0125)
@@ -400,7 +401,8 @@ export default function AthleteSessionView({
   const locked = !!lockUntilCheckin
     && session.session_source === "programme"
     && session.date === todayISO()
-    && !checkedInToday;
+    && !checkedInToday
+    && !consentDeclined;
 
   // Recovery sessions render nothing like the exercise-log layout
   // below (no session_exercises rows to speak of for most formats) -   // delegate to a dedicated component rather than threading `type ===
@@ -503,6 +505,7 @@ export default function AthleteSessionView({
           onSubmitted={() => setCheckedInToday(true)}
           wellnessEnabled={wellnessCheckIn}
           painEnabled={painCheckIn}
+          onDeclined={() => setConsentDeclined(true)}
         />
       )}
 

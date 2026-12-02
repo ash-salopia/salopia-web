@@ -121,15 +121,16 @@ export async function proxy(request: NextRequest) {
     if (coach) {
       const { data: org } = await supabase
         .from("organisations")
-        .select("subscription_status, past_due_since")
+        .select("*")
         .eq("id", coach.organisation_id)
         .single();
 
       if (org && isReadOnlyRestricted(org)) {
         return NextResponse.json(
           {
-            error:
-              "Your subscription payment needs attention before you can make changes. Update your card details in Settings > Billing.",
+            error: org.subscription_status
+              ? "Your subscription payment needs attention before you can make changes. Update your card details in Settings > Billing."
+              : "The free beta has ended - choose a plan in Settings > Billing to make changes. Your data is all still here.",
           },
           { status: 403 }
         );

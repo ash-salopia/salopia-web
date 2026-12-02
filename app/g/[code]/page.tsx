@@ -23,11 +23,11 @@ export default async function HomeProgrammePage({
   const supabase = createServiceRoleClient();
   const { data: org } = await supabase
     .from("organisations")
-    .select("name, tier, branding")
+    .select("name, tier, branding, plan")
     .eq("id", template.organisation_id)
     .single();
   const branding = org
-    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
+    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan })
     : DEFAULT_BRANDING;
 
   return <HomeProgrammeView template={template} branding={branding} />;

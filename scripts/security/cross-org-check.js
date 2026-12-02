@@ -23,7 +23,7 @@
 const fs = require("fs");
 const path = require("path");
 const crypto = require("crypto");
-require("dotenv").config({ path: path.join(__dirname, "../../.env.local"), quiet: true });
+require("dotenv").config({ path: path.join(__dirname, "../..", process.env.ENV_FILE || ".env.local"), quiet: true });
 const { createClient } = require("@supabase/supabase-js");
 
 const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;

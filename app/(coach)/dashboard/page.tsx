@@ -25,6 +25,7 @@ import { flaggedConditions } from "@/lib/checkin";
 import { createClient } from "@/lib/supabase-browser";
 import DirectMessageThread from "@/components/DirectMessageThread";
 import RecommendedActions, { type RecInputs } from "@/components/dashboard/RecommendedActions";
+import GettingStarted from "@/components/dashboard/GettingStarted";
 import { listWaitingReportRequests } from "@/lib/data/report-requests";
 import type { Athlete } from "@/types";
 
@@ -406,6 +407,8 @@ export default function DashboardPage() {
   return (
     <div style={st.page}>
       <h1 style={st.title}>Dashboard</h1>
+
+      <GettingStarted />
 
       <RecommendedActions
         inputs={recInputs}

@@ -383,7 +383,7 @@ export default function AthleteReportPdf({
   return (
     <Document title={`${athleteName} - Training Load Report`}>
       <Page size="A4" style={s.page} wrap>
-        <CreditFooter />
+        <CreditFooter branding={branding} />
         {reportStyle === "colour" && (
           <View style={{ backgroundColor: theme.bandSolid, borderRadius: 10, padding: 18, marginBottom: 10 }}>
             <Text style={{ fontFamily: "Helvetica-Bold", fontSize: 12, letterSpacing: 1.5, color: theme.brand }}>{branding.displayName}</Text>

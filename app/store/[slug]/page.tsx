@@ -27,10 +27,10 @@ export default async function StorePage(props: { params: Promise<{ slug: string 
   if (!store) notFound();
   const { data: org } = await createServiceRoleClient()
     .from("organisations")
-    .select("name, tier, branding")
+    .select("name, tier, branding, plan")
     .eq("id", store.organisationId)
     .single();
-  const branding = org ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} }) : DEFAULT_BRANDING;
+  const branding = org ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan }) : DEFAULT_BRANDING;
   const { organisationId: _o, accountId: _a, ...pub } = store;
   return <StoreView store={pub} branding={branding} />;
 }

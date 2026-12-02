@@ -82,11 +82,11 @@ export async function GET(request: Request) {
   // colour shows on the print the same way it does everywhere else.
   const { data: org } = await supabase
     .from("organisations")
-    .select("name, tier, branding")
+    .select("name, tier, branding, plan")
     .eq("id", athlete.organisation_id)
     .single();
   const branding = org
-    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
+    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan })
     : DEFAULT_BRANDING;
 
   return NextResponse.json({

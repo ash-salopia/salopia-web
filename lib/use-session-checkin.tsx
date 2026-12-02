@@ -40,6 +40,9 @@ export function useSessionCheckIn({
 }) {
   const [checkedInToday, setCheckedInToday] = useState(initialCheckedInToday ?? false);
   const [checkInOpen, setCheckInOpen] = useState(false);
+  // 0137 — saying no to sharing check-ins lifts the lock for this visit
+  // (the server stops locking once health_consent is 'declined').
+  const [consentDeclined, setConsentDeclined] = useState(false);
 
   // Same rule as AthleteSessionView's strength branch - only today's
   // coach-programmed session is ever gated; past/future dates and
@@ -47,7 +50,8 @@ export function useSessionCheckIn({
   const locked = !!lockUntilCheckin
     && session.session_source === "programme"
     && session.date === todayISO()
-    && !checkedInToday;
+    && !checkedInToday
+    && !consentDeclined;
 
   const checkInButton = (
     <button style={s.checkInBtn} onClick={() => setCheckInOpen(true)}>
@@ -62,6 +66,7 @@ export function useSessionCheckIn({
       onSubmitted={() => setCheckedInToday(true)}
       wellnessEnabled={!!wellnessCheckIn}
       painEnabled={!!painCheckIn}
+      onDeclined={() => setConsentDeclined(true)}
     />
   ) : null;
 

@@ -26,7 +26,7 @@ const SECTIONS: LegalSection[] = [
         "Coach accounts: name, email address, organisation name, role, profile picture, settings and preferences.",
         "Athlete records added by a coach: name, group, date of birth or age group where entered, and any notes the coach adds.",
         "Training data: sessions, exercises, sets, weights, times, RPE, personal bests, physical testing results, goals, competitions and reports.",
-        "Wellbeing and health-related data where a coach uses these features: daily check-ins (e.g. sleep, soreness, mood), injury/return-to-play status and recovery sessions. This can be special category (health) data.",
+        "Wellbeing and health-related data where a coach uses these features: daily check-ins (e.g. sleep, soreness, mood), injury/return-to-play status and recovery sessions. This can be special category (health) data. Athletes are asked to agree in the app before their first check-in is shared, and can withdraw, and delete past check-ins, at any time.",
         "Messages, comments, reactions and voice notes sent between coaches and athletes in the app.",
         "Files a coach uploads (documents, images, CSV/PDF/spreadsheet programmes) and text or voice recordings used with the AI features.",
         "Technical data: log-in records, device push-notification tokens if notifications are switched on, and error reports when something breaks.",
@@ -77,7 +77,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "How long we keep data",
     body: [
-      "We keep data for as long as the coach's organisation has an account. Coaches can delete athletes and their data at any time. When an organisation closes its account, we delete its data within 90 days, except where we must keep limited records (such as invoices) for legal or accounting reasons. Backups roll off within a further 30 days.",
+      "We keep data for as long as the coach's organisation has an account. Coaches can delete athletes and their data at any time. When an organisation closes its account, we delete its data within 90 days (within 14 days when we close an account because it has no paid plan, after 30 days' notice), except where we must keep limited records (such as invoices) for legal or accounting reasons. Backups roll off within a further 30 days.",
     ],
   },
   {

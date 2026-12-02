@@ -181,6 +181,14 @@ Next.js 16 (App Router, built with webpack via `next build --webpack`), React 19
 - **Diagnose before building.** Don't propose fixes or make assumptions
   before understanding the actual root cause — read the relevant code
   first.
+- **Tests (Dec 2026):** `npm test` = fast logic tests in `tests/unit/`
+  (billing/plans, beta-end rules, testing norms + ratings, 1RM, check-in,
+  athlete help search) - also run by the pre-push hook. `npm run
+  test:smoke -- http://localhost:3100` = the main flows in Chrome against a
+  running build, on the demo account (creates one "ZZ Smoke Test" session
+  and deletes it). `npm run security:check` = cross-organisation access
+  check (two throwaway orgs). Run smoke + security after database or
+  auth changes.
 - **Run `npm run build` locally before considering a task done.** This
   is the whole point of using Claude Code over the previous manual
   zip-based workflow — catch type errors and build failures before

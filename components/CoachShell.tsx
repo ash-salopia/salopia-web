@@ -36,6 +36,10 @@ const NAV_ITEMS = [
 type BillingBanner =
   | { type: "past_due"; daysLeft: number | null }
   | { type: "canceled" }
+  // Free beta ending (lib/billing/beta.ts): "ending" = days until the
+  // account goes read-only without a plan; "locked" = it has.
+  | { type: "beta_ending"; daysLeft: number; date: string }
+  | { type: "beta_locked" }
   | null;
 
 export default function CoachShell({
@@ -148,6 +152,10 @@ export default function CoachShell({
         <Link href="/settings" style={styles.billingBanner}>
           {billingBanner.type === "canceled"
             ? "Your subscription is cancelled — the account is read-only. Tap to resubscribe."
+            : billingBanner.type === "beta_ending"
+            ? `The free beta is ending — choose a plan by ${billingBanner.date} (${billingBanner.daysLeft} day${billingBanner.daysLeft === 1 ? "" : "s"}) to keep making changes. Tap to see plans.`
+            : billingBanner.type === "beta_locked"
+            ? "The free beta has ended — your account is read-only until you choose a plan. Your data is all still here. Tap to choose."
             : billingBanner.daysLeft != null && billingBanner.daysLeft > 0
             ? `Payment failed — update your card within ${billingBanner.daysLeft} day${billingBanner.daysLeft === 1 ? "" : "s"} to avoid losing access. Tap to fix.`
             : "Payment failed — the account is now read-only until this is fixed. Tap to fix."}

@@ -213,10 +213,12 @@ export default function TestReportBody({
         </>
       )}
 
-      <div style={s.credit}>
-        <span style={s.creditMark}>VIS BUILD</span>
-        <span>{REPORT_CREDIT_TEXT}</span>
-      </div>
+      {branding.showReportCredit && (
+        <div style={s.credit}>
+          <span style={s.creditMark}>VIS BUILD</span>
+          <span>{REPORT_CREDIT_TEXT}</span>
+        </div>
+      )}
     </div>
   );
 }

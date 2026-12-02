@@ -19,7 +19,7 @@ const fs = require("fs");
 const path = require("path");
 
 const env = Object.fromEntries(
-  fs.readFileSync(path.join(__dirname, "..", ".env.local"), "utf8")
+  fs.readFileSync(path.join(__dirname, "..", process.env.ENV_FILE || ".env.local"), "utf8")
     .split("\n")
     .filter((l) => l.includes("=") && !l.trim().startsWith("#"))
     .map((l) => {

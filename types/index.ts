@@ -63,6 +63,8 @@ export interface Athlete {
   rtp_athlete_note: string | null; // 0091 — athlete-facing "what you can / can't do" message, shown in their app
   rtp_since: string | null; // 0088 — YYYY-MM-DD the current status started
   monitor_wellness: boolean; // 0089 — force the pain/wellness check-in questions on even when rtp_status is 'available'
+  health_consent?: "agreed" | "declined" | null; // 0137 — athlete's own consent to the daily check-in (health data); null = not asked yet
+  health_consent_at?: string | null; // 0137
   created_at: string;
 }
 

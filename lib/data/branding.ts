@@ -16,11 +16,11 @@ export async function getMyBranding(): Promise<ResolvedBranding> {
 
   const { data: coach } = await supabase
     .from("coaches")
-    .select("organisations(name, tier, branding)")
+    .select("organisations(name, tier, branding, plan)")
     .eq("id", user.id)
     .single();
 
   const org = Array.isArray(coach?.organisations) ? coach.organisations[0] : coach?.organisations;
   if (!org) return DEFAULT_BRANDING;
-  return withLogoTone(resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} }));
+  return withLogoTone(resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan }));
 }
