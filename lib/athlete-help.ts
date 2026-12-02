@@ -83,7 +83,7 @@ export const ATHLETE_HELP: AthleteHelpItem[] = [
     a: [
       "Your coach wants a quick check-in first. Tap Check in now, answer the questions, and the session unlocks.",
       "The first time, you'll be asked whether you agree to share your check-ins with your coach. If you say no, the session unlocks anyway.",
-      "To change your mind later, or delete check-ins you've already sent, go to Menu → Privacy → Check-ins.",
+      "To change your mind later, or delete check-ins you've already sent, go to Menu → Settings → Check-ins.",
     ],
     keywords: "locked lock check-in checkin wellness questions consent agree share stop delete withdraw",
   },
@@ -134,10 +134,31 @@ export const ATHLETE_HELP: AthleteHelpItem[] = [
     id: "privacy",
     q: "Who can see my results?",
     a: [
-      "Your coach can see everything you log. Other athletes only see what's on the Community feed, like PBs.",
+      "Your coach (and other coaches at your club) can see everything you log. Other athletes in your club only see what's on the Community feed, like PBs, and anything you post in a group chat.",
+      "Nobody outside your club can see your information.",
       "Menu → Settings lets you hide your PBs from the feed, or only show your first name.",
     ],
-    keywords: "privacy hide name feed community see",
+    keywords: "privacy hide name feed community see who",
+  },
+  {
+    id: "my-information",
+    q: "What information is kept about me?",
+    a: [
+      "What you log (sessions, weights, PBs, test results, goals), messages, and your check-ins if you agreed to share them. Your coach adds your name and things like your date of birth.",
+      "It's used to coach you, nothing else: it isn't sold, used for adverts, or used to train AI.",
+      "Want a copy, something corrected, or everything deleted? Ask your coach - they can do it. Under 18? A parent or guardian can ask for you.",
+      "The full privacy policy is at visbuild.co.uk/privacy.",
+    ],
+    keywords: "privacy data information delete copy gdpr kept stored personal parent",
+  },
+  {
+    id: "upsetting",
+    q: "Someone posted something upsetting",
+    a: [
+      "Tell your coach straight away - use Message my coach below, or tell them in person. Coaches can remove messages and comments.",
+      "If you're worried about your safety, talk to a parent, guardian or another adult you trust.",
+    ],
+    keywords: "upsetting bullying rude mean report abuse unsafe worried message comment",
   },
 ];
 

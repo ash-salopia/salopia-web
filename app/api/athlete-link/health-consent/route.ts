@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 // The athlete's consent to the daily check-in (energy, sleep, soreness -
 // health data under UK GDPR Article 9). Asked once in CheckInModal before
-// their first check-in; changed later in Menu -> Privacy. Nothing reaches
+// their first check-in; changed later in Menu -> Settings. Nothing reaches
 // the checkins table without 'agreed' (see ../checkin/route.ts).
 
 export async function GET(req: Request) {

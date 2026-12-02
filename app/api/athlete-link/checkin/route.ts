@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Invalid link" }, { status: 404 });
     }
     // 0137 — health data is only saved once the athlete has agreed
-    // (CheckInModal asks first; Menu -> Privacy can withdraw).
+    // (CheckInModal asks first; Menu -> Settings can withdraw).
     if (athlete.health_consent !== "agreed") {
       return NextResponse.json({ error: "consent_needed" }, { status: 403 });
     }

@@ -437,7 +437,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "Open the athlete → **Manage** → **Profile**." },
       { type: "subhead", text: "Per-athlete overrides" },
       { type: "p", text: "Each of these can be turned off for one athlete even if it's on for the org: **Session check-in**, **Hybrid sessions**, **Personal Bests**, **Challenges**, **Squad comparison**." },
-      { type: "p", text: "Under **Session check-in** you can also see whether the athlete has agreed to share their check-ins. Check-in answers are health information, so each athlete is asked to agree in their app before their first one. If they say no (or later withdraw in Menu → Privacy), nothing is saved and they're never locked out of a session." },
+      { type: "p", text: "Under **Session check-in** you can also see whether the athlete has agreed to share their check-ins. Check-in answers are health information, so each athlete is asked to agree in their app before their first one. If they say no (or later withdraw in Menu → Settings), nothing is saved and they're never locked out of a session." },
       { type: "subhead", text: "Athlete details" },
       { type: "p", text: "**Date of birth** and **Sex** drive age- and sex-matched norms in the testing reports. **Bodyweight (kg)** pre-fills test sessions and is needed for relative-strength scores (e.g. force per kg)." },
       { type: "subhead", text: "Also on the Profile" },

@@ -146,7 +146,7 @@ export default function CheckInModal({ onClose, token, onSubmitted, wellnessEnab
           <ul style={styles.consentList}>
             <li>Only your coaches see your answers.</li>
             <li>They&apos;re used to adjust your training, nothing else.</li>
-            <li>You can stop any time in Menu → Privacy, and delete your past answers there.</li>
+            <li>You can stop any time in Menu → Settings, and delete your past answers there.</li>
             <li>Under 18? Check with your parent or guardian before you agree.</li>
           </ul>
           <label style={styles.consentTick}>

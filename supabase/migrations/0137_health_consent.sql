@@ -1,7 +1,7 @@
 -- Athlete consent before the daily check-in (energy, sleep, soreness) -
 -- health data, so UK GDPR Article 9 needs explicit consent. The athlete is
 -- asked once in the app before their first check-in and can withdraw any
--- time in Menu -> Privacy (app/api/athlete-link/health-consent).
+-- time in Menu -> Settings (app/api/athlete-link/health-consent).
 --
 -- null = not asked yet, 'agreed', 'declined' (also used for withdrawn).
 -- /api/athlete-link/checkin refuses to save unless 'agreed'.

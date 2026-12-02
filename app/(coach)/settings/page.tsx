@@ -445,7 +445,7 @@ export default function SettingsPage() {
               </div>
               <div style={s.cardDesc}>
                 The answers are health information, so each athlete is asked to agree in their app before
-                their first check-in, and can withdraw in Menu → Privacy. Athletes who say no are never locked
+                their first check-in, and can withdraw in Menu → Settings. Athletes who say no are never locked
                 out of a session. For under-18s, make sure a parent or guardian knows.
               </div>
             </div>
