@@ -109,6 +109,14 @@ export default function ProgrammeSessionEditor({
     [next[i], next[j]] = [next[j], next[i]];
     setExercises(next);
   };
+  // Touch drag-to-reorder: take the exercise out and put it at the drop spot.
+  const moveTo = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= exercises.length) return;
+    const next = [...exercises];
+    const [item] = next.splice(from, 1);
+    next.splice(to, 0, item);
+    setExercises(next);
+  };
   const addExercise = () => {
     const ex = blankExercise();
     setExercises([...exercises, ex]);
@@ -171,6 +179,8 @@ export default function ProgrammeSessionEditor({
               onLogChange={() => {}}
               onMoveUp={i > 0 ? () => move(i, -1) : undefined}
               onMoveDown={i < exercises.length - 1 ? () => move(i, 1) : undefined}
+              reorderIndex={i}
+              onReorderTo={(to) => moveTo(i, to)}
               expanded={expanded.has(ex.id)}
               onToggleExpand={() =>
                 setExpanded((prev) => {

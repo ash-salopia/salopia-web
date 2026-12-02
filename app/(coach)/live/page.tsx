@@ -1706,7 +1706,10 @@ const s: Record<string, React.CSSProperties> = {
   exList:       { display: "flex", flexDirection: "column" as const, gap: 6 },
   noEx:         { fontSize: 13, color: "var(--mute)", padding: "8px 0" },
   addExBtn:     { marginTop: 4, width: "100%", background: "transparent", border: "1px dashed var(--line)", color: "var(--mute)", borderRadius: 8, padding: "10px 0", fontSize: 13, cursor: "pointer" },
-  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden", border: "2px solid transparent" },
+  // Border set as width/style/colour separately: mixing the "border"
+  // shorthand with the active state's borderColor left a white border
+  // (text colour) on an exercise after it was closed.
+  exBlock:      { background: "var(--ink)", borderRadius: 10, overflow: "hidden", borderWidth: 2, borderStyle: "solid", borderColor: "transparent" },
   // The exercise being logged (expanded) - theme-colour border + name so
   // it's obvious which one you're entering sets for.
   exBlockActive: { borderColor: "var(--accent)", boxShadow: "0 0 0 3px var(--accent-dim)" },
