@@ -48,7 +48,7 @@ const SECTIONS: LegalSection[] = [
         "It's open to beta participants who actively use VIS BUILD, and can be taken up at any time during the beta and up to 14 days after it ends. Taking it up during the beta starts your paid plan, and its 12-month term, straight away. Active use means an account at least 28 days old whose athletes logged at least 10 sessions, across at least 4 different weeks, in the 8 weeks before you subscribe.",
         "We may also offer it, at our discretion, to other beta participants who have used VIS BUILD actively, including after the 20 places have gone.",
         "The founding payment is made upfront and starts a new 12-month term. The plan then renews at the standard annual price unless cancelled.",
-        "The offer can't be combined with referral or other cash discounts. ",
+        "The offer can't be combined with referral or other cash discounts.",
         "Separately, we offer up to 5 beta partnerships on the Performance, Organisation and Network plans. Their terms are agreed individually and confirmed in writing.",
       ],
     ],
