@@ -4,7 +4,7 @@
 // were replaced when it closed, so the coach needs to resend them (athlete
 // page -> Share link); store products and home programme links need
 // re-publishing too. Shared reports stay expired.
-require("dotenv").config({ path: ".env.local", quiet: true });
+require("dotenv").config({ path: process.env.ENV_FILE || ".env.local", quiet: true });
 const { createClient } = require("@supabase/supabase-js");
 
 const orgId = process.argv[2];

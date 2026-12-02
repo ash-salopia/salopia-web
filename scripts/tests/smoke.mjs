@@ -22,7 +22,7 @@ import { createRequire } from "module";
 import puppeteer, { KnownDevices } from "puppeteer-core";
 
 const require = createRequire(import.meta.url);
-require("dotenv").config({ path: ".env.local", quiet: true });
+require("dotenv").config({ path: process.env.ENV_FILE || ".env.local", quiet: true });
 const { createClient } = require("@supabase/supabase-js");
 
 const BASE = (process.argv[2] || process.env.SMOKE_BASE || "http://localhost:3000").replace(/\/$/, "");
