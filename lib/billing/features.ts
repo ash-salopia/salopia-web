@@ -14,7 +14,8 @@ export type Feature =
   | "custom_batteries"   // building your own test batteries
   | "bulk_testing"       // group testing sessions
   | "leaderboards"       // community leaderboards
-  | "norms"              // norms, percentiles and benchmark interpretation in testing reports
+  | "norms"              // RESERVED for Performance extras still to build: percentiles, positional benchmarks,
+                         // change scores. Standard norm ratings + change since last time stay on every plan (Ash, 2 Dec 2026).
   | "vbt"                // VBT load-velocity profiles
   | "batch_reports"      // batch report downloads
   | "coach_permissions"  // per-coach roles / permissions
