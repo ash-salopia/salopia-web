@@ -62,8 +62,8 @@ export default function BillingSettings({ orgId, role }: Props) {
   return (
     <CollapsibleSection
       title="💳 Billing"
-      subtitle="Free while VIS BUILD is in preview"
-      headerRight={<span style={{ ...s.badge, ...s.badgeTrial }}>Preview</span>}
+      subtitle="Free during the VIS BUILD beta"
+      headerRight={<span style={{ ...s.badge, ...s.badgeTrial }}>Beta</span>}
     >
       {error && <div style={s.error}>{error}</div>}
 
@@ -98,12 +98,13 @@ export default function BillingSettings({ orgId, role }: Props) {
       ) : (
         <div style={s.previewBox}>
           <p style={s.previewText}>
-            <strong>VIS BUILD is free while in preview.</strong> Every feature is unlocked, there&rsquo;s no
+            <strong>VIS BUILD is free during the beta.</strong> Every feature is unlocked, there&rsquo;s no
             athlete limit, and no card is needed.
           </p>
           <p style={s.previewText}>
-            Paid plans and pricing will be announced before they start — you&rsquo;ll get plenty of notice,
-            and nothing changes for you until then.
+            There&rsquo;s no automatic charge when the beta ends &mdash; you only pay if you choose a plan.
+            Plans start at &pound;24/month (Coach, 20 athletes); see Help &rarr; Pricing &amp; the beta for every
+            plan and the Founding 20 offer.
           </p>
         </div>
       )}

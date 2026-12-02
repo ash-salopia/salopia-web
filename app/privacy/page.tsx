@@ -14,7 +14,7 @@ const SECTIONS: LegalSection[] = [
       "VIS BUILD is software that coaches use to programme, track and report on their athletes' training. That gives us two different roles under UK GDPR and the Data Protection Act 2018:",
       [
         "For coaches' own account details (name, email, organisation, billing), we are the controller.",
-        "For athletes' data that a coach puts into VIS BUILD or that an athlete logs through their coach's link, the coach (or their club or business) is the controller and we are their processor. We only use that data to run the service for that coach, under the data processing terms in our Terms of use.",
+        "For athletes' data that a coach puts into VIS BUILD or that an athlete logs through their coach's link, the coach (or their club or business) is the controller and we are their processor. We only use that data to run the service for that coach, under our Data processing agreement (visbuild.co.uk/data-processing).",
       ],
       "If you're an athlete with a question about your data, please speak to your coach first - they decide what is collected and how long it's kept. You can also contact us and we'll pass your request on and help them deal with it.",
     ],
@@ -65,11 +65,12 @@ const SECTIONS: LegalSection[] = [
         "Anthropic - AI features (session building, report summaries, help assistant).",
         "OpenAI - voice transcription for voice-built sessions.",
         "Stripe - payments, subscriptions and Online Store sales (payments go to the selling coach's own Stripe account).",
-        "Resend - sending emails (support, training reports, store receipts and reminders).",
-        "Sentry - error monitoring, when enabled.",
+        "Resend - sending emails (support, help requests, training reports, store receipts and reminders).",
+        "Sentry - error monitoring, when enabled (EU region).",
         "Browser push services (Apple, Google, Mozilla) - delivering notifications you've switched on.",
       ],
-      "Some of these providers process data outside the UK (for example in the EU or USA). Where they do, transfers are covered by appropriate safeguards such as the UK International Data Transfer Addendum or an adequacy decision.",
+      "Some of these providers process data outside the UK (for example in the EU or USA). Where they do, transfers are covered by appropriate safeguards such as the UK Extension to the EU-US Data Privacy Framework, the UK International Data Transfer Agreement or Addendum, or an adequacy decision.",
+      "We'll give coaches at least 14 days' notice by email or in the app before adding or replacing a provider that handles athletes' data.",
       "Within VIS BUILD, an athlete's data is visible to coaches in their coach's organisation (subject to that organisation's access settings). Community features such as PB feeds, competitions and group chat are shared with other athletes in the same organisation only, and athletes can limit what others see in their app settings.",
     ],
   },
@@ -82,7 +83,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Security",
     body: [
-      "Data is encrypted in transit and at rest with our hosting providers. Each organisation's data is kept separate by access rules enforced in the database, athlete links are long random tokens, and deleting athletes is restricted and password-protected. No system is perfectly secure; if a breach affects your data we'll tell the affected coaches without undue delay so they can meet their own obligations.",
+      "Data is encrypted in transit and at rest with our hosting providers. Each organisation's data is kept separate by access rules enforced in the database, athlete links are long random tokens, and deleting athletes is restricted and password-protected. No system is perfectly secure; if a breach affects your data we'll tell the affected coaches without undue delay, aiming for within 48 hours, so they can meet their own obligations.",
     ],
   },
   {
@@ -101,7 +102,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Changes",
     body: [
-      "VIS BUILD is in a free preview and will change. If we make a significant change to how we use personal data, we'll tell coaches by email or in the app before it takes effect.",
+      "VIS BUILD is in a free beta and will change. If we make a significant change to how we use personal data, we'll tell coaches by email or in the app before it takes effect.",
     ],
   },
 ];
