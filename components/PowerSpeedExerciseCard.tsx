@@ -16,6 +16,7 @@ import { saveLibraryEntry } from "@/lib/data/library";
 import LibraryEntryForm from "@/components/LibraryEntryForm";
 import VideoModal from "@/components/VideoModal";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import { startTouchReorder } from "@/lib/touch-reorder";
 import {
   PS_METRIC_META, PS_METRIC_ORDER, QUALITY_META,
   buildPSLog, emptyPSSetLog, normalizePSLog,
@@ -47,6 +48,8 @@ interface Props {
   onMoveUp?: () => void;
   onMoveDown?: () => void;
   onDragStart?: (e: React.DragEvent) => void;
+  reorderIndex?: number; // touch/pen drag-to-reorder (lib/touch-reorder.ts)
+  onReorderTo?: (toIndex: number) => void;
   onDragOver?: (e: React.DragEvent) => void;
   onDragLeave?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
@@ -54,7 +57,7 @@ interface Props {
 
 export default function PowerSpeedExerciseCard({
   exercise, onChange, onDelete, library = [],
-  onMoveUp, onMoveDown, onDragStart, onDragOver, onDragLeave, onDrop,
+  onMoveUp, onMoveDown, onDragStart, onDragOver, onDragLeave, onDrop, reorderIndex, onReorderTo,
 }: Props) {
   const [showCues, setShowCues] = useState(!!exercise.notes);
   const [showLog, setShowLog] = useState(false);
@@ -198,10 +201,10 @@ export default function PowerSpeedExerciseCard({
   }
 
   return (
-    <div style={card.wrap} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
+    <div style={card.wrap} data-reorder-index={reorderIndex} onDragOver={onDragOver} onDragLeave={onDragLeave} onDrop={onDrop}>
       {/* ── Header ── */}
       <div style={card.header}>
-        <span draggable onDragStart={onDragStart} style={card.dragHandle} title="Drag to reorder">⠿</span>
+        <span draggable onDragStart={onDragStart} onPointerDown={(e) => startTouchReorder(e, onReorderTo)} style={card.dragHandle} title="Drag to reorder">⠿</span>
         <div style={card.moveBtnCol}>
           <button style={{ ...card.moveBtn, opacity: onMoveUp ? 1 : 0.25 }} onClick={onMoveUp} disabled={!onMoveUp} title="Move up">▴</button>
           <button style={{ ...card.moveBtn, opacity: onMoveDown ? 1 : 0.25 }} onClick={onMoveDown} disabled={!onMoveDown} title="Move down">▾</button>
@@ -550,7 +553,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 const card: Record<string, React.CSSProperties> = {
   wrap: { background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, padding: 14, display: "flex", flexDirection: "column", gap: 8 },
   header: { display: "flex", alignItems: "center", gap: 6 },
-  dragHandle: { cursor: "grab", color: "var(--mute)", fontSize: 16, lineHeight: 1, flexShrink: 0, padding: "4px 2px", userSelect: "none" as const },
+  dragHandle: { cursor: "grab", color: "var(--mute)", fontSize: 20, lineHeight: 1, flexShrink: 0, padding: "8px 8px", margin: "-4px 0", userSelect: "none" as const, WebkitUserSelect: "none" as const, touchAction: "none" as const },
   videoBtn: { background: "var(--accent-dim)", border: "none", color: "var(--accent)", fontSize: 14, cursor: "pointer", borderRadius: 8, width: 34, height: 34, flexShrink: 0 },
   moveBtnCol: { display: "flex", flexDirection: "column" as const, flexShrink: 0, gap: 2 },
   moveBtn: { background: "transparent", border: "none", color: "var(--mute)", cursor: "pointer", fontSize: 22, lineHeight: 1, padding: "4px 8px" },

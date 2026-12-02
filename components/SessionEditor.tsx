@@ -1135,6 +1135,8 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
                 onApplyFuture={(patch) => handleApplyFuture(ex.name, patch)}
                 onMoveUp={i > 0 ? () => handleReorderExercise(ex.id, i) : undefined}
                 onMoveDown={i < exercises.length - 1 ? () => handleReorderExercise(ex.id, i + 2) : undefined}
+                reorderIndex={i}
+                onReorderTo={(to) => to !== i && handleReorderExercise(ex.id, to + 1)}
                 otherStrengthSessions={otherSessions.filter((s) => s.type === "strength" && s.id !== sessionId)}
                 onMoveToSession={(targetSessionId) => handleMoveExercise(ex.id, targetSessionId)}
                 progress={progressByExercise.get(ex.id) ?? null}
@@ -1187,6 +1189,8 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
                 library={library}
                 onMoveUp={i > 0 ? () => handleReorderExercise(ex.id, i) : undefined}
                 onMoveDown={i < exercises.length - 1 ? () => handleReorderExercise(ex.id, i + 2) : undefined}
+                reorderIndex={i}
+                onReorderTo={(to) => to !== i && handleReorderExercise(ex.id, to + 1)}
                 onDragStart={(e) => {
                   draggedExerciseIndexRef.current = i;
                   e.dataTransfer.setData("text/plain", String(i));

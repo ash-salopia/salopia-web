@@ -89,8 +89,12 @@ export function bestCompletedValue(
     return times.length ? { weight: null, reps: null, time: Math.max(...times), pause: null } : null;
   }
   const weights = done.map((l) => parseFloat(l.weight ?? "")).filter((n) => isFinite(n));
-  const reps = done.map((l) => parseInt(l.reps ?? "", 10)).filter((n) => isFinite(n));
   const weight = weights.length ? Math.max(...weights) : null;
+  // Reps of the best set - i.e. at the heaviest weight, not the most reps
+  // of any set. 12.5×12, 12.5×12, 15×10 is a best set of 15×10 (it read
+  // as 15×12 and showed "same" against a previous 15×12).
+  const bestSets = weight == null ? done : done.filter((l) => parseFloat(l.weight ?? "") === weight);
+  const reps = bestSets.map((l) => parseInt(l.reps ?? "", 10)).filter((n) => isFinite(n));
   const repsMax = reps.length ? Math.max(...reps) : null;
   // Longest pause held across the completed sets — only meaningful when the
   // exercise is set up to track it.

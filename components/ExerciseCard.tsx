@@ -12,6 +12,7 @@ import { resizeSets } from "@/lib/programme-builder";
 import { useOrgBands } from "@/lib/use-org-bands";
 import { bandLabel, bandOf, type Band } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import { startTouchReorder } from "@/lib/touch-reorder";
 
 interface Props {
   exercise: SessionExercise;
@@ -48,6 +49,10 @@ interface Props {
   // (handleReorderExercise), this card only needs to forward the drag
   // events for whichever index it represents.
   onDragStart?: (e: React.DragEvent) => void;
+  // Touch/pen drag-to-reorder (lib/touch-reorder.ts): this card's place
+  // in the list, and where to move it when dropped on another card.
+  reorderIndex?: number;
+  onReorderTo?: (toIndex: number) => void;
   onDragOver?: (e: React.DragEvent) => void;
   onDragLeave?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
@@ -116,6 +121,8 @@ export default function ExerciseCard({
   expanded = true,
   onToggleExpand,
   onDragStart,
+  reorderIndex,
+  onReorderTo,
   onDragOver,
   onDragLeave,
   onDrop,
@@ -243,6 +250,7 @@ export default function ExerciseCard({
   return (
     <div
       style={styles.card}
+      data-reorder-index={reorderIndex}
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
@@ -252,6 +260,7 @@ export default function ExerciseCard({
           <span
             draggable
             onDragStart={onDragStart}
+            onPointerDown={(e) => startTouchReorder(e, onReorderTo)}
             onClick={(e) => e.stopPropagation()}
             style={styles.dragHandle}
             title="Drag to reorder"
@@ -278,6 +287,7 @@ export default function ExerciseCard({
         <span
           draggable
           onDragStart={onDragStart}
+          onPointerDown={(e) => startTouchReorder(e, onReorderTo)}
           style={styles.dragHandle}
           title="Drag to reorder"
         >
@@ -981,14 +991,19 @@ const styles: Record<string, React.CSSProperties> = {
   },
   cardHead: { display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" as const, cursor: "pointer" },
   collapsedRow: { display: "flex", alignItems: "center", gap: 10, cursor: "pointer" },
+  // Big enough to press with a finger; touch-action none so a tablet
+  // drags the card instead of scrolling the page (lib/touch-reorder.ts).
   dragHandle: {
     cursor: "grab",
     color: "var(--mute)",
-    fontSize: 16,
+    fontSize: 20,
     lineHeight: 1,
     flexShrink: 0,
-    padding: "4px 2px",
+    padding: "8px 8px",
+    margin: "-4px 0",
     userSelect: "none" as const,
+    WebkitUserSelect: "none" as const,
+    touchAction: "none" as const,
   },
   orderBadge: {
     minWidth: 24,
