@@ -245,7 +245,8 @@ export default function BillingSettings({ orgId, role }: Props) {
               </div>
               <p style={s.smallPrint}>
                 Prices in GBP. Only active athletes use a seat; archived athletes don&rsquo;t. Reach a limit and you move up a
-                plan - there are no per-athlete charges. Full details: Help &rarr; Pricing &amp; the beta.
+                plan - there are no per-athlete charges. Running a larger programme? We have up to 5 beta partnerships on
+                Performance, Organisation and Network - email support@visbuild.co.uk. Full details: Help &rarr; Pricing &amp; the beta.
               </p>
             </>
           )}
