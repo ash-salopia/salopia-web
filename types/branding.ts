@@ -2,6 +2,8 @@
 // Branding types
 // ============================================================
 
+import { planIncludes } from "@/lib/billing/features";
+
 export type OrgTier = 'standard' | 'premium';
 // See lib/logo-tone.ts - keeps a white/dark logo visible on reports.
 export type LogoTone = 'light' | 'dark' | 'opaque';
@@ -32,8 +34,11 @@ export interface ResolvedBranding {
   logoUrl: string | null;      // both tiers
   primaryColor: string;        // hex
   primaryColorDim: string;     // hex — for button backgrounds etc.
-  isPremium: boolean;
+  isPremium: boolean;          // full white-label: tier 'premium' or an Organisation+ plan
   showPoweredBy: boolean;      // premium: optional footer credit
+  // "Produced using visbuild.co.uk" at the foot of reports - always, except
+  // full white-label without the powered-by option (pricing PDF, Dec 2026).
+  showReportCredit: boolean;
   logoTone: LogoTone | null;
   logoBackdrop: LogoBackdrop;
 }
@@ -46,14 +51,15 @@ export const DEFAULT_BRANDING: ResolvedBranding = {
   primaryColorDim: "#002233",
   isPremium: false,
   showPoweredBy: false,
+  showReportCredit: true,
   logoTone: null,
   logoBackdrop: "auto",
 };
 
 export function resolveBranding(
-  org: { name: string; tier: OrgTier; branding: OrgBranding }
+  org: { name: string; tier: OrgTier; branding: OrgBranding; plan?: string | null }
 ): ResolvedBranding {
-  const isPremium = org.tier === 'premium';
+  const isPremium = org.tier === 'premium' || planIncludes(org.plan, "white_label");
   const b = org.branding ?? {};
 
   return {
@@ -66,6 +72,7 @@ export function resolveBranding(
     primaryColorDim: b.primary_color_dim ?? DEFAULT_BRANDING.primaryColorDim,
     isPremium,
     showPoweredBy: isPremium ? (b.show_powered_by ?? false) : false,
+    showReportCredit: !isPremium || (b.show_powered_by ?? false),
     logoTone: b.logo_tone ?? null,
     logoBackdrop: b.logo_backdrop ?? "auto",
   };

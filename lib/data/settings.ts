@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase-browser";
 import type { OneRMFormula, WeightUnit } from "@/lib/one-rm";
 import { DEFAULT_CHECKIN_RULES, type CheckInRules } from "@/lib/checkin";
+import { planAllows } from "@/lib/billing/features";
 import { DEFAULT_ZONE_MODEL, type ZoneModel } from "@/lib/training-zones";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -308,8 +309,17 @@ export const DEFAULT_SETTINGS: OrgSettings = {
 // objects wholesale, so load_monitoring (and any future nested object) needs an
 // explicit deep merge or a stored value missing a later-added key reads as
 // undefined. Used by all three settings readers.
-export function mergeOrgSettings(stored: Partial<OrgSettings> | null | undefined): OrgSettings {
+//
+// `plan` (organisations.plan), when given, also switches off features the
+// plan doesn't include (lib/billing/features.ts) - the beta includes all.
+export function mergeOrgSettings(stored: Partial<OrgSettings> | null | undefined, plan?: string | null): OrgSettings {
   const s = stored ?? {};
+  const merged = mergeStoredSettings(s);
+  if (plan !== undefined && !planAllows(plan, "leaderboards")) merged.leaderboards_enabled = false;
+  return merged;
+}
+
+function mergeStoredSettings(s: Partial<OrgSettings>): OrgSettings {
   return {
     ...DEFAULT_SETTINGS,
     ...s,
@@ -357,11 +367,11 @@ export async function getOrgSettings(): Promise<OrgSettings> {
 
   const { data: org } = await supabase
     .from("organisations")
-    .select("settings")
+    .select("settings, plan")
     .eq("id", orgId)
     .single();
 
-  return mergeOrgSettings(org?.settings);
+  return mergeOrgSettings(org?.settings, org?.plan ?? null);
 }
 
 export async function updateOrgSettings(patch: Partial<OrgSettings>): Promise<void> {

@@ -1,5 +1,7 @@
 "use client";
 
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import { useState, useEffect } from "react";
 import {
   listTestBatteries, createTestBattery, updateTestBattery, deleteTestBattery, setBatteryMetrics,
@@ -11,6 +13,7 @@ import GroupTestingTab from "@/components/GroupTestingTab";
 import Link from "next/link";
 
 export default function TestingManagePage() {
+  const planAllows = usePlanAllows();
   const [batteries, setBatteries] = useState<TestBattery[]>([]);
   const [metrics, setMetrics] = useState<TestMetric[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +68,7 @@ export default function TestingManagePage() {
       {loading ? (
         <div style={s.empty}>Loading…</div>
       ) : tab === "group" ? (
-        <GroupTestingTab batteries={batteries} />
+        planAllows("bulk_testing") ? <GroupTestingTab batteries={batteries} /> : <PlanLock feature="bulk_testing" what="Group testing" />
       ) : tab === "batteries" ? (
         <BatteriesTab
           batteries={batteries}
@@ -92,6 +95,7 @@ function BatteriesTab({ batteries, metrics, selectedId, onSelect, onReload }: {
   batteries: TestBattery[]; metrics: TestMetric[]; selectedId: string | null;
   onSelect: (id: string) => void; onReload: () => void;
 }) {
+  const planAllows = usePlanAllows();
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState("");
   const battery = batteries.find((b) => b.id === selectedId);
@@ -135,7 +139,9 @@ function BatteriesTab({ batteries, metrics, selectedId, onSelect, onReload }: {
             <div style={s.sidebarItemMeta}>{b.metrics?.length ?? 0} metrics</div>
           </button>
         ))}
-        {!creating ? (
+        {!planAllows("custom_batteries") ? (
+          <PlanLock feature="custom_batteries" what="Building your own batteries" />
+        ) : !creating ? (
           <button style={s.addBtn} onClick={() => setCreating(true)}>+ New battery</button>
         ) : (
           <div style={s.inlineCreate}>

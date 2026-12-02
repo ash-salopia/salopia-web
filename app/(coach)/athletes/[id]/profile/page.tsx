@@ -1,5 +1,7 @@
 "use client";
 
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
@@ -222,6 +224,7 @@ export default function AthleteProfilePage() {
   const [oneRmNameDropdownOpen, setOneRmNameDropdownOpen] = useState(false);
   const [savingOneRM, setSavingOneRM] = useState(false);
   const [velocityProfiles, setVelocityProfiles] = useState<AthleteVelocityProfile[]>([]);
+  const planAllows = usePlanAllows();
   const [addingProfile, setAddingProfile] = useState(false);
   const [newProfile, setNewProfile] = useState<{ exercise_name: string; mvt: string; points: { load: string; velocity: string }[] }>({
     exercise_name: "",
@@ -1128,11 +1131,15 @@ export default function AthleteProfilePage() {
           trend, unchanged.
         </p>
 
+        {!planAllows("vbt") ? (
+          <div style={{ marginBottom: 8 }}><PlanLock feature="vbt" what="Velocity profiles" /></div>
+        ) : (
         <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 8 }}>
           <button style={p.ghostBtn} onClick={() => { if (addingProfile) resetProfileForm(); setAddingProfile((v) => !v); }}>
             {addingProfile ? "Cancel" : "+ Add profile"}
           </button>
         </div>
+        )}
 
         {addingProfile && (
           <div style={{ background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 12, padding: 14, marginBottom: 12, display: "flex", flexDirection: "column", gap: 8 }}>

@@ -27,12 +27,12 @@ export default async function AthleteLinkPage({
   const supabase = await createClient();
   const { data: org } = await supabase
     .from("organisations")
-    .select("name, tier, branding")
+    .select("name, tier, branding, plan")
     .eq("id", athlete.organisation_id)
     .single();
 
   const branding = org
-    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
+    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan })
     : DEFAULT_BRANDING;
 
   // Fetch org settings

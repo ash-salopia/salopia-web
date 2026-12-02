@@ -19,7 +19,7 @@ export default async function CoachLayout({
 
   const { data: coach, error: coachError } = await supabase
     .from("coaches")
-    .select("*, organisations(id, name, tier, branding, settings, subscription_status, past_due_since)")
+    .select("*, organisations(id, name, tier, branding, plan, settings, subscription_status, past_due_since)")
     .eq("id", user.id)
     .single();
 
@@ -66,7 +66,7 @@ export default async function CoachLayout({
     }
   }
   const branding = org
-    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {} })
+    ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan })
     : DEFAULT_BRANDING;
 
   const billingBanner =

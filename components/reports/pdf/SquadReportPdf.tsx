@@ -193,7 +193,7 @@ function MatrixSheet({
   const headerRows = buildHeaderRows(columns);
   return (
     <Page size="A4" orientation="landscape" style={s.page} wrap>
-      <CreditFooter />
+      <CreditFooter branding={branding} />
       <View style={s.brandRow}>
         <BrandHeader branding={branding} />
         <Text style={[s.titleLine, { marginTop: 0 }]}>{groupName} · {title}{pageLabel ? ` (${pageLabel})` : ""}</Text>
@@ -344,7 +344,7 @@ function AthleteTrendPage({
     <>
       {pages.map((charts, pageIdx) => (
         <Page key={pageIdx} size="A4" orientation="landscape" style={s.page} wrap>
-          <CreditFooter />
+          <CreditFooter branding={branding} />
           <View style={s.brandRow}>
             <BrandHeader branding={branding} />
             <Text style={[s.titleLine, { marginTop: 0 }]}>
@@ -433,7 +433,7 @@ export default function SquadReportPdf({
   return (
     <Document title={`${groupName} - Squad Report`}>
       <Page size="A4" style={s.page} wrap>
-        <CreditFooter />
+        <CreditFooter branding={branding} />
         <View style={s.brandRow}>
           <BrandHeader branding={branding} />
           <Text style={[s.titleLine, { marginTop: 0 }]}>{groupName} · Squad Report</Text>

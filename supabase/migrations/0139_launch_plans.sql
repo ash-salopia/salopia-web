@@ -19,10 +19,12 @@ alter table organisations add column if not exists student_verified_until date;
 alter table organisations add column if not exists founding_member boolean not null default false;
 alter table organisations add column if not exists beta_reminder_stage smallint not null default 0;
 
--- Your own organisations and the demo never get billed or locked.
--- Salopia and the demo org (check the ids before running):
+-- Never billed, locked or closed: your own organisation, the demo, and any
+-- account on the hand-set 'founder' plan (Salopia, Boxing Science on
+-- 2 Dec 2026). Untick billing_exempt later for anyone who should start paying.
 update organisations set billing_exempt = true
-where id in ('d28888ff-f000-4ce8-b850-2bce2b4c5d02', '2ddc19e3-c1cb-4d41-8f3a-731e803c4f3f');
+where id in ('d28888ff-f000-4ce8-b850-2bce2b4c5d02', '2ddc19e3-c1cb-4d41-8f3a-731e803c4f3f')
+   or plan = 'founder';
 
 -- Check afterwards:
 -- select name, billing_exempt from organisations where billing_exempt;

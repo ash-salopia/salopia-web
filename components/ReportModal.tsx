@@ -1686,10 +1686,12 @@ ${fonts}
             </div>
           )}
 
-          <div style={styles.credit}>
-            <span style={styles.creditMark}>VIS BUILD</span>
-            <span>{REPORT_CREDIT_TEXT}</span>
-          </div>
+          {branding.showReportCredit && (
+            <div style={styles.credit}>
+              <span style={styles.creditMark}>VIS BUILD</span>
+              <span>{REPORT_CREDIT_TEXT}</span>
+            </div>
+          )}
         </div>
         {emailOpen && athleteId && (
           <EmailReportDialog

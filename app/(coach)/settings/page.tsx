@@ -5,6 +5,8 @@ import CoachProfileSettings from "@/components/CoachProfileSettings";
 import TeamSettings from "@/components/TeamSettings";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import CloseAccountSettings from "@/components/CloseAccountSettings";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import PushNotificationToggle from "@/components/PushNotificationToggle";
 import DeletePasswordSettings from "@/components/DeletePasswordSettings";
 import BandsEditor from "@/components/BandsEditor";
@@ -24,6 +26,7 @@ import type { OrgSettings, OneRMSource } from "@/lib/data/settings";
 const AUTOSAVE_DEBOUNCE_MS = 600;
 
 export default function SettingsPage() {
+  const planAllows = usePlanAllows();
   const [settings, setSettings] = useState<OrgSettings>(DEFAULT_SETTINGS);
   const [loading, setLoading] = useState(true);
   const [orgId, setOrgId] = useState("");
@@ -1149,6 +1152,7 @@ export default function SettingsPage() {
       </CollapsibleSection>
 
       <CollapsibleSection title="Community leaderboards">
+        {!planAllows("leaderboards") ? <PlanLock feature="leaderboards" what="Leaderboards" /> : (
         <div style={s.card}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
             <div>
@@ -1275,6 +1279,7 @@ export default function SettingsPage() {
             </>
           )}
         </div>
+        )}
       </CollapsibleSection>
 
       {/* ── Coach permissions (0114 delete, 0134 export / contacts / messaging) ── */}

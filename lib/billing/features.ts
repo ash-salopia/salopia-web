@@ -42,3 +42,10 @@ export function planAllows(plan: string | null | undefined, feature: Feature): b
 export function featurePlanName(feature: Feature): string {
   return getPlanTier(FEATURE_MIN_PLAN[feature])?.name ?? "";
 }
+
+/** Strict: only a real plan that includes it (the beta doesn't count). For
+ *  things the beta mustn't hand out, like full white-label. */
+export function planIncludes(plan: string | null | undefined, feature: Feature): boolean {
+  const tier = resolvePlan(plan);
+  return !!tier && planRank(tier.id) >= planRank(FEATURE_MIN_PLAN[feature]);
+}

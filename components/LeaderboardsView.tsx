@@ -315,7 +315,7 @@ export default function LeaderboardsView({
       <div class="subtitle">${escapeHtml(heading)}</div>
       <div class="date">Generated ${escapeHtml(date)}</div>
       ${sectionsHtml.join("") || "<p>Nothing to print.</p>"}
-      ${reportCreditFooterHtml()}
+      ${reportCreditFooterHtml(printBranding)}
       <script>window.onload=function(){window.print()}</script>
     </body></html>`;
 

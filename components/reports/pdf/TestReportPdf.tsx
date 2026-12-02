@@ -38,7 +38,7 @@ export default function TestReportPdf({
   return (
     <Document title={`${athleteName} - Physical Testing Report`}>
       <Page size="A4" style={s.page} wrap>
-        <CreditFooter />
+        <CreditFooter branding={branding} />
         <View style={s.brandRow}>
           <BrandHeader branding={branding} />
           <Text style={s.athleteLine}>{athleteName}{athleteGroup ? ` · ${athleteGroup}` : ""} — Physical Testing Report</Text>
