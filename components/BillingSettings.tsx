@@ -7,7 +7,7 @@
 //
 // Free beta + the six launch plans (lib/billing/plans.ts). The plan grid
 // comes from /api/billing/plans; a plan whose Stripe Price isn't set yet
-// shows "Available when the beta ends" instead of a Choose button. Owners
+// shows "Available soon" instead of a Choose button. Owners
 // subscribe through /api/billing/checkout; an existing subscription is
 // changed in Stripe's portal (Manage billing).
 // ============================================================
@@ -198,7 +198,7 @@ export default function BillingSettings({ orgId, role }: Props) {
               {foundingOn && (
                 <div style={s.foundingBox}>
                   <strong>Founding 20{plans.founding.placesLeft != null ? ` - ${plans.founding.placesLeft} place${plans.founding.placesLeft === 1 ? "" : "s"} left` : ""}.</strong>{" "}
-                  Half price for your first year on an annual Student, Coach or Squad plan. Renews at the standard annual price unless you cancel.
+                  Half price for your first year on an annual Student, Coach or Squad plan - lock it in now, before the places go. Your 12 months start the day you subscribe, then it renews at the standard annual price unless you cancel.
                   {interval === "year" ? (
                     <label style={s.foundingTick}>
                       <input type="checkbox" checked={useFounding} onChange={(e) => setUseFounding(e.target.checked)} />
@@ -231,7 +231,7 @@ export default function BillingSettings({ orgId, role }: Props) {
                       <div style={s.planBestFor}>{p.bestFor}</div>
                       <ul style={s.planList}>{p.highlights.map((h) => <li key={h}>{h}</li>)}</ul>
                       {!isOwner ? null : !p.available[interval] ? (
-                        <div style={s.planSoon}>Available when the beta ends</div>
+                        <div style={s.planSoon}>Available soon</div>
                       ) : needsCheck ? (
                         <a style={s.planSoon} href="mailto:support@visbuild.co.uk?subject=Student%20plan%20verification">Email proof of study to unlock</a>
                       ) : (
@@ -245,7 +245,8 @@ export default function BillingSettings({ orgId, role }: Props) {
               </div>
               <p style={s.smallPrint}>
                 Prices in GBP. Only active athletes use a seat; archived athletes don&rsquo;t. Reach a limit and you move up a
-                plan - there are no per-athlete charges. Full details: Help &rarr; Pricing &amp; the beta.
+                plan - there are no per-athlete charges. Running a larger programme? We have up to 5 beta partnerships on
+                Performance, Organisation and Network - email support@visbuild.co.uk. Full details: Help &rarr; Pricing &amp; the beta.
               </p>
             </>
           )}

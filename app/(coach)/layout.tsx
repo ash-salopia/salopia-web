@@ -68,7 +68,7 @@ export default async function CoachLayout({
     if (full && !full.subscription_status) {
       const ends = freeAccessEnds(full);
       if (ends && isReadOnlyRestricted(full)) betaBanner = { type: "beta_locked" };
-      else if (ends && daysUntil(ends) <= 28) betaBanner = { type: "beta_ending", daysLeft: daysUntil(ends), date: formatBetaDate(ends) };
+      else if (ends && daysUntil(ends) <= 44) betaBanner = { type: "beta_ending", daysLeft: daysUntil(ends), date: formatBetaDate(ends) };
     }
   }
   const branding = org

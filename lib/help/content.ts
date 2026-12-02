@@ -2534,9 +2534,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "p", text: "Annual billing is 10 months' price (2 months free). Only active athletes use a seat — archived ones don't — and there are no overage charges: move up a plan when you hit a limit. Prices are in GBP; any VAT is shown before you pay." },
-      { type: "tip", text: "**Founding 20:** the first 20 beta accounts actively using VIS BUILD that subscribe to an annual Student, Coach or Squad plan get their first year at half price (£40 / £120 / £330). Active means your athletes logged at least 10 sessions across 4 different weeks in the 8 weeks before you subscribe, on an account at least 28 days old — Settings → Billing shows your progress. Take it up within 14 days of the beta ending; it then renews at the standard annual price unless cancelled. Been using VIS BUILD all beta and missed out? Email " + SUPPORT + "." },
+      { type: "tip", text: "**Founding 20:** the first 20 beta accounts actively using VIS BUILD that subscribe to an annual Student, Coach or Squad plan get their first year at half price (£40 / £120 / £330). Active means your athletes logged at least 10 sessions across 4 different weeks in the 8 weeks before you subscribe, on an account at least 28 days old — Settings → Billing shows your progress. Take it up any time during the beta (your paid 12 months start then) or up to 14 days after it ends; it then renews at the standard annual price unless cancelled. Been using VIS BUILD all beta and missed out? Email " + SUPPORT + "." },
       { type: "p", text: "**When the beta ends** you get 14 more days free to choose a plan. After that an account without a plan becomes read-only (you can still see and export everything). We don't keep accounts that aren't on a plan: 30 days after we email you about it, the account is closed, and its data is deleted 14 days later." },
-      { type: "note", text: "Got a question about pricing for a larger squad or a multi-site setup? Email " + SUPPORT + "." },
+      { type: "note", text: "**Beta partnerships:** up to 5 larger programmes on Performance, Organisation or Network can join as beta partners, on terms agreed individually. Interested, or got a question about pricing for a larger squad or a multi-site setup? Email " + SUPPORT + "." },
     ],
   },
   {

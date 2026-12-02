@@ -18,7 +18,7 @@ const SECTIONS: LegalSection[] = [
     body: [
       "VIS BUILD is currently in a free beta. During the beta:",
       [
-        "Beta access is free for the published beta period and no card is needed. The beta end date, and the standard price of the plan that fits your account, are confirmed before you start onboarding.",
+        "Beta access is free and no card is needed. The standard price of the plan that fits your account is confirmed before you start onboarding. The beta has no fixed end date; we'll give you at least 30 days' notice before it ends.",
         "There is no automatic charge when the beta ends. You only pay if you choose a paid plan; otherwise you can export your data and leave. Fourteen days after the beta ends, accounts without a paid plan become read-only, and are then closed as described under Ending.",
         "Features may change, be added or be removed, and there may be bugs or downtime. Please keep your own copy of anything critical, and tell us about problems at " + LEGAL.email + ".",
         "Which features come with which plan may be refined during the beta. We'll tell you about any change before you subscribe.",
@@ -45,10 +45,11 @@ const SECTIONS: LegalSection[] = [
     body: [
       [
         "The first 20 eligible beta accounts that subscribe to the Student, Coach or Squad plan can pay for their first 12 months at half the standard annual price.",
-        "It's open to beta participants who actively use VIS BUILD, and must be taken up within 14 days of the beta ending. Active use means an account at least 28 days old whose athletes logged at least 10 sessions, across at least 4 different weeks, in the 8 weeks before you subscribe.",
+        "It's open to beta participants who actively use VIS BUILD, and can be taken up at any time during the beta and up to 14 days after it ends. Taking it up during the beta starts your paid plan, and its 12-month term, straight away. Active use means an account at least 28 days old whose athletes logged at least 10 sessions, across at least 4 different weeks, in the 8 weeks before you subscribe.",
         "We may also offer it, at our discretion, to other beta participants who have used VIS BUILD actively, including after the 20 places have gone.",
         "The founding payment is made upfront and starts a new 12-month term. The plan then renews at the standard annual price unless cancelled.",
-        "The offer can't be combined with referral or other cash discounts. Performance, Organisation and Network partnerships are agreed separately.",
+        "The offer can't be combined with referral or other cash discounts.",
+        "Separately, we offer up to 5 beta partnerships on the Performance, Organisation and Network plans. Their terms are agreed individually and confirmed in writing.",
       ],
     ],
   },

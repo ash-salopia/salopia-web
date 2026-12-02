@@ -10,7 +10,7 @@ import { LAPSE_WARNING_DAYS, UNPAID_RETENTION_DAYS } from "@/lib/account-closure
 // Each stage is sent once (organisations.beta_reminder_stage); if the job
 // misses a day, only the latest due stage is sent, never a backlog.
 //
-//   1  14 days before the beta ends
+//   1  30 days before the beta ends (the Terms promise 30 days' notice)
 //   2  the day after it ends - 14 days to choose a plan, Founding 20 window
 //   3  3 days before the account goes read-only
 // Once it's read-only, lib/account-closure.ts takes over (30-day warning,
@@ -22,7 +22,7 @@ function dueStage(now: number, end: Date, lock: Date): number {
   if (now > lock.getTime()) return 0; // read-only: the account-cleanup job's warning covers it
   if (now > lock.getTime() - 3 * DAY_MS) return 3;
   if (now > end.getTime()) return 2;
-  if (now > end.getTime() - 14 * DAY_MS) return 1;
+  if (now > end.getTime() - 30 * DAY_MS) return 1;
   return 0;
 }
 
@@ -33,7 +33,7 @@ function message(stage: number, end: string, lock: string, settingsUrl: string) 
     case 1:
       return {
         subject: `The VIS BUILD beta ends on ${end}`,
-        heading: "Two weeks left in the free beta",
+        heading: "The free beta ends in 30 days",
         paragraphs: [
           `Thanks for being part of the VIS BUILD beta. It ends on <strong>${end}</strong>.`,
           `There's no automatic charge. To keep using VIS BUILD after that, choose a plan in Settings → Billing by ${lock}. ${plans}`,

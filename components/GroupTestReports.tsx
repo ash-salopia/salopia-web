@@ -139,11 +139,17 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
   }, [ref, detail]);
 
   // Report "as of this group session": pin the latest to the group's own
-  // per-athlete session, then that athlete's earlier tests behind it.
+  // per-athlete session, then only that athlete's EARLIER tests behind it.
+  // Tests done after this session must never appear as "Prev"/"Best"/
+  // "First" - re-opening an old session's report after a retest otherwise
+  // compared it against the newer result (arrows backwards). Same-day
+  // tests count as earlier if they were entered first.
   const orderedHistory = useCallback((athleteId: string): TestSession[] => {
     const hist = ref?.histories.get(athleteId) ?? [];
     const gs = detail?.sessions.find((s) => s.athlete_id === athleteId);
-    return gs ? [gs, ...hist.filter((h) => h.id !== gs.id)] : hist;
+    if (!gs) return hist;
+    const earlier = hist.filter((h) => h.id !== gs.id && (h.date < gs.date || (h.date === gs.date && (h.created_at ?? "") < (gs.created_at ?? ""))));
+    return [gs, ...earlier];
   }, [ref, detail]);
 
   const pick = async (mode: Exclude<OpenMode, null>, cap: ReportCapability) => {

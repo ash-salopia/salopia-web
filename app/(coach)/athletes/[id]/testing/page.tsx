@@ -86,7 +86,10 @@ export default function AthleteTestingPage() {
   const resetLogForm = () => {
     setEditSessionId(null);
     setLogDate(todayISO());
-    setLogBodyweight("");
+    // Start from the profile bodyweight (same as group sessions do). It used
+    // to be only a grey placeholder, so a coach who didn't retype it saved
+    // no bodyweight and the report silently lost IMTP N/kg.
+    setLogBodyweight(athlete?.bodyweight_kg ? String(athlete.bodyweight_kg) : "");
     setLogAge("");
     setLogNotes("");
     setLogResults({});
