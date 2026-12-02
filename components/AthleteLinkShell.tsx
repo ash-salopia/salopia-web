@@ -363,6 +363,7 @@ export default function AthleteLinkShell({
                     ...(challengesEnabled ? [{ href: "challenges", label: "Challenges" }] : []),
                     { href: "documents", label: "Documents" },
                     { href: "library", label: "Session Library" },
+                    { href: "help", label: "Help" },
                   ].map((item) => (
                     <button key={item.href} role="menuitem" style={st.menuItem} onClick={() => { setMenuOpen(false); router.push(`/a/${token}/${item.href}`); }}>
                       {item.label}

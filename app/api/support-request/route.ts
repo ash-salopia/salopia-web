@@ -32,6 +32,26 @@ async function sendSupportEmail(opts: { replyTo: string; subject: string; text: 
   return res.ok;
 }
 
+// The help chat transcript ("Coach: ...\n\nAssistant: ...") as one block
+// per turn - speaker on its own line, then what they said - so the
+// conversation scans instead of reading as one long paragraph. Line
+// breaks become <br> (email clients don't all honour pre-wrap).
+function transcriptHtml(transcript: string): string {
+  const turns = transcript.split(/\n\n(?=(?:Coach|Assistant): )/);
+  return turns
+    .map((t) => {
+      const m = t.match(/^(Coach|Assistant): ([\s\S]*)$/);
+      const who = m?.[1] ?? "";
+      const said = escapeHtml((m?.[2] ?? t).trim()).replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\n/g, "<br>");
+      const coach = who === "Coach";
+      return `<div style="margin-top:10px;padding:8px 12px;border-radius:8px;background:${coach ? "#eef4fd" : "#f4f6f9"};">
+        ${who ? `<div style="font-size:12px;font-weight:700;color:${coach ? "#1f6fd6" : "#4a525c"};margin-bottom:3px;">${who}</div>` : ""}
+        <div style="font-size:13px;color:#1a1f26;line-height:1.5;">${said}</div>
+      </div>`;
+    })
+    .join("");
+}
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const {
@@ -115,8 +135,8 @@ export async function POST(req: NextRequest) {
     <table style="border-collapse:collapse;margin-bottom:14px;">${details
       .map(([k, v]) => `<tr><td style="padding:2px 14px 2px 0;color:#6b7480;">${k}</td><td style="padding:2px 0;font-weight:600;">${escapeHtml(v)}</td></tr>`)
       .join("")}${pageUrl ? `<tr><td></td><td style="padding:2px 0;"><a href="${escapeHtml(pageUrl)}" style="color:#1f6fd6;font-size:12px;">Open the page they were on</a></td></tr>` : ""}</table>
-    <div style="white-space:pre-wrap;border-left:3px solid #1f6fd6;padding:6px 12px;background:#f4f6f9;">${escapeHtml(message)}</div>
-    ${transcript ? `<div style="margin-top:16px;font-size:12px;color:#6b7480;">Help assistant conversation</div><div style="white-space:pre-wrap;font-size:12px;color:#4a525c;">${escapeHtml(transcript)}</div>` : ""}
+    <div style="border-left:3px solid #1f6fd6;padding:6px 12px;background:#f4f6f9;">${escapeHtml(message).replace(/\n/g, "<br>")}</div>
+    ${transcript ? `<div style="margin-top:18px;font-size:12px;font-weight:700;color:#6b7480;text-transform:uppercase;letter-spacing:.05em;">Help assistant conversation</div>${transcriptHtml(transcript)}` : ""}
     <div style="margin-top:16px;font-size:11px;color:#8a94a1;">Reply to this email to answer ${escapeHtml(coach.name || "them")} directly. Request ${saved.id}.</div>
   </div>`;
 
