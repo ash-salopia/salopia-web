@@ -147,7 +147,9 @@ export async function listTestSessions(athleteId: string): Promise<TestSession[]
     .from("test_sessions")
     .select("*, results:test_results(*)")
     .eq("athlete_id", athleteId)
-    .order("date", { ascending: false });
+    .order("date", { ascending: false })
+    // Two tests on the same day: the one entered last counts as the latest.
+    .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
