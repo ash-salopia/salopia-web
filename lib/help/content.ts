@@ -154,7 +154,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "getting-started",
     title: "Get an athlete into their app (the share link)",
     summary: "Open the athlete → Manage → Copy share link → send it to them however you like.",
-    keywords: ["share link", "athlete link", "invite athlete", "login", "token", "access", "url"],
+    keywords: ["share link", "athlete link", "invite athlete", "login", "token", "access", "url", "reset link", "new link", "revoke"],
     body: [
       {
         type: "steps",
@@ -167,6 +167,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       { type: "p", text: "The link is unique to that athlete and needs no login — opening it *is* how they sign in. Tell them to bookmark it or add it to their home screen." },
       { type: "note", text: "The link is the credential. Anyone who has it can see that athlete's programme. There's no separate password. VIS BUILD does not email the link for you — you send it." },
+      { type: "p", text: "**Link shared with the wrong person, or an athlete has left?** Manage → **Reset share link**. The old link stops working straight away and a new one is copied for you to send. Nothing the athlete has logged is lost." },
       { type: "tip", text: "On iPhone, ask the athlete to open the link in Safari and choose Share → Add to Home Screen. That's also what enables their push notifications." },
     ],
   },
