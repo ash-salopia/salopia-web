@@ -148,8 +148,8 @@ function LoginForm() {
             {showSignupFields && (
               <p style={styles.legalNote}>
                 By creating an account you agree to our{" "}
-                <a href="/terms" target="_blank" style={styles.legalLink}>Terms of use</a>, including the data
-                processing terms for your athletes&apos; data, and our{" "}
+                <a href="/terms" target="_blank" style={styles.legalLink}>Terms of use</a>, including the{" "}
+                <a href="/data-processing" target="_blank" style={styles.legalLink}>Data processing agreement</a> for your athletes&apos; data, and our{" "}
                 <a href="/privacy" target="_blank" style={styles.legalLink}>Privacy policy</a>.
               </p>
             )}

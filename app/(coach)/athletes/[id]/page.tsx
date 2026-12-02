@@ -22,7 +22,7 @@ import { listTemplates, loadTemplateForAthlete } from "@/lib/data/templates";
 import { generateReport, type ReportData } from "@/lib/data/reports";
 import { listGroupMembers } from "@/lib/data/groups";
 import { computeSquadComparison, type SquadComparisonContext } from "@/lib/squad-comparison";
-import { archiveAthlete, toggleLiveGroup, LiveGroupCapError, listGroups as listAthleteGroupTags } from "@/lib/data/athletes";
+import { archiveAthlete, toggleLiveGroup, LiveGroupCapError, listGroups as listAthleteGroupTags, regenerateShareLink } from "@/lib/data/athletes";
 import LiveGroupCapNotice from "@/components/LiveGroupCapNotice";
 import ReportRangeModal, { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/components/ReportRangeModal";
 import { getReportSchedule, markScheduledReportSent } from "@/lib/data/report-shares";
@@ -301,6 +301,34 @@ export default function AthleteDetailPage() {
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
       setError("Could not copy link - your browser may be blocking clipboard access.");
+    }
+  };
+
+  // A link that's been shared somewhere it shouldn't (forwarded, posted
+  // in a group chat, an old phone): give the athlete a new one. The old
+  // link stops working straight away; their data, notifications and
+  // settings stay - they just need the new link (copied here to send).
+  const handleResetShareLink = async () => {
+    if (!athlete) return;
+    if (
+      !confirm(
+        `Give ${athlete.name} a new link?\n\nTheir current link (and any home-screen icon made from it) stops working straight away. Nothing they've logged is lost - you'll just need to send them the new link, which will be copied for you.`
+      )
+    )
+      return;
+    try {
+      const token = await regenerateShareLink(athlete.id);
+      setAthlete((a) => (a ? { ...a, share_token: token } : a));
+      const url = `${window.location.origin}/a/${token}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        setFlash("New link made and copied - send it to the athlete. The old one no longer works.");
+      } catch {
+        setFlash("New link made - use Copy share link to send it. The old one no longer works.");
+      }
+      setTimeout(() => setFlash(""), 5000);
+    } catch {
+      setError("Couldn't reset the link - try again.");
     }
   };
 
@@ -846,6 +874,7 @@ export default function AthleteDetailPage() {
               { key: "library", groupStart: true, label: "Session Library", onClick: () => setLibraryAccessOpen(true) },
               { key: "reports", label: "Reports", onClick: () => setReportRangeOpen(true) },
               { key: "share", label: linkCopied ? "Copied!" : "Copy share link", onClick: handleCopyShareLink },
+              { key: "resetlink", label: "Reset share link", onClick: handleResetShareLink },
               { key: "profile", label: "Profile", onClick: () => router.push(`/athletes/${athleteId}/profile`) },
               { key: "goals", label: "Goals", onClick: () => setGoalsOpen(true) },
             ];

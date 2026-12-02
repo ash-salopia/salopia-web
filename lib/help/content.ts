@@ -154,7 +154,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "getting-started",
     title: "Get an athlete into their app (the share link)",
     summary: "Open the athlete → Manage → Copy share link → send it to them however you like.",
-    keywords: ["share link", "athlete link", "invite athlete", "login", "token", "access", "url"],
+    keywords: ["share link", "athlete link", "invite athlete", "login", "token", "access", "url", "reset link", "new link", "revoke"],
     body: [
       {
         type: "steps",
@@ -167,6 +167,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       },
       { type: "p", text: "The link is unique to that athlete and needs no login — opening it *is* how they sign in. Tell them to bookmark it or add it to their home screen." },
       { type: "note", text: "The link is the credential. Anyone who has it can see that athlete's programme. There's no separate password. VIS BUILD does not email the link for you — you send it." },
+      { type: "p", text: "**Link shared with the wrong person, or an athlete has left?** Manage → **Reset share link**. The old link stops working straight away and a new one is copied for you to send. Nothing the athlete has logged is lost." },
       { type: "tip", text: "On iPhone, ask the athlete to open the link in Safari and choose Share → Add to Home Screen. That's also what enables their push notifications." },
     ],
   },
@@ -2515,12 +2516,24 @@ export const HELP_ARTICLES: HelpArticle[] = [
   {
     id: "billing",
     category: "billing",
-    title: "Pricing & the free preview",
-    summary: "VIS BUILD is free while in preview — full access, no card, no limits.",
+    title: "Pricing & the beta",
+    summary: "Free during the beta, no automatic charge. Plans from £8/month (Student) to £219/month (Network), annual = 2 months free.",
     keywords: ["billing", "plan", "plans", "pricing", "price", "cost", "how much", "subscription", "stripe", "trial", "free", "payment", "seats", "upgrade", "tiers"],
     body: [
-      { type: "p", text: "**VIS BUILD is currently free while in preview.** Every feature is unlocked, there's no athlete limit, and no card is required — there's nothing to set up in **Settings → 💳 Billing**." },
-      { type: "p", text: "Paid plans and pricing are still being finalised. When they're ready we'll announce them and give you plenty of notice — nothing about your account changes until then, and you won't be charged without opting in." },
+      { type: "p", text: "**VIS BUILD is free during the beta.** Every feature is unlocked, there's no athlete limit, and no card is required. There's **no automatic charge** when the beta ends — you only pay if you choose a plan." },
+      {
+        type: "steps",
+        items: [
+          "**Student** — £8/month or £80/year · 5 athletes · 1 coach (verified students, checked yearly)",
+          "**Coach** — £24/month or £240/year · 20 athletes · 2 coaches",
+          "**Squad** — £66/month or £660/year · 75 athletes · 5 coaches · adds Live Group, custom test batteries and bulk testing, squad dashboards, leaderboards and AI highlights",
+          "**Performance** — £129/month or £1,290/year · 250 athletes · unlimited coaches · adds norms, percentiles and benchmarks, VBT load-velocity profiles, advanced and batch reports",
+          "**Organisation** — £179/month or £1,790/year · 500 athletes · unlimited coaches · adds cross-squad analytics, scheduled reports, advanced permissions, full white-label, priority support",
+          "**Network** — £219/month or £2,190/year · 1,000 athletes · unlimited coaches · adds multi-site governance and a named support contact",
+        ],
+      },
+      { type: "p", text: "Annual billing is 10 months' price (2 months free). Only active athletes use a seat — archived ones don't — and there are no overage charges: move up a plan when you hit a limit. Prices are in GBP; any VAT is shown before you pay." },
+      { type: "tip", text: "**Founding 20:** the first 20 beta accounts that subscribe to Student, Coach or Squad get their first year at half the annual price (£40 / £120 / £330). Take it up within 14 days of the beta ending; it then renews at the standard annual price unless cancelled." },
       { type: "note", text: "Got a question about pricing for a larger squad or a multi-site setup? Email " + SUPPORT + "." },
     ],
   },

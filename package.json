@@ -6,7 +6,8 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "prepare": "husky"
+    "prepare": "husky",
+    "security:check": "node scripts/security/cross-org-check.js"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.6.1",

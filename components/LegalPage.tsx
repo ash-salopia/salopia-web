@@ -47,6 +47,8 @@ export default function LegalPage({
           <span>·</span>
           <Link href="/terms" style={s.link}>Terms of use</Link>
           <span>·</span>
+          <Link href="/data-processing" style={s.link}>Data processing agreement</Link>
+          <span>·</span>
           <a href="mailto:support@visbuild.co.uk" style={s.link}>support@visbuild.co.uk</a>
         </div>
       </div>

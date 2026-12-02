@@ -14,13 +14,40 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    heading: "The free preview",
+    heading: "The free beta",
     body: [
-      "VIS BUILD is currently in a free preview (beta). During the preview:",
+      "VIS BUILD is currently in a free beta. During the beta:",
       [
-        "There's no charge and no card is needed. We'll give at least 30 days' notice before any paid plan applies to your account, and you'll be able to export your data or leave before then.",
+        "Beta access is free for the published beta period and no card is needed. The beta end date, and the standard price of the plan that fits your account, are confirmed before you start onboarding.",
+        "There is no automatic charge when the beta ends. You only pay if you choose a paid plan; otherwise you can export your data and leave.",
         "Features may change, be added or be removed, and there may be bugs or downtime. Please keep your own copy of anything critical, and tell us about problems at " + LEGAL.email + ".",
-        "We may end the preview, or your access to it, with reasonable notice - or immediately if these terms are broken.",
+        "Which features come with which plan may be refined during the beta. We'll tell you about any change before you subscribe.",
+        "We may end the beta, or your access to it, with reasonable notice - or immediately if these terms are broken.",
+      ],
+    ],
+  },
+  {
+    heading: "Paid plans",
+    body: [
+      "When you choose a paid plan:",
+      [
+        "Plans are billed monthly or annually, in advance, in pounds sterling. The price, and any VAT, is shown before you pay. Payments are handled by Stripe.",
+        "Your plan renews automatically at the end of each monthly or annual term at the standard price at that time, unless you cancel before the renewal date. You can cancel at any time in Settings; you keep access until the end of the term you've paid for. Except where the law requires otherwise (or clause 5.2 of the Data processing agreement applies), payments aren't refunded for part-used terms.",
+        "Each plan includes a number of athlete seats and coaches. Only active athletes use a seat; archived athletes don't. There are no per-athlete overage charges - when you reach a limit, you move to the next plan to add more.",
+        "The Student plan is for verified students and eligibility is checked each year. If you're no longer eligible, we'll ask you to move to another plan at your next renewal.",
+        "If we change a plan's price, we'll tell you at least 30 days before it applies, and it only applies from your next renewal.",
+        "If a payment fails, you'll have 7 days to update your card. After that your account becomes read-only - you can still see and export your data, but not add to it - until payment is made.",
+      ],
+    ],
+  },
+  {
+    heading: "Founding 20 offer",
+    body: [
+      [
+        "The first 20 eligible beta accounts that subscribe to the Student, Coach or Squad plan can pay for their first 12 months at half the standard annual price.",
+        "It's open to beta participants who complete onboarding, actively use VIS BUILD and give feedback, and must be taken up within 14 days of the beta ending.",
+        "The founding payment is made upfront and starts a new 12-month term. The plan then renews at the standard annual price unless cancelled.",
+        "The offer can't be combined with referral or other cash discounts. Performance, Organisation and Network partnerships are agreed separately.",
       ],
     ],
   },
@@ -43,19 +70,9 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
-    heading: "Data processing terms (athletes' data)",
+    heading: "Data processing (athletes' data)",
     body: [
-      "For athletes' personal data, you are the controller and we are your processor. These terms are the contract required by UK GDPR Article 28. We will:",
-      [
-        "process athletes' data only on your documented instructions - which are to provide VIS BUILD as you use and configure it - unless the law requires otherwise;",
-        "make sure anyone who processes it for us is bound by confidentiality;",
-        "keep it secure with appropriate technical and organisational measures;",
-        "only use the sub-processors listed in our Privacy policy, tell you before adding or replacing one so you can object, and hold them to equivalent data-protection obligations;",
-        "help you respond to requests from athletes exercising their rights, and with security, breach notification and data protection impact assessments where relevant;",
-        "tell you without undue delay after becoming aware of a personal data breach affecting your data;",
-        "delete or return your data when you close your account, as set out in the Privacy policy; and",
-        "make available the information you reasonably need to show compliance with these obligations.",
-      ],
+      "For athletes' personal data, you are the controller and we are your processor. Our Data processing agreement (visbuild.co.uk/data-processing) is the contract required by UK GDPR Article 28 and forms part of these terms. It covers how we handle athletes' data on your instructions, the sub-processors we use (with at least 14 days' notice before we add or replace one), breach notification, help with athletes' rights requests, and deleting data when you leave.",
       "You are responsible for having a lawful basis to collect and use your athletes' data (including health data and data about under-18s, where you need appropriate parental knowledge or consent), for telling your athletes how you use VIS BUILD, and for following your club's or governing body's safeguarding policies.",
     ],
   },
@@ -81,13 +98,13 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Our liability",
     body: [
-      "Nothing in these terms limits liability for death or personal injury caused by negligence, for fraud, or for anything else that can't be limited by law. Otherwise, while VIS BUILD is free, it's provided \"as is\": we aren't liable for indirect or consequential loss, or for loss of profit, business or data, and our total liability to you is limited to £100.",
+      "Nothing in these terms limits liability for death or personal injury caused by negligence, for fraud, or for anything else that can't be limited by law. Otherwise, we aren't liable for indirect or consequential loss, or for loss of profit, business or data. Our total liability to you in any 12 months is limited to the greater of £100 and the fees you paid us in that period. During the free beta, VIS BUILD is provided \"as is\".",
     ],
   },
   {
     heading: "Ending",
     body: [
-      `You can stop using VIS BUILD at any time and ask us to close your account by emailing ${LEGAL.email} from the owner's address.`,
+      `You can stop using VIS BUILD at any time and ask us to close your account by emailing ${LEGAL.email} from the owner's address. If you're on a paid plan, cancel it in Settings first. When an account closes, its data is deleted as set out in the Data processing agreement and Privacy policy.`,
     ],
   },
   {
@@ -103,7 +120,7 @@ export default function TermsPage() {
     <LegalPage
       title="Terms of use"
       updated={LEGAL.updated}
-      intro="The rules for using VIS BUILD during the free preview, including the data processing terms that cover your athletes' data."
+      intro="The rules for using VIS BUILD - during the free beta and on paid plans. Our Data processing agreement, which covers your athletes' data, forms part of these terms."
       sections={SECTIONS}
     />
   );
