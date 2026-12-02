@@ -15,6 +15,14 @@ export function emailConfigured(): boolean {
   return !!process.env.RESEND_API_KEY;
 }
 
+// Resend only sends from a verified domain, and the verified one is the
+// mail. subdomain (mail.visbuild.co.uk) - not visbuild.co.uk itself, where
+// support@ is a real inbox. Any sender left on the bare domain (an old env
+// var) is moved onto the subdomain so the send isn't rejected.
+export function verifiedSender(address: string): string {
+  return address.replace(/@visbuild\.co\.uk(?=>|$)/i, "@mail.visbuild.co.uk");
+}
+
 export async function sendEmail(opts: {
   to: string[];
   subject: string;
@@ -25,8 +33,8 @@ export async function sendEmail(opts: {
 }): Promise<EmailResult> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return { ok: false, reason: "not_configured" };
-  const fromEnv = process.env.REPORT_EMAIL_FROM || process.env.SUPPORT_EMAIL_FROM || "VIS BUILD <support@visbuild.co.uk>";
-  const address = fromEnv.match(/<([^>]+)>/)?.[1] ?? fromEnv;
+  const fromEnv = process.env.REPORT_EMAIL_FROM || process.env.SUPPORT_EMAIL_FROM || "VIS BUILD <reports@mail.visbuild.co.uk>";
+  const address = verifiedSender(fromEnv.match(/<([^>]+)>/)?.[1] ?? fromEnv);
   const name = (opts.fromName ?? "VIS BUILD").replace(/["<>\r\n]/g, "").slice(0, 80);
   try {
     const res = await fetch("https://api.resend.com/emails", {

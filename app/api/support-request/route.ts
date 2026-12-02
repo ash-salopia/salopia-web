@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase-server";
 import { createServiceRoleClient } from "@/lib/supabase-service";
+import { verifiedSender } from "@/lib/email";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +18,7 @@ const MAX_TRANSCRIPT = 8000;
 async function sendEmail(opts: { replyTo: string; subject: string; text: string }): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
-  const from = process.env.SUPPORT_EMAIL_FROM || "VIS BUILD Support <support@visbuild.co.uk>";
+  const from = verifiedSender(process.env.SUPPORT_EMAIL_FROM || "VIS BUILD Support <support@mail.visbuild.co.uk>");
   const to = process.env.SUPPORT_EMAIL_TO || "support@visbuild.co.uk";
   try {
     const res = await fetch("https://api.resend.com/emails", {
