@@ -18,7 +18,11 @@ export default function TestingManagePage() {
   const [metrics, setMetrics] = useState<TestMetric[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [tab, setTab] = useState<"group" | "batteries" | "metrics">("batteries");
+  // Opens on Group Testing (day-to-day: new sessions, reports); batteries
+  // and metrics are occasional edits. Plans without group testing open
+  // on Batteries rather than a lock screen.
+  const [picked, setTab] = useState<"group" | "batteries" | "metrics" | null>(null);
+  const tab = picked ?? (planAllows("bulk_testing") ? "group" : "batteries");
 
   const [selectedBatteryId, setSelectedBatteryId] = useState<string | null>(null);
   const [selectedMetricId, setSelectedMetricId] = useState<string | null>(null);
