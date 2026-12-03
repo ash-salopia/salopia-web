@@ -45,7 +45,56 @@ export interface ImportCommitResult {
   created: number;
   updated: number;
   group: number;   // of updated, how many were an athlete's row in a group session
+  addedToGroup: number; // athletes added as new rows of the chosen group session
   results: number;
+}
+
+export interface ImportGroupSession {
+  id: string;
+  name: string;
+  date: string;
+  test_battery_id: string | null;
+}
+
+// Recent group sessions, newest first - the "add to a group session" choices.
+export async function listImportGroupSessions(): Promise<ImportGroupSession[]> {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("group_test_sessions")
+    .select("id, name, date, test_battery_id")
+    .order("date", { ascending: false })
+    .limit(60);
+  if (error) throw error;
+  return data ?? [];
+}
+
+export interface ExistingImportSession {
+  athleteId: string;
+  date: string;
+  groupId: string | null;
+  groupName: string | null;
+}
+
+// What each planned session would land on, for the preview: the athlete's
+// existing session that day (their group row first), keyed "athleteId|date".
+export async function findExistingTestSessions(athleteIds: string[], dates: string[]): Promise<Map<string, ExistingImportSession>> {
+  const out = new Map<string, ExistingImportSession>();
+  if (!athleteIds.length || !dates.length) return out;
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("test_sessions")
+    .select("athlete_id, date, group_test_session_id, group_test_sessions(name)")
+    .in("athlete_id", athleteIds)
+    .in("date", dates)
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  for (const r of (data ?? []) as any[]) {
+    const k = `${r.athlete_id}|${r.date}`;
+    const prev = out.get(k);
+    if (prev && (prev.groupId || !r.group_test_session_id)) continue;
+    out.set(k, { athleteId: r.athlete_id, date: r.date, groupId: r.group_test_session_id ?? null, groupName: r.group_test_sessions?.name ?? null });
+  }
+  return out;
 }
 
 // One test session per athlete per date. If the athlete already has a
@@ -56,11 +105,16 @@ export interface ImportCommitResult {
 // replaced, like re-entering them by hand, so importing the same export
 // twice doesn't duplicate, and the group grid's own saves (per metric)
 // never wipe imported results.
+//
+// With a target group session the page has already put every result on
+// that session's date; athletes without a row in it get one (with the
+// group's battery), so nothing lands in a separate session.
 export async function commitTestImport(
   sessions: PlannedSession[],
-  testBatteryId: string | null
+  opts: { batteryFor: (s: PlannedSession) => string | null; group?: ImportGroupSession | null }
 ): Promise<ImportCommitResult> {
   const supabase = createClient();
+  const group = opts.group ?? null;
   const athleteIds = [...new Set(sessions.map((s) => s.athleteId))];
   const dates = [...new Set(sessions.map((s) => s.date))];
 
@@ -71,34 +125,54 @@ export async function commitTestImport(
     .in("date", dates)
     .order("created_at", { ascending: true });
   if (exErr) throw exErr;
-  const existingByKey = new Map<string, { id: string; bodyweight_kg: number | null; group_test_session_id?: string | null }>();
+  type Row = { id: string; bodyweight_kg: number | null; group_test_session_id?: string | null };
+  const rank = (e: Row) => (group && e.group_test_session_id === group.id ? 2 : e.group_test_session_id ? 1 : 0);
+  const existingByKey = new Map<string, Row>();
   for (const e of existing ?? []) {
     const k = `${e.athlete_id}|${e.date}`;
     const prev = existingByKey.get(k);
-    if (!prev || (!prev.group_test_session_id && e.group_test_session_id)) existingByKey.set(k, e);
+    if (!prev || rank(e) > rank(prev)) existingByKey.set(k, e);
   }
 
   let created = 0;
   let updated = 0;
-  let group = 0;
+  let grouped = 0;
+  let addedToGroup = 0;
   let results = 0;
 
-  // Create the missing sessions in one go.
-  const toCreate = sessions.filter((s) => !existingByKey.has(`${s.athleteId}|${s.date}`));
+  // Create the missing sessions in one go - as rows of the target group
+  // session when there is one (and the athlete isn't already in it).
+  const inTarget = (s: PlannedSession) => !!group && s.date === group.date;
+  const toCreate = sessions.filter((s) => {
+    const e = existingByKey.get(`${s.athleteId}|${s.date}`);
+    return !e || (inTarget(s) && e.group_test_session_id !== group!.id);
+  });
   if (toCreate.length) {
     const { data: inserted, error } = await supabase
       .from("test_sessions")
-      .insert(toCreate.map((s) => ({
-        athlete_id: s.athleteId,
-        test_battery_id: testBatteryId,
-        date: s.date,
-        bodyweight_kg: s.bodyweightKg,
-        notes: "Imported",
-      })))
-      .select("id, athlete_id, date, bodyweight_kg");
+      .insert(toCreate.map((s) => inTarget(s)
+        ? {
+            athlete_id: s.athleteId,
+            test_battery_id: group!.test_battery_id ?? opts.batteryFor(s),
+            date: s.date,
+            bodyweight_kg: s.bodyweightKg,
+            notes: "",
+            group_test_session_id: group!.id,
+          }
+        : {
+            athlete_id: s.athleteId,
+            test_battery_id: opts.batteryFor(s),
+            date: s.date,
+            bodyweight_kg: s.bodyweightKg,
+            notes: "Imported",
+          }))
+      .select("id, athlete_id, date, bodyweight_kg, group_test_session_id");
     if (error) throw error;
-    for (const r of inserted ?? []) existingByKey.set(`${r.athlete_id}|${r.date}`, r);
-    created = inserted?.length ?? 0;
+    for (const r of inserted ?? []) {
+      existingByKey.set(`${r.athlete_id}|${r.date}`, r);
+      if (r.group_test_session_id) addedToGroup++;
+      else created++;
+    }
   }
 
   for (const s of sessions) {
@@ -107,7 +181,7 @@ export async function commitTestImport(
     const isNew = toCreate.includes(s);
     if (!isNew) {
       updated++;
-      if (session.group_test_session_id) group++;
+      if (session.group_test_session_id) grouped++;
       if (session.bodyweight_kg == null && s.bodyweightKg != null) {
         await supabase.from("test_sessions").update({ bodyweight_kg: s.bodyweightKg }).eq("id", session.id);
       }
@@ -135,5 +209,5 @@ export async function commitTestImport(
     }
   }
 
-  return { created, updated, group, results };
+  return { created, updated, group: grouped, addedToGroup, results };
 }
