@@ -44,13 +44,18 @@ export async function saveImportMappings(mappings: Record<string, FieldMapping>)
 export interface ImportCommitResult {
   created: number;
   updated: number;
+  group: number;   // of updated, how many were an athlete's row in a group session
   results: number;
 }
 
-// One test session per athlete per date. If the athlete already has an
-// individual (non-group) session that day, the import adds to it -
-// replacing only the metrics/sides in the file, like re-entering them
-// by hand - so importing the same export twice doesn't duplicate.
+// One test session per athlete per date. If the athlete already has a
+// test session that day the import adds to it - their row in a group
+// session first (so force plate results join the sprint/core times typed
+// into the group grid, and the group report shows them together), else
+// an individual session. Only the metrics/sides in the file are
+// replaced, like re-entering them by hand, so importing the same export
+// twice doesn't duplicate, and the group grid's own saves (per metric)
+// never wipe imported results.
 export async function commitTestImport(
   sessions: PlannedSession[],
   testBatteryId: string | null
@@ -64,13 +69,18 @@ export async function commitTestImport(
     .select("id, athlete_id, date, bodyweight_kg, group_test_session_id")
     .in("athlete_id", athleteIds)
     .in("date", dates)
-    .is("group_test_session_id", null);
+    .order("created_at", { ascending: true });
   if (exErr) throw exErr;
-  const existingByKey = new Map<string, { id: string; bodyweight_kg: number | null }>();
-  for (const e of existing ?? []) existingByKey.set(`${e.athlete_id}|${e.date}`, e);
+  const existingByKey = new Map<string, { id: string; bodyweight_kg: number | null; group_test_session_id?: string | null }>();
+  for (const e of existing ?? []) {
+    const k = `${e.athlete_id}|${e.date}`;
+    const prev = existingByKey.get(k);
+    if (!prev || (!prev.group_test_session_id && e.group_test_session_id)) existingByKey.set(k, e);
+  }
 
   let created = 0;
   let updated = 0;
+  let group = 0;
   let results = 0;
 
   // Create the missing sessions in one go.
@@ -97,6 +107,7 @@ export async function commitTestImport(
     const isNew = toCreate.includes(s);
     if (!isNew) {
       updated++;
+      if (session.group_test_session_id) group++;
       if (session.bodyweight_kg == null && s.bodyweightKg != null) {
         await supabase.from("test_sessions").update({ bodyweight_kg: s.bodyweightKg }).eq("id", session.id);
       }
@@ -124,5 +135,5 @@ export async function commitTestImport(
     }
   }
 
-  return { created, updated, results };
+  return { created, updated, group, results };
 }

@@ -112,12 +112,20 @@ const SCALES: Record<string, [string, number]> = {
 };
 
 // Multiplier from the file's unit to the metric's unit (m -> cm = 100).
-// 1 when either is unknown or they're not the same kind of quantity.
+// Force and "kg" convert both ways (force plates report N, the metrics
+// here are often in kg: 1 kg = 9.80665 N). 1 when either is unknown or
+// they're not the same kind of quantity.
 export function unitScale(from: string | null, to: string | null): number {
   const a = SCALES[norm(from ?? "")];
   const b = SCALES[norm(to ?? "")];
-  if (!a || !b || a[0] !== b[0]) return 1;
-  return Math.round((a[1] / b[1]) * 1e6) / 1e6;
+  if (!a || !b) return 1;
+  const G = 9.80665;
+  let f: number;
+  if (a[0] === b[0]) f = a[1] / b[1];
+  else if (a[0] === "force" && b[0] === "mass") f = a[1] / G / b[1];
+  else if (a[0] === "mass" && b[0] === "force") f = (a[1] * G) / b[1];
+  else return 1;
+  return Math.round(f * 1e6) / 1e6;
 }
 
 // ── Spreadsheet / CSV ───────────────────────────────────────────────────────
@@ -486,6 +494,8 @@ function suggestByName(field: ImportField, metrics: TestMetric[]): TestMetric | 
   const type = norm(field.testType ?? "");
   // "Jump Height" alone is only a CMJ height if the test is a CMJ (or unknown).
   if (g === 0 && /^jump height/.test(base) && type && !/cmj|counter/.test(type)) return null;
+  // Likewise a plain "Peak Force" is only IMTP when the test is (or is unknown).
+  if (g === aliasGroup("imtp") && type && !/imtp|isometric|mid.?thigh/.test(type)) return null;
   return metrics.find((m) => aliasGroup(splitLabel(m.name).base) === g) ?? null;
 }
 

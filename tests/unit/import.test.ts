@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pdfLinesToImport, suggestMetric, matchAthlete } from "@/lib/import/test-results";
+import { pdfLinesToImport, suggestMetric, matchAthlete, unitScale } from "@/lib/import/test-results";
 import type { TestMetric } from "@/types";
 
 // Text as read from a Meloq CMJ report (made-up athlete).
@@ -47,4 +47,18 @@ test("force plate PDF: Meloq CMJ report", () => {
 test("athlete names ignore apostrophes and hyphens", () => {
   const a = [{ id: "1", name: "Lizzie Daniels Sanders" }];
   assert.equal(matchAthlete("Lizzie Daniel’s-Sanders", a)?.id, "1");
+});
+
+test("units: newtons convert to kg metrics", () => {
+  assert.equal(unitScale("N", "kg"), 0.101972);
+  assert.equal(unitScale("kg", "N"), 9.80665);
+  assert.equal(unitScale("m", "cm"), 100);
+  assert.equal(unitScale("cm", "s"), 1);
+});
+
+test("a CMJ export's Peak Force goes to CMJ Peak Force, not IMTP", () => {
+  const f = { key: "k", label: "Peak Force [N]", baseLabel: "Peak Force", testType: "CMJ", unit: "N", sideHint: null, samples: [1500], count: 1 };
+  assert.equal(suggestMetric(f, METRICS)?.id, "cmjpf");
+  assert.equal(suggestMetric({ ...f, testType: "SJ" }, METRICS), null);
+  assert.equal(suggestMetric({ ...f, testType: "IMTP" }, METRICS)?.id, "imtp");
 });

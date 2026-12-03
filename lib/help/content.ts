@@ -1496,7 +1496,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "testing",
     title: "Import test results from a file",
     summary: "Testing → Import results: CSV, Excel or force plate PDF, matched to athletes and your metrics.",
-    keywords: ["import", "csv", "excel", "pdf", "force plate", "vald", "hawkin", "forcedecks", "upload results", "bulk results"],
+    keywords: ["import", "csv", "excel", "pdf", "force plate", "vald", "hawkin", "forcedecks", "upload results", "bulk results", "group testing", "meloq"],
     body: [
       { type: "p", text: "Save typing by importing results exported from force plates and other testing kit. No AI is used, so it costs nothing." },
       { type: "steps", items: [
@@ -1507,6 +1507,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "**4 · Check and import** - review and press import.",
       ] },
       { type: "note", text: "If an athlete already has a test session on that date, the results are added to it. Re-importing the same file replaces those results rather than duplicating them." },
+      { type: "p", text: "**Group testing day with a force plate:** create the group session and type in the timed tests (sprints, holds, etc.) as normal. Then import the force plate files - CSV, Excel or PDF - for the same date. Each athlete's results go into their row of the group session, so the group report and each athlete's report show everything together. Create the group session first: results imported before it exists go into a separate session." },
     ],
   },
   {
