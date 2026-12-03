@@ -3,6 +3,7 @@ import type { OneRMFormula, WeightUnit } from "@/lib/one-rm";
 import { DEFAULT_CHECKIN_RULES, type CheckInRules } from "@/lib/checkin";
 import { planAllows } from "@/lib/billing/features";
 import { DEFAULT_ZONE_MODEL, type ZoneModel } from "@/lib/training-zones";
+import { DEFAULT_SPRINT_SETTINGS, normaliseSprintSettings, type SprintSettings } from "@/lib/sprint";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -204,6 +205,9 @@ export interface OrgSettings {
   report_request_mode: "review" | "auto";
   // Auto mode only: also email it to the athlete's saved contact email.
   report_request_email_contact: boolean;
+  // 0143 — resisted sprints: empty sled mass, suggested test loads,
+  // velocity-reduction zones (owner-editable) and the default target zone.
+  sprint: SprintSettings;
 }
 
 // One picked strength lift + whether it gets a relative (÷BW) board, an
@@ -303,6 +307,7 @@ export const DEFAULT_SETTINGS: OrgSettings = {
   report_requests_enabled: false,
   report_request_mode: "review",
   report_request_email_contact: false,
+  sprint: DEFAULT_SPRINT_SETTINGS,
 };
 
 // Merge stored org settings over the defaults. A plain spread replaces nested
@@ -325,6 +330,7 @@ function mergeStoredSettings(s: Partial<OrgSettings>): OrgSettings {
     ...s,
     load_monitoring: { ...DEFAULT_LOAD_MONITORING, ...(s.load_monitoring ?? {}) },
     leaderboards: normaliseLeaderboards(s.leaderboards),
+    sprint: normaliseSprintSettings(s.sprint),
     // Beta launch, 2026-09-23 — hard-forced off regardless of what's stored,
     // pending resolution of the Supabase/Vercel health-data hosting question
     // (see the AWS migration's docs/DATA_RESIDENCY_DECISION.md). This is the
