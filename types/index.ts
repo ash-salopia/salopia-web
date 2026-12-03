@@ -96,6 +96,7 @@ export interface LibraryEntry {
   default_ps_quality: string | null; // 0095 — Power/Speed only: pre-set movement type ("acceleration"|"max_velocity"|"plyometric"|"cod"|"deceleration"|""), applied on load
   default_completion_only: boolean; // 0095 — Power/Speed only: pre-set "completion only" (no metric, just a done tick) when loaded
   default_ps_metrics: import("@/lib/ps-metrics").PSMetricKey[]; // 0096 — Power/Speed only: which metrics the exercise tracks (load/reps/time/distance/height/…), applied on load. Supersedes default_measurement_type.
+  default_sprint_kind?: import("@/lib/sprint").SprintKind | null; // 0143 — Power/Speed only: loads as a sprint-tracked exercise
   default_count_contacts: boolean; // 0104 — Power/Speed only, plyometric quality: whether this exercise's reps should count toward a session's "Plyo contacts" total when loaded — true for a landing movement (jump/hop/bound), false for a plyometric movement with no ground contact (e.g. a med ball throw)
 }
 
@@ -133,6 +134,7 @@ export interface ExerciseBase {
   use_rir?: boolean; // 0112 — when true, set_rir[i] prescribes each set's own target Reps-in-Reserve instead of a fixed load or %1RM. Mutually exclusive with use_percent_1rm (the UI only lets one be on at a time)
   set_rir?: string[]; // 0112 — per-set target RIR prescriptions, index-aligned with `sets`/`log`, same convention as set_percents. Converted to a suggested kg via lib/rir-load.ts
   is_bodyweight?: boolean; // 0041 — coach-set: this exercise has no load, athlete logs reps or time only
+  sprint_kind?: import("@/lib/sprint").SprintKind | null; // 0143 — Power/Speed: one of the three sprint exercises, logged as sprint attempts (sprint_attempts) - the athlete app shows the sprint logger
   completion_only?: boolean; // coach-set: nothing to track for this exercise (e.g. a mobility drill) — hides weight/reps/time entirely, logging is just a done tick per set
   track_velocity?: boolean; // coach-set: show a bar speed (m/s) box per set, in addition to whatever else this exercise logs
   target_velocity?: string; // prescribed target bar speed (m/s), shown alongside the logged velocity — only meaningful when track_velocity is on

@@ -23,6 +23,7 @@ const NAV_ITEMS = [
   { href: "/challenges",  label: "Challenges",  icon: "🏆" },
   { href: "/documents",   label: "Documents",   icon: "📁" },
   { href: "/testing",     label: "Testing",     icon: "🧪" },
+  { href: "/sprints",     label: "Sprint Station", icon: "🛷" },
   { href: "/templates",   label: "Templates",   icon: "📝" },
   { href: "/programmes",  label: "Programmes",  icon: "📆" },
   { href: "/shop",        label: "Online Store", icon: "🛒" },

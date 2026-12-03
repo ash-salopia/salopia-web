@@ -119,6 +119,9 @@ export interface PSExercise {
   surface: string;
   notes: string;
   video_url: string; // 0108 — demo/technique clip, same field strength exercises already use
+  // 0143 — logged as sprint attempts (sprint_attempts) instead of the
+  // metric grid. undefined = column not loaded (migration not run).
+  sprint_kind?: import("@/lib/sprint").SprintKind | null;
   log: PSSetLog[];
   sort_order: number;
 }

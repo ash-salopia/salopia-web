@@ -197,6 +197,7 @@ export default function PowerSpeedExerciseCard({
     // on an older library row reads as true via the ?? below anyway, so
     // this only needs setting when the library explicitly says false.
     if (entry.default_count_contacts === false) patch.count_contacts = false;
+    if (entry.default_sprint_kind) patch.sprint_kind = entry.default_sprint_kind;
     update(patch);
   }
 
@@ -373,6 +374,25 @@ export default function PowerSpeedExerciseCard({
           is on and a single rep is itself more than one ground contact
           (e.g. a rapid multi-hop drill). */}
       <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap" as const, gap: 14 }}>
+        <label style={card.completionRow} title="Sprint exercises are logged attempt by attempt (time, sled load, competency) and feed the athlete's sprint profile, PBs and reports.">
+          <span style={{ color: exercise.sprint_kind ? "var(--accent)" : "var(--mute)" }}>Sprint tracking</span>
+          <select
+            value={exercise.sprint_kind ?? ""}
+            onChange={(e) => {
+              const k = (e.target.value || null) as PSExercise["sprint_kind"];
+              update(k
+                ? { sprint_kind: k, completion_only: false, tracked_metrics: k === "unresisted" ? ["time"] : ["load", "time"], reps: 1, distance: exercise.distance || "10m" }
+                : { sprint_kind: null });
+            }}
+            style={card.sprintSelect}
+          >
+            <option value="">Off</option>
+            <option value="unresisted">10m unresisted sprint</option>
+            <option value="resisted">10m resisted sled sprint</option>
+            <option value="lv_assessment">10m sled load-velocity assessment</option>
+          </select>
+        </label>
+
         <label style={card.completionRow} title="No metric to log — the athlete just ticks each set done.">
           <input type="checkbox" checked={completionOnly}
             onChange={(e) => update({ completion_only: e.target.checked })}
@@ -569,6 +589,7 @@ const card: Record<string, React.CSSProperties> = {
   addOverlay: { position: "fixed" as const, inset: 0, background: "rgba(6,9,12,.82)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 80, padding: 16 },
   addError: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 8 },
   completionRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 2 },
+  sprintSelect: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "4px 6px", fontSize: 12 },
   badge: { fontSize: 11, fontWeight: 700, borderRadius: 6, padding: "2px 7px", flexShrink: 0 },
   deleteBtn: { background: "rgba(239, 68, 68, 0.1)", border: "1px solid #ef4444", color: "#ef4444", borderRadius: 8, width: 30, height: 30, padding: 0, fontSize: 17, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },
   metricSummary: { background: "transparent", border: "none", color: "var(--text)", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: "2px 0", textAlign: "left" as const },

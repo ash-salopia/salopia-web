@@ -120,6 +120,7 @@ export default function LibraryEntryForm({
   const [defaultDistanceUnit, setDefaultDistanceUnit] = useState<DistanceUnit>(entry?.default_distance_unit ?? "km");
   const [defaultPsQuality, setDefaultPsQuality] = useState<string>(entry?.default_ps_quality ?? "");
   const [defaultCompletionOnly, setDefaultCompletionOnly] = useState<boolean>(entry?.default_completion_only ?? false);
+  const [defaultSprintKind, setDefaultSprintKind] = useState<string>(entry?.default_sprint_kind ?? "");
   const [defaultCountContacts, setDefaultCountContacts] = useState<boolean>(entry?.default_count_contacts ?? true);
   const [defaultPsMetrics, setDefaultPsMetrics] = useState<PSMetricKey[]>(() => {
     const stored = entry?.default_ps_metrics;
@@ -178,6 +179,8 @@ export default function LibraryEntryForm({
       default_distance_unit: cardioFields && defaultTrackedMetrics.includes("distance") ? defaultDistanceUnit : null,
       default_ps_quality: psFields && defaultPsQuality ? defaultPsQuality : null,
       default_completion_only: psFields ? defaultCompletionOnly : false,
+      // Only sent once set or changed, so saving works before 0143 is run.
+      ...(psFields && (defaultSprintKind || entry?.default_sprint_kind) ? { default_sprint_kind: (defaultSprintKind || null) as LibraryEntry["default_sprint_kind"] } : {}),
       default_ps_metrics: psFields && !defaultCompletionOnly ? defaultPsMetrics : [],
       default_count_contacts: psFields && defaultPsQuality === "plyometric" ? defaultCountContacts : true,
     } as Partial<LibraryEntry> & { name: string });
@@ -338,6 +341,17 @@ export default function LibraryEntryForm({
               </div>
             </FieldRow>
           )}
+          <FieldRow label="Sprint tracking (Power/Speed)">
+            <select value={defaultSprintKind} onChange={(e) => setDefaultSprintKind(e.target.value)} style={s.sprintSelect}>
+              <option value="">Off</option>
+              <option value="unresisted">10m unresisted sprint</option>
+              <option value="resisted">10m resisted sled sprint</option>
+              <option value="lv_assessment">10m sled load-velocity assessment</option>
+            </select>
+            <div style={{ fontSize: 11, color: "var(--mute)", marginTop: 4 }}>
+              Athletes log it attempt by attempt with their sled load, PB and target; results feed their sprint profile.
+            </div>
+          </FieldRow>
           <FieldRow label="Completion only (Power/Speed)">
             <label style={s.checkRow}>
               <input
@@ -494,6 +508,7 @@ const s: Record<string, React.CSSProperties> = {
   },
   fieldLabel: { fontSize: 11, color: "var(--mute)", marginBottom: 4, fontWeight: 600 },
   checkRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" },
+  sprintSelect: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "7px 8px", fontSize: 13 },
   primaryBtn: {
     background: "var(--accent)",
     color: "#0a1420",
