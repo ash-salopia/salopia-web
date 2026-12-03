@@ -90,3 +90,14 @@ test("a drop jump report goes to the metric for its box height", () => {
   const f45 = pdfLinesToImport(lines.map((l) => l.replace("30.00  30.00", "45.00  45.00")), "dj45.pdf", []).fields;
   assert.equal(suggestMetric(f45[0], metrics)?.id, "dj45");
 });
+
+test("DSI and IMTP N/kg work out from the other results", async () => {
+  const { derivedMetricValue } = await import("@/lib/data/testing");
+  const ms = [metric("cmjpf", "CMJ Peak Force (kg)", "kg"), metric("imtp", "IMTP Peak Force (kg)", "kg"),
+    metric("dsi", "DSI (CMJ/IMTP)", ""), metric("rel", "IMTP Relative (N/kg)", "N/kg")];
+  const best = (vals: Record<string, number>) => (m: TestMetric) => vals[m.id] ?? null;
+  assert.equal(derivedMetricValue(ms[2], ms, best({ cmjpf: 180.97, imtp: 213.25 }), null), 0.85);
+  assert.equal(derivedMetricValue(ms[2], ms, best({ imtp: 213.25 }), null), null, "no CMJ peak force - nothing to work out");
+  assert.equal(derivedMetricValue(ms[3], ms, best({ imtp: 200 }), 56), 35);
+  assert.equal(derivedMetricValue(ms[3], ms, best({ imtp: 200 }), null), null, "needs bodyweight");
+});

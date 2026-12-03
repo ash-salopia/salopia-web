@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase-browser";
 import {
   listTestBatteries, listTestMetrics, listTestSessions, listBenchmarksForMetric,
   createTestSession, updateTestSession, saveTrials, deleteTestSession,
-  ageInYears, sessionAge,
+  ageInYears, sessionAge, isDerivedMetric, derivedMetricValue, derivedMetricHint, isDsi, dsiZone,
 } from "@/lib/data/testing";
 import TestReportModal from "@/components/TestReportModal";
 import type { Athlete, TestBattery, TestMetric, TestBenchmark, TestSession, TestResult } from "@/types";
@@ -390,6 +390,30 @@ export default function AthleteTestingPage() {
                 <div style={s.metricsSectionTitle}>Results</div>
                 {batteryMetrics.map((metric) => {
                   const res = logResults[metric.id] ?? { left: [""], right: [""], single: [""] };
+                  // IMTP N/kg and DSI work themselves out from the other
+                  // results (same sum as the report) - shown, not typed.
+                  const bwNum = parseFloat(logBodyweight);
+                  const auto = isDerivedMetric(metric)
+                    ? derivedMetricValue(metric, metrics, (m) => {
+                        const nums = (logResults[m.id]?.single ?? []).map(parseFloat).filter((n) => isFinite(n));
+                        if (!nums.length) return null;
+                        return m.better_direction === "lower" ? Math.min(...nums) : Math.max(...nums);
+                      }, bwNum > 0 ? bwNum : null)
+                    : null;
+                  if (auto !== null) {
+                    return (
+                      <div key={metric.id} style={s.metricBlock}>
+                        <div style={s.metricName}>
+                          {metric.name}
+                          {metric.unit && <span style={s.metricUnit}> ({metric.unit})</span>}
+                        </div>
+                        <div style={s.autoValue}>
+                          {auto}{isDsi(metric) ? ` - ${dsiZone(auto).label}` : ` ${metric.unit}`}
+                          <span style={s.autoHint}> · {derivedMetricHint(metric)}</span>
+                        </div>
+                      </div>
+                    );
+                  }
                   return (
                     <div key={metric.id} style={s.metricBlock}>
                       <div style={s.metricName}>
@@ -500,6 +524,8 @@ const s: Record<string, React.CSSProperties> = {
   metricBlock: { background: "var(--ink)", borderRadius: 10, padding: 12, display: "flex", flexDirection: "column", gap: 8 },
   metricName: { fontSize: 14, fontWeight: 700, color: "var(--text)" },
   metricUnit: { fontWeight: 400, color: "var(--mute)" },
+  autoValue: { fontSize: 14, fontWeight: 700, color: "var(--text)", padding: "4px 0" },
+  autoHint: { fontSize: 11, fontWeight: 400, color: "var(--mute)" },
   screeningTag: { fontSize: 10, fontWeight: 700, color: "#A855F7", background: "#A855F720", borderRadius: 4, padding: "1px 5px" },
   sideLabel: { fontSize: 11, fontWeight: 700, color: "var(--mute)", textTransform: "uppercase", marginBottom: 4 },
   trialInput: { background: "var(--panel)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "6px 10px", fontSize: 13, width: "100%", boxSizing: "border-box" as const, marginBottom: 4 },
