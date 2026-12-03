@@ -637,3 +637,38 @@ export function buildSessions(
 
   return { sessions: [...sessions.values()], skipped };
 }
+
+// ── Where the results go ─────────────────────────────────────────────────────
+
+const dayNumber = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86400000);
+
+// The group session to suggest for a set of file dates: the closest one,
+// but only if every file date is within maxDays of it - a force plate
+// report done a few days before/after the group day belongs with it,
+// while a spreadsheet spanning months of history doesn't.
+export function nearestGroupSession<G extends { date: string }>(dates: string[], groups: G[], maxDays = 14): G | null {
+  if (!dates.length) return null;
+  let best: G | null = null;
+  let bestGap = Infinity;
+  for (const g of groups) {
+    const gaps = dates.map((d) => Math.abs(dayNumber(d) - dayNumber(g.date)));
+    const worst = Math.max(...gaps);
+    if (worst > maxDays) continue;
+    const total = gaps.reduce((a, b) => a + b, 0);
+    if (total < bestGap) { best = g; bestGap = total; }
+  }
+  return best;
+}
+
+// The battery holding the most of the imported metrics (null if none hold
+// any), so a new session isn't left without one.
+export function bestBatteryFor<B extends { id: string; metrics?: { id: string }[] }>(metricIds: string[], batteries: B[]): B | null {
+  const want = new Set(metricIds);
+  let best: B | null = null;
+  let bestHits = 0;
+  for (const b of batteries) {
+    const hits = (b.metrics ?? []).filter((m) => want.has(m.id)).length;
+    if (hits > bestHits) { best = b; bestHits = hits; }
+  }
+  return best;
+}

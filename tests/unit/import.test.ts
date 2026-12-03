@@ -101,3 +101,23 @@ test("DSI and IMTP N/kg work out from the other results", async () => {
   assert.equal(derivedMetricValue(ms[3], ms, best({ imtp: 200 }), 56), 35);
   assert.equal(derivedMetricValue(ms[3], ms, best({ imtp: 200 }), null), null, "needs bodyweight");
 });
+
+test("suggests the nearest group session only when every file date is close to it", async () => {
+  const { nearestGroupSession } = await import("@/lib/import/test-results");
+  const groups = [{ id: "dec", date: "2026-12-02" }, { id: "jul22", date: "2026-07-22" }, { id: "oct", date: "2026-10-13" }];
+  assert.equal(nearestGroupSession(["2026-07-15"], groups)?.id, "jul22");
+  assert.equal(nearestGroupSession(["2026-10-13", "2026-10-14"], groups)?.id, "oct");
+  assert.equal(nearestGroupSession(["2026-05-01"], groups), null);
+  assert.equal(nearestGroupSession(["2026-07-15", "2026-10-13"], groups), null); // spans months: no suggestion
+  assert.equal(nearestGroupSession([], groups), null);
+});
+
+test("picks the battery holding the most imported tests", async () => {
+  const { bestBatteryFor } = await import("@/lib/import/test-results");
+  const batteries = [
+    { id: "speed", metrics: [{ id: "10m" }, { id: "20m" }] },
+    { id: "youth", metrics: [{ id: "cmj" }, { id: "cmjpf" }, { id: "10m" }] },
+  ];
+  assert.equal(bestBatteryFor(["cmj", "cmjpf"], batteries)?.id, "youth");
+  assert.equal(bestBatteryFor(["other"], batteries), null);
+});

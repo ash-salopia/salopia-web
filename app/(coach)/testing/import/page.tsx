@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   readTableFile, isRawForceTrace, detectIdentityColumns, tableToImport, readPdfLines, pdfLinesToImport, mergeImports,
-  suggestMetric, defaultMapping, matchAthlete, buildSessions, unitScale, NEW_METRIC,
+  suggestMetric, defaultMapping, matchAthlete, buildSessions, unitScale, nearestGroupSession, bestBatteryFor, NEW_METRIC,
   type Table, type IdentityColumns, type ImportField, type FieldMapping, type ParsedImport, type ImportRecord,
 } from "@/lib/import/test-results";
-import { getImportMappings, saveImportMappings, commitTestImport, type ImportCommitResult } from "@/lib/data/test-import";
+import {
+  getImportMappings, saveImportMappings, commitTestImport, listImportGroupSessions, findExistingTestSessions,
+  type ImportCommitResult, type ImportGroupSession, type ExistingImportSession,
+} from "@/lib/data/test-import";
 import { listTestMetrics, listTestBatteries, createTestMetric } from "@/lib/data/testing";
 import { listAthletes } from "@/lib/data/athletes";
 import type { Athlete, TestBattery, TestMetric } from "@/types";
@@ -31,6 +34,7 @@ const ID_ROLES: { role: keyof IdentityColumns; label: string }[] = [
 ];
 
 const newMetricName = (f: ImportField) => (f.testType ? `${f.testType} - ${f.baseLabel}` : f.baseLabel).slice(0, 80);
+const fmtDate = (d: string) => new Date(`${d}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 const guessDirection = (label: string): "higher" | "lower" =>
   /\b(time|contact|duration|split|asym|asymmetry|imbalance)\b/i.test(label) ? "lower" : "higher";
 
@@ -43,6 +47,7 @@ export default function TestImportPage() {
   const [athletes, setAthletes] = useState<Athlete[]>([]);
   const [batteries, setBatteries] = useState<TestBattery[]>([]);
   const [saved, setSaved] = useState<Record<string, FieldMapping>>({});
+  const [groups, setGroups] = useState<ImportGroupSession[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [source, setSource] = useState<Source | null>(null);
@@ -52,21 +57,26 @@ export default function TestImportPage() {
   const [dateFor, setDateFor] = useState<Record<string, string>>({});       // record id -> date (PDFs)
   const [fallbackDate, setFallbackDate] = useState("");
   const [batteryId, setBatteryId] = useState("");
+  const [targetPick, setTargetPick] = useState<string | null>(null); // group session id, "" = each file's own date, null = not chosen yet
+  const [existing, setExisting] = useState<Map<string, ExistingImportSession> | null>(null);
   const [showUnmatched, setShowUnmatched] = useState(false);
   const [search, setSearch] = useState("");
 
   const [reading, setReading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [done, setDone] = useState<(ImportCommitResult & { athletes: { id: string; name: string }[] }) | null>(null);
+  const [done, setDone] = useState<(ImportCommitResult & { athletes: { id: string; name: string }[]; groupName: string | null }) | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [m, a, b, sm] = await Promise.all([listTestMetrics(), listAthletes(), listTestBatteries(), getImportMappings()]);
+      const [m, a, b, sm, g] = await Promise.all([
+        listTestMetrics(), listAthletes(), listTestBatteries(), getImportMappings(), listImportGroupSessions().catch(() => []),
+      ]);
       setMetrics(m);
       setAthletes(a);
       setBatteries(b);
       setSaved(sm);
+      setGroups(g);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load testing data");
     } finally {
@@ -141,6 +151,7 @@ export default function TestImportPage() {
       setMapping({});
       setAthleteFor({});
       setDateFor({});
+      setTargetPick(null);
       setDone(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't read that file.");
@@ -196,12 +207,61 @@ export default function TestImportPage() {
   const recordAthlete = useCallback((r: ImportRecord) => athleteFor[athleteKey(r)] || null,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [athleteFor, source]);
-  const recordDate = useCallback((r: ImportRecord) => dateFor[r.id] || r.date || fallbackDate || null, [dateFor, fallbackDate]);
+  const fileDate = useCallback((r: ImportRecord) => dateFor[r.id] || r.date || fallbackDate || null, [dateFor, fallbackDate]);
+
+  // Where the results go. Force plate reports often carry the day the
+  // jumps were done, not the group testing day they belong to - so if
+  // every file date is within two weeks of a group session, that session
+  // is suggested and everything goes onto its date. The coach can switch
+  // back to the files' own dates.
+  const fileDates = useMemo(
+    () => [...new Set((parsed?.records ?? []).map(fileDate).filter((d): d is string => !!d))].sort(),
+    [parsed, fileDate]
+  );
+  const suggestedGroup = useMemo(() => nearestGroupSession(fileDates, groups), [fileDates, groups]);
+  const targetId = targetPick ?? suggestedGroup?.id ?? "";
+  const target = groups.find((g) => g.id === targetId) ?? null;
+  const recordDate = useCallback((r: ImportRecord) => (target ? target.date : fileDate(r)), [target, fileDate]);
 
   const preview = useMemo(() => {
     if (!parsed) return null;
     return buildSessions(parsed, mapping, recordAthlete, recordDate, (k, m) => resolveMetric(k, m));
   }, [parsed, mapping, recordAthlete, recordDate, resolveMetric]);
+
+  // Look up what each athlete already has on those dates, for the preview.
+  const previewKeys = (preview?.sessions ?? []).map((ps) => `${ps.athleteId}|${ps.date}`).sort().join(",");
+  useEffect(() => {
+    setExisting(null);
+    if (!preview?.sessions.length) return;
+    let live = true;
+    const ids = [...new Set(preview.sessions.map((ps) => ps.athleteId))];
+    const days = [...new Set(preview.sessions.map((ps) => ps.date))];
+    findExistingTestSessions(ids, days).then((m) => { if (live) setExisting(m); }).catch(() => {});
+    return () => { live = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [previewKeys]);
+
+  // A new session gets the chosen battery, or else the one holding the
+  // most of its imported tests (never left without one if any fits).
+  const batteryFor = useCallback((metricIds: string[]) => batteryId || bestBatteryFor(metricIds, batteries)?.id || null, [batteryId, batteries]);
+  const autoBattery = useMemo(
+    () => bestBatteryFor((preview?.sessions ?? []).flatMap((ps) => ps.results.map((r) => r.metricId)), batteries),
+    [preview, batteries]
+  );
+
+  // Per athlete: adds to an existing session, joins the group, or starts a new one.
+  const landing = (ps: { athleteId: string; date: string }): { text: string; isNew: boolean } => {
+    const e = existing?.get(`${ps.athleteId}|${ps.date}`);
+    if (target) {
+      return e?.groupId === target.id
+        ? { text: `adds to their row in ${target.name}`, isNew: false }
+        : { text: `joins ${target.name} (not in it yet - they'll be added)`, isNew: false };
+    }
+    if (e?.groupId) return { text: `adds to their row in ${e.groupName ?? "a group session"}`, isNew: false };
+    if (e) return { text: "adds to their test session that day", isNew: false };
+    return { text: `new test session on ${fmtDate(ps.date)} - no session that day`, isNew: true };
+  };
+  const newCount = existing && preview ? preview.sessions.filter((ps) => landing(ps).isNew).length : 0;
 
   const updateMapping = (key: string, patch: Partial<FieldMapping>) =>
     setMapping((prev) => ({ ...prev, [key]: { ...prev[key], ...patch } }));
@@ -232,7 +292,10 @@ export default function TestImportPage() {
       }
       // 2. Build the real sessions and save them.
       const outcome = buildSessions(parsed, mapping, recordAthlete, recordDate, (k, m) => resolveMetric(k, m, created));
-      const result = await commitTestImport(outcome.sessions, batteryId || null);
+      const result = await commitTestImport(outcome.sessions, {
+        batteryFor: (ps) => batteryFor(ps.results.map((r) => r.metricId)),
+        group: target,
+      });
       // 3. Remember every column's match (ignored ones too) for next time.
       const remember: Record<string, FieldMapping> = {};
       for (const [key, m] of Object.entries(mapping)) {
@@ -241,7 +304,7 @@ export default function TestImportPage() {
       }
       await saveImportMappings(remember).catch(() => {});
       const ids = [...new Set(outcome.sessions.map((s) => s.athleteId))];
-      setDone({ ...result, athletes: ids.map((id) => ({ id, name: athletes.find((a) => a.id === id)?.name ?? "Athlete" })) });
+      setDone({ ...result, groupName: target?.name ?? null, athletes: ids.map((id) => ({ id, name: athletes.find((a) => a.id === id)?.name ?? "Athlete" })) });
       setSource(null);
       load();
     } catch (e) {
@@ -278,6 +341,7 @@ export default function TestImportPage() {
         <section style={s.card}>
           <div style={s.cardTitle}>Imported ✓</div>
           <div style={s.text}>
+            {done.addedToGroup > 0 && `${done.addedToGroup} athlete${done.addedToGroup === 1 ? "" : "s"} added to ${done.groupName ?? "the group session"}, `}
             {done.created} new test session{done.created === 1 ? "" : "s"}{done.updated ? `, ${done.updated} existing session${done.updated === 1 ? "" : "s"} updated${done.group ? ` (${done.group === done.updated ? (done.updated === 1 ? "a group session" : "all in group sessions") : `${done.group} in group sessions`})` : ""}` : ""} · {done.results} result{done.results === 1 ? "" : "s"}.
           </div>
           <div style={s.chips}>
@@ -308,6 +372,24 @@ export default function TestImportPage() {
           {/* 2 · Who and when */}
           <section style={s.card}>
             <div style={s.cardTitle}>2 · Athletes and dates</div>
+            {groups.length > 0 && (
+              <div style={s.targetBox}>
+                <label style={s.field}>
+                  <span style={s.fieldLabel}>Where should these results go?</span>
+                  <select style={{ ...s.input, maxWidth: 460 }} value={targetId} onChange={(e) => setTargetPick(e.target.value)}>
+                    <option value="">Use the date on each file</option>
+                    {groups.map((g) => <option key={g.id} value={g.id}>Add to group session: {g.name} · {fmtDate(g.date)}</option>)}
+                  </select>
+                </label>
+                <div style={s.muted}>
+                  {target
+                    ? <>Everything goes into <b>{target.name}</b> on {fmtDate(target.date)}{fileDates.length && fileDates.some((d) => d !== target.date) ? ` (the files are dated ${fileDates.map(fmtDate).join(", ")})` : ""}, alongside what&apos;s already been entered there. Athletes not in that group yet are added to it.{targetPick === null ? " Suggested because it's the nearest group session to the file dates - choose \"Use the date on each file\" to keep them separate." : ""}</>
+                    : fileDates.length
+                      ? `Results are saved on the date of each file (${fileDates.map(fmtDate).join(", ")}). Where an athlete has no test session on that date, a new one is created - pick a group session above to add them to that testing day instead.`
+                      : "Results are saved on the date of each file."}
+                </div>
+              </div>
+            )}
             {source.kind === "table" && (
               <>
                 <div style={s.muted}>Which columns hold who and when? (Detected automatically - change if wrong.)</div>
@@ -355,17 +437,23 @@ export default function TestImportPage() {
                       <option value="">Choose athlete…</option>
                       {athletes.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
                     </select>
-                    <input type="date" style={{ ...s.input, maxWidth: 160 }} value={dateFor[r.id] ?? r.date ?? ""} onChange={(e) => setDateFor({ ...dateFor, [r.id]: e.target.value })} />
+                    <input type="date" style={{ ...s.input, maxWidth: 160, opacity: target ? 0.5 : 1 }} disabled={!!target} title={target ? `Saved on ${fmtDate(target.date)} with ${target.name}` : undefined}
+                      value={target ? target.date : dateFor[r.id] ?? r.date ?? ""} onChange={(e) => setDateFor({ ...dateFor, [r.id]: e.target.value })} />
                   </div>
                 ))}
               </div>
             )}
-            <label style={{ ...s.field, maxWidth: 320 }}>
-              <span style={s.fieldLabel}>Test battery (optional)</span>
+            <label style={{ ...s.field, maxWidth: 360 }}>
+              <span style={s.fieldLabel}>Test battery for new sessions</span>
               <select style={s.input} value={batteryId} onChange={(e) => setBatteryId(e.target.value)}>
-                <option value="">None</option>
+                <option value="">Automatic{autoBattery ? ` - ${autoBattery.name}` : ""}</option>
                 {batteries.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
               </select>
+              <span style={s.muted}>
+                {target
+                  ? target.test_battery_id ? "Athletes added to the group session use its battery." : "Used for athletes added to the group session."
+                  : "Automatic picks the battery that holds these tests. Results added to an existing session keep that session's battery."}
+              </span>
             </label>
           </section>
 
@@ -407,13 +495,19 @@ export default function TestImportPage() {
             <div style={s.cardTitle}>4 · Check and import</div>
             {preview && preview.sessions.length > 0 ? (
               <div style={s.list}>
-                {preview.sessions.slice(0, 50).map((ps) => (
-                  <div key={`${ps.athleteId}|${ps.date}`} style={s.row}>
-                    <div style={s.rowLabel}>{athletes.find((a) => a.id === ps.athleteId)?.name}</div>
-                    <div style={s.muted}>{ps.date}{ps.bodyweightKg ? ` · ${ps.bodyweightKg}kg` : ""}</div>
-                    <div style={{ ...s.muted, marginLeft: "auto" }}>{ps.results.length} metric{ps.results.length === 1 ? "" : "s"} · {ps.results.reduce((n, r) => n + r.values.length, 0)} trials</div>
-                  </div>
-                ))}
+                {preview.sessions.slice(0, 50).map((ps) => {
+                  const where = existing ? landing(ps) : null;
+                  return (
+                    <div key={`${ps.athleteId}|${ps.date}`} style={{ ...s.row, borderColor: where?.isNew ? "#F59E0B88" : "var(--line)" }}>
+                      <div style={s.rowLabel}>{athletes.find((a) => a.id === ps.athleteId)?.name}</div>
+                      <div style={s.muted}>{fmtDate(ps.date)}{ps.bodyweightKg ? ` · ${ps.bodyweightKg}kg` : ""}</div>
+                      <div style={{ ...s.muted, marginLeft: "auto" }}>{ps.results.length} metric{ps.results.length === 1 ? "" : "s"} · {ps.results.reduce((n, r) => n + r.values.length, 0)} trials</div>
+                      <div style={{ ...s.landing, color: where?.isNew ? "#F59E0B" : "var(--mute)" }}>
+                        {where ? `${where.isNew ? "⚠ " : "→ "}${where.text}` : "Checking existing sessions…"}
+                      </div>
+                    </div>
+                  );
+                })}
                 {preview.sessions.length > 50 && <div style={s.muted}>…and {preview.sessions.length - 50} more sessions</div>}
               </div>
             ) : (
@@ -430,7 +524,13 @@ export default function TestImportPage() {
             {newMetricPlan.size > 0 && (
               <div style={s.muted}>Will create {newMetricPlan.size} new metric{newMetricPlan.size === 1 ? "" : "s"}: {[...newMetricPlan.values()].map((p) => p.name).join(", ")}. Add benchmarks for them under Metrics & Benchmarks.</div>
             )}
-            <div style={s.muted}>If an athlete already has a test session on that date - including their row in a group session - these results are added to it, so they appear in the same reports (re-importing replaces the same results rather than duplicating them).</div>
+            {newCount > 0 && (
+              <div style={s.warnBox}>
+                {newCount === 1 ? "1 athlete has" : `${newCount} athletes have`} no test session on the file date, so {newCount === 1 ? "a new session" : "new sessions"} will be created.
+                {groups.length > 0 && !target && " If these belong to a group testing day, choose it under \"Where should these results go?\" above."}
+              </div>
+            )}
+            <div style={s.muted}>Results added to an existing session replace the same tests there rather than duplicating them, so re-importing is safe.</div>
             <button style={{ ...s.primary, opacity: busy || !preview?.sessions.length ? 0.6 : 1 }} disabled={busy || !preview?.sessions.length} onClick={runImport}>
               {busy ? "Importing…" : `Import ${preview?.sessions.length ?? 0} session${preview?.sessions.length === 1 ? "" : "s"}`}
             </button>
@@ -513,6 +613,9 @@ const s: Record<string, React.CSSProperties> = {
   typeTag: { fontSize: 10, fontWeight: 700, color: "var(--accent)", border: "1px solid var(--accent)", borderRadius: 4, padding: "1px 5px", marginRight: 6 },
   scale: { display: "flex", alignItems: "center", gap: 4, fontSize: 12, color: "var(--mute)" },
   linkBtn: { background: "none", border: "none", color: "var(--accent)", fontSize: 13, fontWeight: 600, cursor: "pointer", padding: 0, alignSelf: "flex-start" },
+  targetBox: { display: "flex", flexDirection: "column", gap: 6, background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 8, padding: "10px 12px" },
+  landing: { flexBasis: "100%", fontSize: 12, fontWeight: 600 },
+  warnBox: { border: "1px solid #F59E0B66", background: "#F59E0B14", color: "#F59E0B", borderRadius: 8, padding: "8px 12px", fontSize: 12, lineHeight: 1.45 },
   summary: { fontSize: 12, color: "#F59E0B", cursor: "pointer", fontWeight: 600 },
   chips: { display: "flex", gap: 6, flexWrap: "wrap" },
   chipLink: { fontSize: 12, fontWeight: 600, color: "var(--accent)", border: "1px solid var(--line)", borderRadius: 999, padding: "4px 10px", textDecoration: "none" },
