@@ -76,3 +76,17 @@ test("a raw force recording CSV is recognised", () => {
   assert.equal(isRawForceTrace({ headers: ["Date", "App Version"], rows }), true);
   assert.equal(isRawForceTrace({ headers: ["Athlete", "Date", "Jump Height (cm)"], rows: rows.slice(2) }), false);
 });
+
+test("a drop jump report goes to the metric for its box height", () => {
+  const lines = ["Drop Jump Report", "Phase  Metric  Total  Left  Right  Asymmetry  Relative",
+    "Reactive Strength Index  1.14  N/A  N/A  N/A  N/A", "Box Height (cm)  N/A  30.00  30.00  0.00  N/A",
+    "Reactive Strength Index (Flight Time)  1.99  N/A  N/A  N/A  N/A"];
+  const metrics = [...METRICS, metric("dj30", "Reactive Strength Index (Drop Jump 30cm)", "m/s"),
+    metric("dj45", "Reactive Strength Index (Drop Jump 45cm)", "m/s"), metric("rsi105", "Reactive Strength Index (10-5)", "m/s")];
+  const { fields } = pdfLinesToImport(lines, "dj.pdf", []);
+  assert.equal(fields[0].testType, "Drop Jump (30cm)");
+  assert.deepEqual(fields.map((f) => [f.label, suggestMetric(f, metrics)?.id ?? null]).filter(([, id]) => id),
+    [["Reactive Strength Index · Total", "dj30"]]);
+  const f45 = pdfLinesToImport(lines.map((l) => l.replace("30.00  30.00", "45.00  45.00")), "dj45.pdf", []).fields;
+  assert.equal(suggestMetric(f45[0], metrics)?.id, "dj45");
+});

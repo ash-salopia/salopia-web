@@ -324,6 +324,14 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
     const m = line.match(/^assessments?:\s*(.+)$/i) ?? line.match(/^(.{3,40}?)\s+(report|results|summary)$/i);
     if (m && /[a-z]/i.test(m[1]) && !/^(test|testing|athlete|client|performance)$/i.test(m[1].trim())) { testType = m[1].trim(); break; }
   }
+  // A drop/box jump's box height is part of the test - 30 cm and 45 cm
+  // results are different metrics ("Drop Jump (30cm)").
+  if (testType) {
+    for (const line of lines) {
+      const bm = line.match(/^box height\b[^\d]*?(\d+(?:\.\d+)?)/i);
+      if (bm) { testType = `${testType} (${Math.round(parseFloat(bm[1]))}cm)`; break; }
+    }
+  }
   const typeKey = testType ? `${norm(testType)}::` : "";
 
   for (const line of lines) {
@@ -494,9 +502,16 @@ export function suggestMetric(field: ImportField, metrics: TestMetric[]): TestMe
 function suggestByName(field: ImportField, metrics: TestMetric[]): TestMetric | null {
   const base = norm(field.baseLabel);
   const typePrefixed = field.testType ? norm(`${field.testType} ${field.baseLabel}`) : null;
+  // "Reactive Strength Index" in a "Drop Jump (30cm)" report is the
+  // metric "Reactive Strength Index (Drop Jump 30cm)" - compared with
+  // spaces and brackets ignored, test type either side.
+  const compact = (x: string) => norm(x).replace(/[^a-z0-9.]/g, "");
+  const typed = field.testType
+    ? [compact(`${field.baseLabel}${field.testType}`), compact(`${field.testType}${field.baseLabel}`)]
+    : [];
   const exact = metrics.find((m) => {
     const mn = norm(splitLabel(m.name).base);
-    return mn === base || (typePrefixed !== null && mn === typePrefixed);
+    return mn === base || (typePrefixed !== null && mn === typePrefixed) || typed.includes(compact(m.name));
   });
   if (exact) return exact;
 
