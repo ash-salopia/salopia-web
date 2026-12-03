@@ -572,18 +572,40 @@ export function dsiZone(dsi: number): DsiZone {
 // they're there (see above). Otherwise whatever the coach entered.
 export function sessionMetricValue(session: TestSession, metric: TestMetric, metrics: TestMetric[]): number | null {
   const results = session.results ?? [];
+  const derived = derivedMetricValue(metric, metrics, (m) => bestTrialAnySide(results, m), session.bodyweight_kg);
+  return derived ?? bestTrialAnySide(results, metric);
+}
+
+/** Whether a metric is worked out from others (IMTP N/kg, DSI). */
+export const isDerivedMetric = (m: TestMetric) => isImtpRel(m) || isDsi(m);
+
+/** What it's worked out from, for a hint under the entry box. */
+export function derivedMetricHint(m: TestMetric): string | null {
+  if (isImtpRel(m)) return "Worked out from IMTP peak force (kg) and bodyweight";
+  if (isDsi(m)) return "Worked out from CMJ peak force ÷ IMTP peak force";
+  return null;
+}
+
+// The value IMTP N/kg / DSI works out to from the other results in the
+// same test (bestOf gives a metric's best trial there), or null if they
+// aren't all there - then a value typed in for the metric itself is used.
+// Shared by the reports and the entry screens so they always agree.
+export function derivedMetricValue(
+  metric: TestMetric,
+  metrics: TestMetric[],
+  bestOf: (m: TestMetric) => number | null,
+  bodyweightKg: number | null
+): number | null {
   if (isImtpRel(metric)) {
     const kgMetric = metrics.find(isImtpKg);
-    const derived = kgMetric ? imtpRelative(bestTrialAnySide(results, kgMetric), session.bodyweight_kg) : null;
-    if (derived !== null) return derived;
+    return kgMetric ? imtpRelative(bestOf(kgMetric), bodyweightKg) : null;
   }
   if (isDsi(metric)) {
     const cmj = metrics.find(isCmjForce);
     const imtp = metrics.find(isImtpKg);
-    const derived = cmj && imtp ? dsiRatio(bestTrialAnySide(results, cmj), bestTrialAnySide(results, imtp)) : null;
-    if (derived !== null) return derived;
+    return cmj && imtp ? dsiRatio(bestOf(cmj), bestOf(imtp)) : null;
   }
-  return bestTrialAnySide(results, metric);
+  return null;
 }
 
 // A result with its unit: "1.91s", "31cm", but "22 reps" / "8.4 level"

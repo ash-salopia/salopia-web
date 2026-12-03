@@ -6,6 +6,7 @@ import {
   getGroupTestSession, addAthletesToGroupTestSession, removeGroupTestAthlete,
   updateGroupTestSession, listBenchmarksForMetric,
   sessionAge, matchBothBenchmarks, ragStatus, RAG_COLOR,
+  isDerivedMetric, derivedMetricValue, derivedMetricHint, isDsi, dsiZone,
   type GroupTestSessionDetail, type GroupTestAthlete,
 } from "@/lib/data/testing";
 import { listAthletes } from "@/lib/data/athletes";
@@ -392,6 +393,30 @@ export default function GroupTestGridPage() {
                     {cols.map((c) => {
                       const k = cellKey(s.id, c.metric.id, c.side);
                       const trials = values[k] ?? EMPTY_TRIALS;
+                      // IMTP N/kg and DSI fill themselves in once what they're
+                      // worked out from is entered (same sum as the report).
+                      if (isDerivedMetric(c.metric)) {
+                        const bestOf = (m: TestMetric) => {
+                          const t = values[cellKey(s.id, m.id, null)] ?? [];
+                          const i = bestTrialIdx(t, m.better_direction);
+                          return i < 0 ? null : parseFloat(t[i]);
+                        };
+                        const bwNum = parseFloat(bw[s.id] ?? "");
+                        const auto = derivedMetricValue(c.metric, battery?.metrics ?? [], bestOf, bwNum > 0 ? bwNum : null);
+                        if (auto !== null) {
+                          const tint = isDsi(c.metric)
+                            ? dsiZone(auto).colour
+                            : ragForCell([String(auto)], c.metric, benchmarksByMetric[c.metric.id] ?? [], a ?? null, age, false);
+                          return (
+                            <td key={c.key} style={{ ...st.td, ...st.cell, borderLeft: tint ? `3px solid ${tint}` : "3px solid transparent" }}>
+                              <div style={st.autoCell} title={derivedMetricHint(c.metric) ?? ""}>
+                                <span style={st.autoValue}>{auto}</span>
+                                <span style={st.autoTag}>{isDsi(c.metric) ? dsiZone(auto).label : "auto"}</span>
+                              </div>
+                            </td>
+                          );
+                        }
+                      }
                       const rag = ragForCell(trials, c.metric, benchmarksByMetric[c.metric.id] ?? [], a ?? null, age, parseFloat(bw[s.id] ?? "") > 0);
                       return (
                         <Cell
@@ -615,6 +640,9 @@ const st: Record<string, React.CSSProperties> = {
 
   cell: { padding: 3, verticalAlign: "top" },
   cellInner: { display: "flex", flexDirection: "column", gap: 3, minWidth: 90 },
+  autoCell: { display: "flex", flexDirection: "column", alignItems: "center", gap: 2, minWidth: 90, padding: "5px 0" },
+  autoValue: { fontSize: 13, fontWeight: 700, color: "var(--text)" },
+  autoTag: { fontSize: 10, color: "var(--mute)" },
   trialInput: { width: "100%", boxSizing: "border-box", background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 5, padding: "5px 6px", fontSize: 12, textAlign: "center" },
   trialBest: { borderColor: "var(--accent)", background: "var(--accent-dim, rgba(120,200,255,.12))", fontWeight: 700 },
   cellFoot: { display: "flex", alignItems: "center", gap: 4 },
