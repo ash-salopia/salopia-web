@@ -1507,6 +1507,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "**4 · Check and import** - review and press import.",
       ] },
       { type: "note", text: "If an athlete already has a test session on that date, the results are added to it. Re-importing the same file replaces those results rather than duplicating them." },
+      { type: "note", text: "**Meloq:** use the PDF reports. Meloq's CSV is the raw force recording (every reading from the plate), with no results in it, so the import tells you so. The PDF's test type is read from its title, so a drop jump's results are never offered to your CMJ metrics - choose **New metric** for drop jump results the first time and they're remembered." },
       { type: "p", text: "**Group testing day with a force plate:** create the group session and type in the timed tests (sprints, holds, etc.) as normal. Then import the force plate files - CSV, Excel or PDF - for the same date. Each athlete's results go into their row of the group session, so the group report and each athlete's report show everything together. Create the group session first: results imported before it exists go into a separate session." },
     ],
   },

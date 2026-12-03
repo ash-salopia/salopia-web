@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { pdfLinesToImport, suggestMetric, matchAthlete, unitScale } from "@/lib/import/test-results";
+import { pdfLinesToImport, suggestMetric, matchAthlete, unitScale, isRawForceTrace } from "@/lib/import/test-results";
 import type { TestMetric } from "@/types";
 
 // Text as read from a Meloq CMJ report (made-up athlete).
@@ -61,4 +61,18 @@ test("a CMJ export's Peak Force goes to CMJ Peak Force, not IMTP", () => {
   assert.equal(suggestMetric(f, METRICS)?.id, "cmjpf");
   assert.equal(suggestMetric({ ...f, testType: "SJ" }, METRICS), null);
   assert.equal(suggestMetric({ ...f, testType: "IMTP" }, METRICS)?.id, "imtp");
+});
+
+test("a drop jump report's height and peak force don't land on the CMJ metrics", () => {
+  const lines = ["Drop Jump Report", "Assessments: Drop Jump", ...MELOQ.slice(1)];
+  const { fields } = pdfLinesToImport(lines, "dj.pdf", []);
+  assert.equal(fields[0].testType, "Drop Jump");
+  assert.deepEqual(fields.filter((f) => suggestMetric(f, METRICS)).map((f) => f.label), []);
+});
+
+test("a raw force recording CSV is recognised", () => {
+  const rows = [{ Date: "2026/12/02, 18:23", "App Version": "1.2.4" }, { Date: "Time(s)", "App Version": "Left0" },
+    ...Array.from({ length: 400 }, () => ({ Date: "0", "App Version": "9.1" }))];
+  assert.equal(isRawForceTrace({ headers: ["Date", "App Version"], rows }), true);
+  assert.equal(isRawForceTrace({ headers: ["Athlete", "Date", "Jump Height (cm)"], rows: rows.slice(2) }), false);
 });

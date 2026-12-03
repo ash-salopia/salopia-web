@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  readTableFile, detectIdentityColumns, tableToImport, readPdfLines, pdfLinesToImport, mergeImports,
+  readTableFile, isRawForceTrace, detectIdentityColumns, tableToImport, readPdfLines, pdfLinesToImport, mergeImports,
   suggestMetric, defaultMapping, matchAthlete, buildSessions, unitScale, NEW_METRIC,
   type Table, type IdentityColumns, type ImportField, type FieldMapping, type ParsedImport, type ImportRecord,
 } from "@/lib/import/test-results";
@@ -135,6 +135,7 @@ export default function TestImportPage() {
         if (list.length > 1) throw new Error("Upload one spreadsheet at a time.");
         const table = await readTableFile(list[0]);
         if (!table.rows.length) throw new Error("That file has no rows.");
+        if (isRawForceTrace(table)) throw new Error(`"${list[0].name}" is the raw force recording (every reading from the plate), not test results - there are no jump heights or other results in it to import. Upload the PDF report for each jump instead (several at once is fine), or a results/summary CSV if your software has one.`);
         setSource({ kind: "table", fileName: list[0].name, table, idCols: detectIdentityColumns(table.headers) });
       }
       setMapping({});

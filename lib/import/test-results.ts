@@ -166,6 +166,15 @@ export async function readTableFile(file: File): Promise<Table> {
   return parseCsvText(await file.text());
 }
 
+// Some force plate software (e.g. Meloq) exports the raw recording - every
+// sample from the plate, hundreds per second - as its "CSV". That has no
+// results in it to import.
+export function isRawForceTrace(table: Table): boolean {
+  const timeCell = (v: unknown) => /^time\s*\((s|ms)\)$/i.test(String(v ?? "").trim());
+  if (table.headers.some(timeCell) && table.rows.length > 300) return true;
+  return table.rows.length > 300 && table.rows.slice(0, 5).some((r) => Object.values(r).some(timeCell));
+}
+
 export type IdentityColumns = {
   athlete: string | null;
   firstName: string | null;
@@ -308,6 +317,14 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
   // its several "Peak Force" rows stay apart.
   let phase: string | null = null;
   const isNum = (t: string) => NUM_TOKEN.test(t) && /\d/.test(t);
+  // Which test the report is ("Drop Jump Report", "Assessments: Counter
+  // Movement Jump"), so a drop jump's height doesn't land on the CMJ.
+  let testType: string | null = null;
+  for (const line of lines.slice(0, 8)) {
+    const m = line.match(/^assessments?:\s*(.+)$/i) ?? line.match(/^(.{3,40}?)\s+(report|results|summary)$/i);
+    if (m && /[a-z]/i.test(m[1]) && !/^(test|testing|athlete|client|performance)$/i.test(m[1].trim())) { testType = m[1].trim(); break; }
+  }
+  const typeKey = testType ? `${norm(testType)}::` : "";
 
   for (const line of lines) {
     if (!date) {
@@ -373,13 +390,13 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
       const headSide = head && /^(l|left)$/i.test(head) ? "left" : head && /^(r|right)$/i.test(head) ? "right" : null;
       const isAsym = !!head && /asym|imbalance|diff/i.test(head);
       const isRel = !!head && /^rel(ative)?$/i.test(head);
-      const key = `pdf::${norm(label)}${dup}${multi ? `#${i + 1}` : ""}`;
+      const key = `pdf::${typeKey}${norm(label)}${dup}${multi ? `#${i + 1}` : ""}`;
       values[key] = n;
       fields.push({
         key,
         label: `${label}${dup}${suffix}`,
         baseLabel: isAsym ? `${split.base} Asymmetry` : isRel ? `${split.base} Relative` : split.base,
-        testType: null,
+        testType,
         unit: unit ?? split.unit,
         sideHint: headSide ?? split.side,
         samples: [n],
@@ -492,8 +509,9 @@ function suggestByName(field: ImportField, metrics: TestMetric[]): TestMetric | 
     : candidates.map(aliasGroup).find((x) => x >= 0) ?? -1;
   if (g < 0) return null;
   const type = norm(field.testType ?? "");
-  // "Jump Height" alone is only a CMJ height if the test is a CMJ (or unknown).
-  if (g === 0 && /^jump height/.test(base) && type && !/cmj|counter/.test(type)) return null;
+  // A jump height / peak force is only the CMJ's if the test is a CMJ (or
+  // unknown) - not a drop jump's or squat jump's.
+  if ((g === 0 || g === aliasGroup("cmj peak force")) && type && !/cmj|counter/.test(type)) return null;
   // Likewise a plain "Peak Force" is only IMTP when the test is (or is unknown).
   if (g === aliasGroup("imtp") && type && !/imtp|isometric|mid.?thigh/.test(type)) return null;
   return metrics.find((m) => aliasGroup(splitLabel(m.name).base) === g) ?? null;
