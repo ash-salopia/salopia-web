@@ -332,7 +332,7 @@ export default function AthleteReportPdf({
   const {
     exMap, exerciseSummaries, weeklyExMap, topProgressed, toReview, notes,
     hyroxSessions, cardioSessions = [], powerSpeedSessions = [], powerSpeedSummaries = [], velocitySummaries = [], velocityOneRMSummaries = [], cardioMetricSummaries = [], rpeEntries = [], rpeWeekly = [],
-    trainingLoadEntries = [], trainingLoadWeekly = [], sessionTypeStats = {},
+    trainingLoadEntries = [], trainingLoadWeekly = [], sessionTypeStats = {}, sprint = null,
     loadMonitoring, loadMonitoringSettings, athleteRtp,
     generated, rangeStart, rangeEnd, strength, oneRmFormula, oneRmSource, bodyweightKg, oneRmReference,
   } = data;
@@ -761,6 +761,59 @@ export default function AthleteReportPdf({
                 />
               </View>
             ))}
+          </View>
+        )}
+
+        {options.sprintProgress && sprint && (
+          <View>
+            <Text style={titleStyle} minPresenceAhead={90}>RESISTED SPRINTS (10M)</Text>
+            {(sprint.unresisted || sprint.resisted.length > 0) && (
+              <View style={{ marginBottom: 8 }}>
+                <View style={s.tableHeadRow}>
+                  {[["Condition", 2], ["Start", 2], ["Current", 2], ["Best", 1], ["Improvement", 1.3]].map(([h, f]) => <Text key={h as string} style={[s.th, { flex: f as number }]}>{h}</Text>)}
+                </View>
+                {[sprint.unresisted, ...sprint.resisted].filter(Boolean).map((r) => (
+                  <View key={r!.label} style={s.tr} wrap={false}>
+                    <Text style={[s.td, { flex: 2 }]}>{r!.label}</Text>
+                    <Text style={[s.td, { flex: 2 }]}>{r!.start.best.time_s.toFixed(2)}s ({fmtDate(r!.start.date)})</Text>
+                    <Text style={[s.td, { flex: 2 }]}>{r!.current.best.time_s.toFixed(2)}s ({fmtDate(r!.current.date)})</Text>
+                    <Text style={[s.td, s.bold, { flex: 1 }]}>{r!.best.best.time_s.toFixed(2)}s</Text>
+                    <Text style={[s.td, { flex: 1.3 }]}>{r!.improvementPct == null ? "-" : `${r!.improvementPct > 0 ? "+" : ""}${r!.improvementPct}%`}</Text>
+                  </View>
+                ))}
+              </View>
+            )}
+            {[sprint.unresisted, ...sprint.resisted].filter((r) => r && r.points.length >= 2).map((r) => (
+              <View key={`c-${r!.label}`} style={{ marginBottom: 8 }} wrap={false}>
+                <LineChart
+                  series={[{ name: r!.label, points: r!.points }]}
+                  unit="s"
+                  height={90}
+                  showLegend={false}
+                  title={`${r!.label} - 10m time (s, lower is better)`}
+                  titleStyle={[s.bold, { fontSize: 8, marginBottom: 2 }]}
+                />
+              </View>
+            ))}
+            {sprint.pbs.length > 0 && <Text style={s.metricSubheading}>PERSONAL BESTS</Text>}
+            {sprint.pbs.map((p, i) => <View key={`pb${i}`} style={s.listRow}><Text>{fmtDate(p.date)}</Text><Text>{p.label} - {p.time_s.toFixed(2)}s</Text></View>)}
+            {sprint.prescriptions.length > 0 && <Text style={s.metricSubheading}>SLED RESISTANCE CHANGES</Text>}
+            {sprint.prescriptions.map((p, i) => <View key={`pr${i}`} style={s.listRow}><Text>{fmtDate(p.date)}</Text><Text>{p.total_kg} kg{p.emphasis ? ` · ${p.emphasis}` : ""}</Text></View>)}
+            {sprint.competencies.length > 0 && <Text style={s.metricSubheading}>NEW MOVEMENT COMPETENCIES</Text>}
+            {sprint.competencies.map((c, i) => <View key={`co${i}`} style={s.listRow}><Text>{fmtDate(c.date)}</Text><Text>{c.label}</Text></View>)}
+            {sprint.comments.length > 0 && <Text style={s.metricSubheading}>COACH COMMENTS</Text>}
+            {sprint.comments.map((c, i) => (
+              <View key={`cm${i}`} style={s.noteRow} wrap={false}>
+                <Text style={s.noteMeta}>{fmtDate(c.date)} · {c.label}</Text>
+                <Text>{c.text}</Text>
+              </View>
+            ))}
+            {!!sprint.priorities && (
+              <>
+                <Text style={s.metricSubheading}>DEVELOPMENT PRIORITIES</Text>
+                <Text>{sprint.priorities}</Text>
+              </>
+            )}
           </View>
         )}
 

@@ -24,11 +24,14 @@ import { daySpan } from "@/lib/report-visuals";
 import { latestTestValues, listTestMetrics } from "@/lib/data/testing";
 import { computeZones, estimateMaxHr, DEFAULT_ZONE_MODEL, type ZoneModel } from "@/lib/training-zones";
 import { todayISO } from "@/lib/date-utils";
+import { ATTEMPT_COLUMNS, normPrescription } from "@/lib/data/sprint-core";
+import { buildSprintReport, type SprintReport } from "@/lib/sprint";
 
 export type { ReportRow, ExerciseMap, ExerciseSummary, WeeklyPoint, WeeklyExerciseMap, NoteEntry, RPEEntry, RPEWeeklyPoint, PowerSpeedRow, PowerSpeedMap, PowerSpeedSummary } from "@/lib/report-calc";
 export type { StrengthRow, StrengthExerciseMap, StrengthExerciseSummary, StrengthWeeklyPoint, StrengthWeeklyMap } from "@/lib/strength-report-calc";
 
 export interface ReportData extends ComputedReport {
+  sprint?: SprintReport | null; // 0143 — resisted sprints (verified, valid, competent attempts)
   rangeStart: string | null;
   rangeEnd: string | null;
   generated: string;
@@ -122,6 +125,19 @@ export async function generateReport(
     })
   );
 
+  // 0143 — resisted sprints. Whole history up to the range end (PBs and
+  // "first competent" are judged against everything before), then
+  // summarised for the range. Quietly absent until 0143 is run.
+  const sprint = await Promise.all([
+    (() => { let q = supabase.from("sprint_attempts").select(ATTEMPT_COLUMNS).eq("athlete_id", athleteId); if (rangeEnd) q = q.lte("date", rangeEnd); return q; })(),
+    supabase.from("sprint_prescriptions").select("*").eq("athlete_id", athleteId),
+  ]).then(([a, p]) => (a.error || p.error ? null : buildSprintReport(
+    (a.data ?? []).map((x: any) => ({ ...x, distance_m: Number(x.distance_m), total_kg: Number(x.total_kg), added_kg: Number(x.added_kg), sled_mass_kg: Number(x.sled_mass_kg), time_s: Number(x.time_s), coach_comment: x.coach_comment ?? "" })),
+    (p.data ?? []).map(normPrescription),
+    rangeStart,
+    rangeEnd,
+  ))).catch(() => null);
+
   const visual = opts.visuals
     ? await buildVisualSummary(athleteId, allSessions, rangeStart, rangeEnd, settings.pb_enabled !== false, settings.zone_model).catch((e) => {
         console.error("[generateReport] visual summary failed", e);
@@ -156,6 +172,7 @@ export async function generateReport(
       since: (athleteRes.data as { rtp_since?: string | null } | null)?.rtp_since ?? null,
     },
     visual,
+    sprint,
   };
 }
 
