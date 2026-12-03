@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
-  readTableFile, detectIdentityColumns, tableToImport, readPdfLines, pdfLinesToImport, mergeImports,
+  readTableFile, isRawForceTrace, detectIdentityColumns, tableToImport, readPdfLines, pdfLinesToImport, mergeImports,
   suggestMetric, defaultMapping, matchAthlete, buildSessions, unitScale, NEW_METRIC,
   type Table, type IdentityColumns, type ImportField, type FieldMapping, type ParsedImport, type ImportRecord,
 } from "@/lib/import/test-results";
@@ -135,6 +135,7 @@ export default function TestImportPage() {
         if (list.length > 1) throw new Error("Upload one spreadsheet at a time.");
         const table = await readTableFile(list[0]);
         if (!table.rows.length) throw new Error("That file has no rows.");
+        if (isRawForceTrace(table)) throw new Error(`"${list[0].name}" is the raw force recording (every reading from the plate), not test results - there are no jump heights or other results in it to import. Upload the PDF report for each jump instead (several at once is fine), or a results/summary CSV if your software has one.`);
         setSource({ kind: "table", fileName: list[0].name, table, idCols: detectIdentityColumns(table.headers) });
       }
       setMapping({});
@@ -277,7 +278,7 @@ export default function TestImportPage() {
         <section style={s.card}>
           <div style={s.cardTitle}>Imported ✓</div>
           <div style={s.text}>
-            {done.created} new test session{done.created === 1 ? "" : "s"}{done.updated ? `, ${done.updated} existing session${done.updated === 1 ? "" : "s"} updated` : ""} · {done.results} result{done.results === 1 ? "" : "s"}.
+            {done.created} new test session{done.created === 1 ? "" : "s"}{done.updated ? `, ${done.updated} existing session${done.updated === 1 ? "" : "s"} updated${done.group ? ` (${done.group === done.updated ? (done.updated === 1 ? "a group session" : "all in group sessions") : `${done.group} in group sessions`})` : ""}` : ""} · {done.results} result{done.results === 1 ? "" : "s"}.
           </div>
           <div style={s.chips}>
             {done.athletes.map((a) => (
@@ -429,7 +430,7 @@ export default function TestImportPage() {
             {newMetricPlan.size > 0 && (
               <div style={s.muted}>Will create {newMetricPlan.size} new metric{newMetricPlan.size === 1 ? "" : "s"}: {[...newMetricPlan.values()].map((p) => p.name).join(", ")}. Add benchmarks for them under Metrics & Benchmarks.</div>
             )}
-            <div style={s.muted}>If an athlete already has a test session on that date, these results are added to it (re-importing replaces the same results rather than duplicating them).</div>
+            <div style={s.muted}>If an athlete already has a test session on that date - including their row in a group session - these results are added to it, so they appear in the same reports (re-importing replaces the same results rather than duplicating them).</div>
             <button style={{ ...s.primary, opacity: busy || !preview?.sessions.length ? 0.6 : 1 }} disabled={busy || !preview?.sessions.length} onClick={runImport}>
               {busy ? "Importing…" : `Import ${preview?.sessions.length ?? 0} session${preview?.sessions.length === 1 ? "" : "s"}`}
             </button>

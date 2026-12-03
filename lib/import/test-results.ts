@@ -21,6 +21,9 @@ export interface ImportField {
   sideHint: "left" | "right" | null;
   samples: number[];      // first few values, for the coach to sanity-check
   count: number;          // how many records have a value
+  // A side column of a results table (asymmetry, relative-to-bodyweight,
+  // or a 2nd+ unlabelled value) - never auto-matched to a metric.
+  secondary?: boolean;
 }
 
 export interface ImportRecord {
@@ -46,6 +49,12 @@ export function norm(s: string): string {
     .toLowerCase()
     .replace(/[_\s]+/g, " ")
     .trim();
+}
+
+// For matching athlete names: apostrophes dropped, hyphens as spaces
+// ("Daniel’s-Sanders" = "Daniels Sanders").
+export function nameKey(s: string): string {
+  return norm(s).replace(/['’‘`]/g, "").replace(/[-‐–]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 export function parseNumber(raw: unknown): number | null {
@@ -103,12 +112,20 @@ const SCALES: Record<string, [string, number]> = {
 };
 
 // Multiplier from the file's unit to the metric's unit (m -> cm = 100).
-// 1 when either is unknown or they're not the same kind of quantity.
+// Force and "kg" convert both ways (force plates report N, the metrics
+// here are often in kg: 1 kg = 9.80665 N). 1 when either is unknown or
+// they're not the same kind of quantity.
 export function unitScale(from: string | null, to: string | null): number {
   const a = SCALES[norm(from ?? "")];
   const b = SCALES[norm(to ?? "")];
-  if (!a || !b || a[0] !== b[0]) return 1;
-  return Math.round((a[1] / b[1]) * 1e6) / 1e6;
+  if (!a || !b) return 1;
+  const G = 9.80665;
+  let f: number;
+  if (a[0] === b[0]) f = a[1] / b[1];
+  else if (a[0] === "force" && b[0] === "mass") f = a[1] / G / b[1];
+  else if (a[0] === "mass" && b[0] === "force") f = (a[1] * G) / b[1];
+  else return 1;
+  return Math.round(f * 1e6) / 1e6;
 }
 
 // ── Spreadsheet / CSV ───────────────────────────────────────────────────────
@@ -147,6 +164,15 @@ export async function readTableFile(file: File): Promise<Table> {
     throw new Error("That spreadsheet looks empty.");
   }
   return parseCsvText(await file.text());
+}
+
+// Some force plate software (e.g. Meloq) exports the raw recording - every
+// sample from the plate, hundreds per second - as its "CSV". That has no
+// results in it to import.
+export function isRawForceTrace(table: Table): boolean {
+  const timeCell = (v: unknown) => /^time\s*\((s|ms)\)$/i.test(String(v ?? "").trim());
+  if (table.headers.some(timeCell) && table.rows.length > 300) return true;
+  return table.rows.length > 300 && table.rows.slice(0, 5).some((r) => Object.values(r).some(timeCell));
 }
 
 export type IdentityColumns = {
@@ -270,6 +296,10 @@ export async function readPdfLines(file: File): Promise<string[]> {
 }
 
 const NUM_TOKEN = /^[-+]?(\d{1,3}(,\d{3})+|\d+)?(\.\d+)?%?$/;
+// A blank cell inside a results table row ("N/A", "-").
+const EMPTY_SLOT = /^(n\/?a|-|–|—)$/i;
+// Phase names in a jump report's table ("Braking  Peak Force (KG) ...").
+const PHASE_WORD = /^(unweighting|braking|propulsion|propulsive|concentric|eccentric|flight|landing)$/i;
 
 // Finds "label  value [unit]  value [unit] ..." lines. Each value on a
 // line becomes its own field ("Peak Force · value 2") so a table row like
@@ -283,36 +313,63 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
   // Column headings of a results table ("Left  Right  Asym", "Trial 1
   // Trial 2 Trial 3"), used to label the values on the rows below it.
   let columns: string[] | null = null;
+  // The phase a jump report's table is in (Braking, Propulsion, ...), so
+  // its several "Peak Force" rows stay apart.
+  let phase: string | null = null;
+  const isNum = (t: string) => NUM_TOKEN.test(t) && /\d/.test(t);
+  // Which test the report is ("Drop Jump Report", "Assessments: Counter
+  // Movement Jump"), so a drop jump's height doesn't land on the CMJ.
+  let testType: string | null = null;
+  for (const line of lines.slice(0, 8)) {
+    const m = line.match(/^assessments?:\s*(.+)$/i) ?? line.match(/^(.{3,40}?)\s+(report|results|summary)$/i);
+    if (m && /[a-z]/i.test(m[1]) && !/^(test|testing|athlete|client|performance)$/i.test(m[1].trim())) { testType = m[1].trim(); break; }
+  }
+  const typeKey = testType ? `${norm(testType)}::` : "";
 
   for (const line of lines) {
     if (!date) {
-      const m = line.match(/\b(\d{4}-\d{1,2}-\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})\b/);
+      const m = line.match(/\b(\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{1,2}\s+[A-Za-z]{3,9}\.?\s+\d{4}|[A-Za-z]{3,9}\.?\s+\d{1,2},?\s+\d{4})\b/);
       if (m) date = parseDate(m[1]);
     }
-    const tokens = line.split(/\s+/);
     const heads = tableColumns(line);
-    if (heads) { columns = heads; continue; }
-    const firstNum = tokens.findIndex((t) => NUM_TOKEN.test(t) && /\d/.test(t));
+    if (heads) { columns = heads; phase = null; continue; }
+    let body = line;
+    if (columns) {
+      const pm = line.match(/^(\S+)\s{2,}(.+)$/);
+      if (pm && PHASE_WORD.test(pm[1])) {
+        phase = pm[1][0].toUpperCase() + pm[1].slice(1).toLowerCase();
+        body = pm[2];
+      }
+    }
+    const tokens = body.split(/\s+/);
+    const firstNum = tokens.findIndex((t) => isNum(t) || /^n\/?a$/i.test(t));
     if (firstNum <= 0) continue;
-    const label = tokens.slice(0, firstNum).join(" ").replace(/[:\-–|]+$/, "").trim();
-    if (!/[a-z]/i.test(label) || label.length > 70) continue;
+    let label = tokens.slice(0, firstNum).join(" ").replace(/[:\-–|]+$/, "").trim();
+    // Long labels are sentences (a glossary page), not results.
+    if (!/[a-z]/i.test(label) || label.length > 70 || label.split(" ").length > 8) continue;
     // Skip date-ish / page furniture lines.
     if (/\b(date|dob|page|printed|generated|age)\b/i.test(label) || /^(time|report)\b/i.test(label)) continue;
+    if (phase && !norm(label).startsWith(norm(phase))) label = `${phase} ${label}`;
 
-    const nums: { n: number; unit: string | null }[] = [];
+    // One slot per table cell; blank cells (N/A) keep their place so the
+    // values still line up with the column headings.
+    const slots: ({ n: number; unit: string | null } | null)[] = [];
     for (let i = firstNum; i < tokens.length; i++) {
       const t = tokens[i];
-      if (NUM_TOKEN.test(t) && /\d/.test(t)) {
+      if (isNum(t)) {
         const n = parseNumber(t);
         if (n === null) continue;
         const next = tokens[i + 1];
         const unit = t.endsWith("%") ? "%" : next && UNIT_RE.test(next) ? next : null;
-        nums.push({ n, unit });
+        slots.push({ n, unit });
+      } else if (EMPTY_SLOT.test(t)) {
+        slots.push(null);
       } else if (!UNIT_RE.test(t)) {
         break; // text again - the value run is over
       }
     }
-    if (!nums.length || nums.length > 8) continue;
+    const nums = slots.filter((v): v is { n: number; unit: string | null } => v !== null);
+    if (!nums.length || slots.length > 8) continue;
 
     const split = splitLabel(label);
     if (/^(body ?weight|bw|body ?mass|system weight)$/i.test(split.base) && bodyweightKg === null) {
@@ -323,32 +380,37 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
     const occurrence = (seen.get(norm(label)) ?? 0) + 1;
     seen.set(norm(label), occurrence);
     const dup = occurrence > 1 ? ` (${occurrence})` : "";
-    const heads2 = columns && columns.length === nums.length ? columns : null;
-    nums.forEach(({ n, unit }, i) => {
+    const heads2 = columns && columns.length === slots.length ? columns : null;
+    const multi = slots.length > 1;
+    slots.forEach((v, i) => {
+      if (!v) return;
+      const { n, unit } = v;
       const head = heads2?.[i] ?? null;
-      const suffix = head ? ` · ${head}` : nums.length > 1 ? ` · value ${i + 1}` : "";
+      const suffix = head ? ` · ${head}` : multi ? ` · value ${i + 1}` : "";
       const headSide = head && /^(l|left)$/i.test(head) ? "left" : head && /^(r|right)$/i.test(head) ? "right" : null;
       const isAsym = !!head && /asym|imbalance|diff/i.test(head);
-      const key = `pdf::${norm(label)}${dup}${nums.length > 1 ? `#${i + 1}` : ""}`;
+      const isRel = !!head && /^rel(ative)?$/i.test(head);
+      const key = `pdf::${typeKey}${norm(label)}${dup}${multi ? `#${i + 1}` : ""}`;
       values[key] = n;
       fields.push({
         key,
         label: `${label}${dup}${suffix}`,
-        baseLabel: isAsym ? `${split.base} Asymmetry` : split.base,
-        testType: null,
+        baseLabel: isAsym ? `${split.base} Asymmetry` : isRel ? `${split.base} Relative` : split.base,
+        testType,
         unit: unit ?? split.unit,
         sideHint: headSide ?? split.side,
         samples: [n],
         count: 1,
+        secondary: isAsym || isRel || (!head && multi && i > 0),
       });
     });
   }
 
   // Athlete: the longest known athlete name that appears in the text.
-  const text = norm(lines.join(" "));
+  const text = nameKey(lines.join(" "));
   const athleteLabel = [...knownNames]
     .sort((a, b) => b.length - a.length)
-    .find((n) => n.trim() && text.includes(norm(n))) ?? "";
+    .find((n) => n.trim() && text.includes(nameKey(n))) ?? "";
 
   return {
     fields,
@@ -356,14 +418,16 @@ export function pdfLinesToImport(lines: string[], sourceName: string, knownNames
   };
 }
 
-const COLUMN_WORD = /^(l|left|r|right|asym|asym%|asymmetry|imbalance|diff|difference|mean|avg|average|best|total|both|bilateral|trial|rep|attempt|\d|#\d)$/i;
+const COLUMN_WORD = /^(l|left|r|right|asym|asym%|asymmetry|imbalance|diff|difference|mean|avg|average|best|total|both|bilateral|relative|rel|trial|rep|attempt|\d|#\d)$/i;
 
 // A heading row: no numbers except "Trial 1"-style ones, and every word
-// after the first is a column word. Returns the column labels.
+// after the first is a column word ("Phase  Metric  Total  Left ..." -
+// the label-column headings are skipped). Returns the column labels.
 function tableColumns(line: string): string[] | null {
   const parts = line.split(/\s{2,}/).map((p) => p.trim()).filter(Boolean);
   if (parts.length < 3) return null;
-  const cols = parts.slice(1);
+  let cols = parts.slice(1);
+  while (cols.length > 1 && /^(metric|measure|variable|parameter|name)$/i.test(cols[0])) cols = cols.slice(1);
   const ok = cols.every((c) => c.split(/\s+/).every((w) => COLUMN_WORD.test(w.replace(/[()%]/g, "") || "%")));
   return ok && cols.some((c) => /[a-z]/i.test(c)) ? cols : null;
 }
@@ -396,12 +460,13 @@ export const NEW_METRIC = "__new__";
 
 // Common force plate / testing names that mean the same thing.
 const ALIAS_GROUPS: string[][] = [
-  ["cmj", "cmj height", "cmj jump height", "countermovement jump", "countermovement jump height", "jump height", "jump height imp-mom", "jump height (imp-mom)", "jump height flight time", "jump height (flight time)"],
+  ["cmj", "cmj height", "cmj jump height", "countermovement jump", "countermovement jump height", "jump height", "flight height", "jump height imp-mom", "jump height (imp-mom)", "jump height flight time", "jump height (flight time)"],
   ["rsi mod", "rsi-mod", "rsi modified", "rsi-modified", "rsimod", "mrsi", "modified rsi", "reactive strength index modified"],
   ["rsi", "reactive strength index"],
   ["imtp", "imtp peak force", "peak force", "peak vertical force", "isometric mid-thigh pull"],
   ["imtp relative", "imtp relative peak force", "relative peak force", "peak force / bw", "peak force bw", "peak relative force"],
-  ["peak power", "peak propulsive power", "peak power w"],
+  ["cmj peak force", "propulsion peak force", "propulsive peak force", "peak propulsive force"],
+  ["peak power", "peak propulsive power", "propulsion peak power", "peak power w"],
   ["relative peak power", "peak power / bw", "peak power bw", "peak relative propulsive power", "relative peak propulsive power"],
   ["contact time", "ground contact time", "gct"],
   ["flight time"],
@@ -420,6 +485,13 @@ function aliasGroup(label: string): number {
 // CMJ-type metrics when the export says it's a CMJ, so a squat jump's
 // "Jump Height" doesn't land on the CMJ metric.
 export function suggestMetric(field: ImportField, metrics: TestMetric[]): TestMetric | null {
+  if (field.secondary) return null;
+  const m = suggestByName(field, metrics);
+  // A left/right value only belongs on a left/right metric.
+  return m && field.sideHint && !m.is_bilateral ? null : m;
+}
+
+function suggestByName(field: ImportField, metrics: TestMetric[]): TestMetric | null {
   const base = norm(field.baseLabel);
   const typePrefixed = field.testType ? norm(`${field.testType} ${field.baseLabel}`) : null;
   const exact = metrics.find((m) => {
@@ -437,8 +509,11 @@ export function suggestMetric(field: ImportField, metrics: TestMetric[]): TestMe
     : candidates.map(aliasGroup).find((x) => x >= 0) ?? -1;
   if (g < 0) return null;
   const type = norm(field.testType ?? "");
-  // "Jump Height" alone is only a CMJ height if the test is a CMJ (or unknown).
-  if (g === 0 && /^jump height/.test(base) && type && !/cmj|counter/.test(type)) return null;
+  // A jump height / peak force is only the CMJ's if the test is a CMJ (or
+  // unknown) - not a drop jump's or squat jump's.
+  if ((g === 0 || g === aliasGroup("cmj peak force")) && type && !/cmj|counter/.test(type)) return null;
+  // Likewise a plain "Peak Force" is only IMTP when the test is (or is unknown).
+  if (g === aliasGroup("imtp") && type && !/imtp|isometric|mid.?thigh/.test(type)) return null;
   return metrics.find((m) => aliasGroup(splitLabel(m.name).base) === g) ?? null;
 }
 
@@ -454,9 +529,9 @@ export function defaultMapping(field: ImportField, metric: TestMetric | null): F
 // Athlete name matching: exact, "Surname, First" swapped, then
 // first+last ignoring middle names.
 export function matchAthlete<T extends { id: string; name: string }>(label: string, athletes: T[]): T | null {
-  const l = norm(label).replace(/\s+/g, " ");
+  const l = nameKey(label);
   if (!l) return null;
-  const byName = (n: string) => athletes.find((a) => norm(a.name).replace(/\s+/g, " ") === n) ?? null;
+  const byName = (n: string) => athletes.find((a) => nameKey(a.name) === n) ?? null;
   const exact = byName(l);
   if (exact) return exact;
   if (l.includes(",")) {
@@ -469,7 +544,7 @@ export function matchAthlete<T extends { id: string; name: string }>(label: stri
     const first = parts[0];
     const last = parts[parts.length - 1];
     return athletes.find((a) => {
-      const p = norm(a.name).split(" ").filter(Boolean);
+      const p = nameKey(a.name).split(" ").filter(Boolean);
       return p.length >= 2 && ((p[0] === first && p[p.length - 1] === last) || (p[0] === last && p[p.length - 1] === first));
     }) ?? null;
   }
