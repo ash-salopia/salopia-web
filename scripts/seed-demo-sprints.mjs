@@ -40,7 +40,10 @@ const r2 = (n) => Math.round(n * 100) / 100;
 // Deterministic "noise" in [-1, 1].
 const wobble = (...k) => { let h = 2166136261; for (const c of k.join("|")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return ((h >>> 0) % 2001) / 1000 - 1; };
 
-// Who, and how they sprint. base10 = unresisted 10m now-ish; k = how much
+// Who, and how they sprint. base10 = unresisted 10m now-ish (used only when
+// the athlete has no 10m time already - otherwise the block carries on
+// from their own latest 10m, so the Power/Speed page and the sled profile
+// tell one story); k = how much
 // a kg of sled slows them (% reduction per % bodyweight); maxLoad = the
 // heaviest load they're competent at in the first test.
 const PLAN = [
@@ -79,6 +82,36 @@ async function main() {
     external.set(ts.athlete_id, list);
   }
 
+  // Each athlete's latest unresisted 10m already in the account: older
+  // "10m Sprint" session logs (not sled work), else a Testing result.
+  const latest10 = new Map();
+  {
+    const { data: ss } = await sb.from("sessions").select("id, athlete_id, date").in("athlete_id", ids).eq("type", "power_speed").neq("name", SESSION_NAME);
+    const sessById = new Map((ss ?? []).map((x) => [x.id, x]));
+    const sIds = [...sessById.keys()];
+    for (let i = 0; i < sIds.length; i += 300) {
+      const { data: ex } = await sb.from("session_exercises").select("name, log, session_id").in("session_id", sIds.slice(i, i + 300)).ilike("name", "%10m sprint%");
+      for (const e of ex ?? []) {
+        if (/sled|resist/i.test(e.name)) continue;
+        const ses = sessById.get(e.session_id);
+        for (const set of e.log ?? []) {
+          if (!set.done) continue;
+          for (const r of set.rep_metrics ?? []) {
+            const v = parseFloat(r.time);
+            if (!(v > 0)) continue;
+            const cur = latest10.get(ses.athlete_id);
+            if (!cur || ses.date > cur.date || (ses.date === cur.date && v < cur.v)) latest10.set(ses.athlete_id, { date: ses.date, v });
+          }
+        }
+      }
+    }
+    for (const [aid, list] of external) {
+      if (latest10.has(aid)) continue;
+      const t = list.filter((x) => x.distance_m === 10).sort((x, y) => x.date.localeCompare(y.date)).pop();
+      if (t) latest10.set(aid, { date: t.date, v: t.time_s });
+    }
+  }
+
   // ── Clear the previous run ──
   if (!DRY) {
     await sb.from("sprint_attempts").delete().in("athlete_id", ids);
@@ -92,10 +125,12 @@ async function main() {
   let clock = 0;
   const stamp = (date) => new Date(Date.parse(`${date}T16:00:00Z`) + (clock++ % 3000) * 1000).toISOString();
 
-  for (const plan of PLAN) {
+  for (let plan of PLAN) {
     const a = byName.get(plan.name);
     if (!a) { console.log(`skip ${plan.name} (not found)`); continue; }
     const bw = Number(a.bodyweight_kg) || 65;
+    // Carry on from their own latest 10m (a touch quicker by the re-test).
+    if (latest10.has(a.id)) plan = { ...plan, base10: r2(latest10.get(a.id).v * 0.99) };
     const guideline = guidelineFor(null, a.date_of_birth, settings, dayISO(0));
     const [zMin, zMax] = defaultZone(guideline, settings);
     const youth = guideline === "youth";
