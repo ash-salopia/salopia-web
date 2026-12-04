@@ -41,6 +41,7 @@ export interface ReportOptions {
   sessionRpe: boolean; // post-session RPE (1-10) graph + range average
   sessionRpeShowAll: boolean; // 0082 — also list every individual session's RPE, not just the graph/average
   powerSpeedTrend: boolean; // per-exercise time/distance trend for power & speed sessions
+  sprintProgress: boolean; // 0143 — resisted sprint progression: unresisted + per sled load, PBs, load changes, competencies, coach comments
   barSpeedTrend: boolean; // per-exercise bar speed (m/s) trend, for strength exercises with track_velocity on
   // 0077 — split from one combined "cardioMetricsTrend" so Hyrox and
   // Cardio can be picked independently (Hyrox can be disabled per
@@ -108,6 +109,7 @@ export const DEFAULT_REPORT_OPTIONS: ReportOptions = {
   sessionRpe: true,
   sessionRpeShowAll: false, // graph + average only; tick "List every session" for the per-session list
   powerSpeedTrend: false,
+  sprintProgress: false,
   barSpeedTrend: false,
   cardioMetricsTrend: false,
   hyroxMetricsTrend: false,
@@ -168,6 +170,7 @@ export const FIELD_SESSION_TYPES: Partial<Record<keyof ReportOptions, ReportSess
   lowConfidenceCap: ["strength"],
   barSpeedTrend: ["strength", "power_speed"],
   powerSpeedTrend: ["power_speed"],
+  sprintProgress: ["power_speed"],
   cardioMetricsTrend: ["cardio"],
   hyroxMetricsTrend: ["hyrox"],
   cardioSessionsList: ["cardio"],
@@ -209,6 +212,7 @@ export const COMPONENT_FIELDS: { key: keyof ReportOptions; label: string; hint: 
 // section by ReportOptionsForm.
 export const SCOPE_FIELDS: { key: keyof ReportOptions; label: string; hint: string }[] = [
   { key: "powerSpeedTrend", label: "Power/Speed trend charts", hint: "Per-exercise time/distance progress from power & speed sessions" },
+  { key: "sprintProgress", label: "Resisted sprint progress", hint: "10m unresisted and sled sprint progression at each load, PBs, sled load changes, new competencies and coach comments (checked sprints only)" },
   { key: "barSpeedTrend", label: "Velocity Based Training (VBT)", hint: "Per-exercise bar speed (m/s) progress, for exercises tracking velocity" },
   { key: "cardioMetricsTrend", label: "Cardio metric trends", hint: "Distance, HR, pace and other tracked metrics from cardio sessions" },
   { key: "hyroxMetricsTrend", label: "Hybrid metric trends", hint: "Distance, HR, pace and other tracked metrics from hybrid sessions" },
@@ -226,7 +230,7 @@ export const SCOPE_FIELDS: { key: keyof ReportOptions; label: string; hint: stri
 const CONTENT_FIELD_KEYS: (keyof ReportOptions)[] = [
   "headlineCards", "pbWall", "consistency", "coachVerdict", "goalProgress", "readiness", "benchmarks", "hrZones",
   "ttl", "e1rm", "aiSummary", "athleteNotes", "sessionRpe",
-  "powerSpeedTrend", "barSpeedTrend", "cardioMetricsTrend", "hyroxMetricsTrend",
+  "powerSpeedTrend", "sprintProgress", "barSpeedTrend", "cardioMetricsTrend", "hyroxMetricsTrend",
   "cardioSessionsList", "hyroxSessionsList", "trainingLoadTrend", "sessionCompletion",
   "loadMonitoring",
 ];

@@ -19,6 +19,7 @@ import { useState, useEffect, useRef } from "react";
 import { getOrgSettings, updateOrgSettings, DEFAULT_SETTINGS } from "@/lib/data/settings";
 import { listOrgPbExerciseNames } from "@/lib/data/leaderboards";
 import { listTestMetrics } from "@/lib/data/testing";
+import SprintSettingsCard from "@/components/sprint/SprintSettingsCard";
 import { FORMULAS, type OneRMFormula, type WeightUnit } from "@/lib/one-rm";
 import { CHECKIN_CONDITIONS, CHECKIN_RULE_OPTIONS, DEFAULT_CHECKIN_RULES, type CheckInAction, type CheckInRules } from "@/lib/checkin";
 import type { OrgSettings, OneRMSource } from "@/lib/data/settings";
@@ -884,6 +885,16 @@ export default function SettingsPage() {
             </div>
           </>
         )}
+      </CollapsibleSection>
+
+      <CollapsibleSection title="Resisted Sprints">
+        <div style={s.card}>
+          <SprintSettingsCard
+            value={settings.sprint}
+            canEdit={coachRole === "owner"}
+            onChange={(sprint) => setSettings((prev) => ({ ...prev, sprint }))}
+          />
+        </div>
       </CollapsibleSection>
 
       <CollapsibleSection title="Power/Speed Benchmarks">

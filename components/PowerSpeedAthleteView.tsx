@@ -18,6 +18,7 @@ import AthletePageHeading from "@/components/AthletePageHeading";
 import VideoModal from "@/components/VideoModal";
 import AthleteExerciseHistoryModal from "@/components/AthleteExerciseHistoryModal";
 import AthleteSwapExerciseModal from "@/components/AthleteSwapExerciseModal";
+import AthleteSprintLogger from "@/components/sprint/AthleteSprintLogger";
 import { useSessionCheckIn, lockedContentStyle } from "@/lib/use-session-checkin";
 import type { Session } from "@/types";
 import {
@@ -248,7 +249,8 @@ function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSa
       return { ...updated, done: anyLogged(updated) || st.done };
     }));
 
-  const done = log.filter((st) => st.done).length;
+  const [sprintCount, setSprintCount] = useState<number | null>(null);
+  const done = ex.sprint_kind && sprintCount != null ? sprintCount : log.filter((st) => st.done).length;
 
   return (
     <div style={s.exCard}>
@@ -329,7 +331,11 @@ function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSa
           {ex.notes && <div style={s.exCues}>{ex.notes}</div>}
           {saving && <div style={s.savingNote}>Saving…</div>}
 
-          {log.map((set, si) => {
+          {/* 0143 - sprint-tracked exercises log attempt by attempt
+              (time, sled load) instead of the metric grid. */}
+          {ex.sprint_kind && <AthleteSprintLogger token={token} exerciseId={ex.id} onCount={setSprintCount} />}
+
+          {!ex.sprint_kind && log.map((set, si) => {
             // Column count for the rep grid below - 1 column when the
             // coach has flagged this set as "one value for all reps",
             // otherwise one column per prescribed rep.

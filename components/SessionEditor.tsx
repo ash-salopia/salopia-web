@@ -195,6 +195,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
       surface: ex.target_load ?? "",
       notes: ex.notes ?? "",
       video_url: ex.video_url ?? "",
+      sprint_kind: ex.sprint_kind,
       log: normalizePSLog(ex.log, reps, tracked_metrics),
       sort_order: ex.sort_order ?? 0,
     };
@@ -344,6 +345,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
         notes: updated.notes,
         video_url: updated.video_url,
         log: updated.log as any,
+        ...(updated.sprint_kind !== undefined ? { sprint_kind: updated.sprint_kind } : {}),
       } as any : ex),
     } : prev);
     try {
@@ -363,6 +365,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
         contacts: updated.contacts ?? null,
         count_contacts: updated.count_contacts,
         video_url: updated.video_url,
+        ...(updated.sprint_kind !== undefined ? { sprint_kind: updated.sprint_kind } : {}),
       } as any);
     } catch (e) {
       console.error("PS exercise update failed:", e);

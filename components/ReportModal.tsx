@@ -248,6 +248,7 @@ export default function ReportModal({
     loadMonitoringSettings,
     athleteRtp,
     sessionTypeStats = {},
+    sprint = null,
     generated,
     rangeStart,
     rangeEnd,
@@ -1092,6 +1093,79 @@ ${fonts}
                   />
                 </div>
               ))}
+            </div>
+          )}
+
+          {options.sprintProgress && sprint && !dismissed.has("sprint-progress") && (
+            <div style={{ marginBottom: SECTION_GAP, position: "relative" }}>
+              <DismissBtn onClick={() => dismiss("sprint-progress")} />
+              <div data-section-title="true" style={styles.sectionTitle}>Resisted Sprints (10m)</div>
+              {(sprint.unresisted || sprint.resisted.length > 0) && (
+                <div style={{ overflowX: "auto", marginBottom: 12 }}>
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                    <thead>
+                      <tr style={styles.tr}>{["Condition", "Start", "Current", "Best", "Time improvement"].map((h) => <th key={h} style={styles.th}>{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                      {[sprint.unresisted, ...sprint.resisted].filter(Boolean).map((r) => (
+                        <tr key={r!.label} style={styles.tr}>
+                          <td style={styles.td}>{r!.label}</td>
+                          <td style={styles.td}>{r!.start.best.time_s.toFixed(2)}s <span style={{ color: "var(--mute)", fontSize: 11 }}>{fmtDate(r!.start.date)}</span></td>
+                          <td style={styles.td}>{r!.current.best.time_s.toFixed(2)}s <span style={{ color: "var(--mute)", fontSize: 11 }}>{fmtDate(r!.current.date)}</span></td>
+                          <td style={{ ...styles.td, fontWeight: 700 }}>{r!.best.best.time_s.toFixed(2)}s</td>
+                          <td style={{ ...styles.td, color: r!.improvementPct == null ? undefined : r!.improvementPct >= 0 ? "#1baf7a" : "#c2548a" }}>
+                            {r!.improvementPct == null ? "-" : `${r!.improvementPct > 0 ? "+" : ""}${r!.improvementPct}%`}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+              {[sprint.unresisted, ...sprint.resisted].filter((r) => r && r.points.length >= 2).map((r) => (
+                <div key={`c-${r!.label}`} style={{ marginBottom: 12 }}>
+                  <div style={styles.metricSubheading}>{r!.label} - 10m time (s, lower is better)</div>
+                  <MultiTrendLineChart series={[{ name: r!.label, points: r!.points }]} unit="s" fmtDate={fmtDate} height={120} />
+                </div>
+              ))}
+              {sprint.pbs.length > 0 && (
+                <>
+                  <div style={styles.metricSubheading}>Personal bests</div>
+                  <div style={styles.hyroxList}>
+                    {sprint.pbs.map((p, i) => <div key={i} style={styles.hyroxRow}><span>{fmtDate(p.date)}</span><span>🏆 {p.label} - {p.time_s.toFixed(2)}s</span></div>)}
+                  </div>
+                </>
+              )}
+              {sprint.prescriptions.length > 0 && (
+                <>
+                  <div style={styles.metricSubheading}>Sled resistance changes</div>
+                  <div style={styles.hyroxList}>
+                    {sprint.prescriptions.map((p, i) => <div key={i} style={styles.hyroxRow}><span>{fmtDate(p.date)}</span><span>{p.total_kg} kg{p.emphasis ? ` · ${p.emphasis}` : ""}</span></div>)}
+                  </div>
+                </>
+              )}
+              {sprint.competencies.length > 0 && (
+                <>
+                  <div style={styles.metricSubheading}>New movement competencies</div>
+                  <div style={styles.hyroxList}>
+                    {sprint.competencies.map((c, i) => <div key={i} style={styles.hyroxRow}><span>{fmtDate(c.date)}</span><span>✓ {c.label}</span></div>)}
+                  </div>
+                </>
+              )}
+              {sprint.comments.length > 0 && (
+                <>
+                  <div style={styles.metricSubheading}>Coach comments</div>
+                  <div style={styles.hyroxList}>
+                    {sprint.comments.map((c, i) => <div key={i} style={{ ...styles.hyroxRow, flexDirection: "column", gap: 2 }}><span style={{ color: "var(--mute)", fontSize: 11 }}>{fmtDate(c.date)} · {c.label}</span><span>{c.text}</span></div>)}
+                  </div>
+                </>
+              )}
+              {sprint.priorities && (
+                <>
+                  <div style={styles.metricSubheading}>Development priorities</div>
+                  <div style={{ fontSize: 13 }}>{sprint.priorities}</div>
+                </>
+              )}
             </div>
           )}
 

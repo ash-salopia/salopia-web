@@ -19,7 +19,7 @@ export const PRESCRIPTION_KEYS = [
   "distance", "height", "contacts", "intensity_label", "rest_seconds", "complex_group", "complex_group_rest",
   "rpe", "percent_1rm", "alternative_names", "is_bodyweight", "use_percent_1rm", "set_percents", "is_primer",
   "completion_only", "track_velocity", "target_velocity", "track_pause", "target_pause",
-  "ps_tracked_metrics", "count_contacts", "use_rir", "set_rir",
+  "ps_tracked_metrics", "count_contacts", "use_rir", "set_rir", "sprint_kind",
 ] as const;
 
 // Home Programme-only fields (0058) - kept when copying between

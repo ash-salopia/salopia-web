@@ -56,6 +56,7 @@ export async function saveLibraryEntry(
         default_ps_quality: entry.default_ps_quality !== undefined ? entry.default_ps_quality : existing.default_ps_quality,
         default_completion_only: entry.default_completion_only ?? existing.default_completion_only ?? false,
         default_ps_metrics: entry.default_ps_metrics ?? existing.default_ps_metrics ?? [],
+        ...(entry.default_sprint_kind !== undefined ? { default_sprint_kind: entry.default_sprint_kind } : {}),
       })
       .eq("id", existing.id)
       .select()
@@ -91,6 +92,7 @@ export async function saveLibraryEntry(
       default_ps_quality: entry.default_ps_quality ?? null,
       default_completion_only: entry.default_completion_only ?? false,
       default_ps_metrics: entry.default_ps_metrics ?? [],
+      ...(entry.default_sprint_kind ? { default_sprint_kind: entry.default_sprint_kind } : {}),
     })
     .select()
     .single();
