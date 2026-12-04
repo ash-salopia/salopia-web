@@ -243,8 +243,14 @@ export default function SprintTrainingPanel({
           {sledKind && last.every((l) => l.fb.reductionPct == null) && (
             <div style={s.mutedSmall}>No unresisted sprint at this distance in the last {settings.baseline_days} days (logged or in Testing), so {REDUCTION_LABEL.toLowerCase()} can&apos;t be worked out.</div>
           )}
-          {sledKind && last[0].attempt.baseline_time_s != null && (
-            <div style={s.mutedSmall}>Compared with unresisted {fmt(Number(last[0].attempt.baseline_time_s))}s ({last[0].attempt.baseline_source === "testing" ? "Testing" : "sprint"}, {last[0].attempt.baseline_date ? shortDate(last[0].attempt.baseline_date) : ""}).</div>
+          {sledKind && last.some((l) => l.attempt.baseline_time_s != null) && (
+            <div style={s.mutedSmall}>
+              Compared with unresisted{" "}
+              {last.filter((l) => l.attempt.baseline_time_s != null).map(({ attempt: x }) =>
+                `${Number(x.distance_m)}m ${fmt(Number(x.baseline_time_s))}s (${x.baseline_source === "testing" ? "Testing" : "sprint"}, ${x.baseline_date ? shortDate(x.baseline_date) : ""})`
+              ).join(", ")}.
+              {last.some((l) => l.attempt.baseline_time_s == null) && ` No recent unresisted ${last.filter((l) => l.attempt.baseline_time_s == null).map((l) => `${Number(l.attempt.distance_m)}m`).join("/")} to compare with.`}
+            </div>
           )}
         </div>
       )}
