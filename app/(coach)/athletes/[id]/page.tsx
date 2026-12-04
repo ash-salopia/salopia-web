@@ -1,5 +1,6 @@
 "use client";
 import { reorderSessionsOnDay, copySessionToDates, reactToSessionNote, acknowledgeSessionNote } from "@/lib/data/sessions";
+import { compareSameDay } from "@/lib/session-order";
 import { reportAiBody } from "@/lib/report-ai-request";
 import { exerciseDose } from "@/lib/exercise-dose";
 import dynamic from "next/dynamic";
@@ -467,7 +468,7 @@ export default function AthleteDetailPage() {
   };
 
   const handleReorderSessions = async (date: string, daySess: Session[], direction: "up" | "down", sessionId: string) => {
-    const sorted = [...daySess].sort((a, b) => ((a as any).sort_order ?? 0) - ((b as any).sort_order ?? 0));
+    const sorted = [...daySess].sort((a, b) => compareSameDay(a as any, b as any));
     const idx = sorted.findIndex(s => s.id === sessionId);
     if (direction === "up" && idx === 0) return;
     if (direction === "down" && idx === sorted.length - 1) return;
@@ -485,19 +486,30 @@ export default function AthleteDetailPage() {
     await reorderSessionsOnDay(athleteId, date, orderedIds);
   };
 
-  // Moves a session to a different day, appending it to the end of that
-  // day's existing sessions. Used by the drag-and-drop handlers below.
-  const handleMoveSessionToDay = async (sessionId: string, newDate: string) => {
+  // Drag and drop: moves a session to a day - dropped on another session
+  // it goes just above that one (reordering within a day, or between
+  // days), dropped on empty space in the day it goes to the end.
+  const handleMoveSessionToDay = async (sessionId: string, newDate: string, beforeId: string | null = null) => {
     const session = sessions.find((s) => s.id === sessionId);
-    if (!session || session.date === newDate) return;
-    const targetDaySess = sessionsByDate.get(newDate) ?? [];
-    const newSortOrder = targetDaySess.length;
+    if (!session || beforeId === sessionId) return;
+    const targetDay = [...(sessionsByDate.get(newDate) ?? [])]
+      .filter((s) => s.id !== sessionId)
+      .sort((a, b) => compareSameDay(a as any, b as any));
+    const at = beforeId ? targetDay.findIndex((s) => s.id === beforeId) : -1;
+    const ordered = [...targetDay];
+    ordered.splice(at >= 0 ? at : ordered.length, 0, session);
+    const orderedIds = ordered.map((s) => s.id);
+    if (session.date === newDate && orderedIds.join() === [...(sessionsByDate.get(newDate) ?? [])].sort((a, b) => compareSameDay(a as any, b as any)).map((s) => s.id).join()) return;
     setSessions((prev) =>
-      prev.map((s) => (s.id === sessionId ? { ...s, date: newDate, sort_order: newSortOrder } as any : s))
+      prev.map((s) => {
+        const i = orderedIds.indexOf(s.id);
+        if (i < 0) return s;
+        return { ...s, date: newDate, sort_order: i } as any;
+      })
     );
     try {
-      await updateSession(sessionId, { date: newDate });
-      await reorderSessionsOnDay(athleteId, newDate, [...targetDaySess.map((s) => s.id), sessionId]);
+      if (session.date !== newDate) await updateSession(sessionId, { date: newDate });
+      await reorderSessionsOnDay(athleteId, newDate, orderedIds);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not move session");
     }
@@ -505,6 +517,18 @@ export default function AthleteDetailPage() {
 
   const [draggingSessionId, setDraggingSessionId] = useState<string | null>(null);
   const [dragOverDate, setDragOverDate] = useState<string | null>(null);
+  const [dragOverSession, setDragOverSession] = useState<string | null>(null);
+  // Drop target on each session card: the dragged session lands above it.
+  const sessionDropProps = (target: Session) => ({
+    onDragOver: (e: React.DragEvent) => { if (!draggingSessionId) return; e.preventDefault(); e.stopPropagation(); setDragOverSession(target.id); setDragOverDate(null); },
+    onDragLeave: () => setDragOverSession((d) => (d === target.id ? null : d)),
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault(); e.stopPropagation();
+      setDragOverSession(null); setDragOverDate(null);
+      if (draggingSessionId) handleMoveSessionToDay(draggingSessionId, target.date, target.id);
+    },
+  });
+  const dropMarker = (id: string) => (dragOverSession === id && draggingSessionId !== id ? { boxShadow: "0 -3px 0 0 var(--accent)" } : {});
 
   const handleDeleteSession = async (session: Session) => {
     if (!confirm(`Delete "${session.name}"? This can't be undone.`)) return;
@@ -1061,7 +1085,7 @@ export default function AthleteDetailPage() {
                   // Everything visible, in date order - what ‹ › steps through in the pop-up.
                   const series: SessionEditorModalItem[] = columns.flatMap((iso) =>
                     [...(sessionsByDate.get(iso) ?? [])]
-                      .sort((x, y) => ((x as any).sort_order ?? 0) - ((y as any).sort_order ?? 0))
+                      .sort((x, y) => compareSameDay(x as any, y as any))
                       .map((sess) => ({
                         id: sess.id,
                         label: `${new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${sess.name}`,
@@ -1069,7 +1093,7 @@ export default function AthleteDetailPage() {
                   );
                   const openEditor = (id: string) => setEditorModal({ items: series, initialId: id });
                   return columns.map((iso) => {
-              const daySess = [...(sessionsByDate.get(iso) ?? [])].sort((a, b) => ((a as any).sort_order ?? 0) - ((b as any).sort_order ?? 0));
+              const daySess = [...(sessionsByDate.get(iso) ?? [])].sort((a, b) => compareSameDay(a as any, b as any));
               const isToday = iso === todayStr;
               const dayDate = new Date(iso + "T12:00:00Z");
               const dayLabel = dayDate.toLocaleDateString("en-GB", { weekday: "short" });
@@ -1107,10 +1131,11 @@ export default function AthleteDetailPage() {
                           key={session.id}
                           draggable
                           onDragStart={(e) => { e.stopPropagation(); setDraggingSessionId(session.id); }}
-                          onDragEnd={() => { setDraggingSessionId(null); setDragOverDate(null); }}
+                          onDragEnd={() => { setDraggingSessionId(null); setDragOverDate(null); setDragOverSession(null); }}
+                          {...sessionDropProps(session)}
                           onClick={(e) => { e.stopPropagation(); openEditor(session.id); }}
-                          title="Click to edit"
-                          style={{ ...styles.weekSessionCard, borderLeftColor: meta.color, cursor: "pointer", opacity: draggingSessionId === session.id ? 0.4 : 1 }}
+                          title="Click to edit - drag to move or reorder"
+                          style={{ ...styles.weekSessionCard, borderLeftColor: meta.color, cursor: "pointer", opacity: draggingSessionId === session.id ? 0.4 : 1, ...dropMarker(session.id) }}
                         >
                           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                             <span style={{ fontSize: 9, fontWeight: 700, color: meta.color, textTransform: "uppercase" as const }}>{meta.label}</span>
@@ -1161,7 +1186,7 @@ export default function AthleteDetailPage() {
               const iso = dateToISO(day);
               const isCurrentMonth = day.getMonth() === calendarMonth.month;
               const isToday = iso === todayStr;
-              const daySess = [...(sessionsByDate.get(iso) ?? [])].sort((a, b) => ((a as any).sort_order ?? 0) - ((b as any).sort_order ?? 0));
+              const daySess = [...(sessionsByDate.get(iso) ?? [])].sort((a, b) => compareSameDay(a as any, b as any));
               return (
                 <div key={iso} style={{ ...styles.calCell, opacity: isCurrentMonth ? 1 : 0.35, background: dragOverDate === iso ? "var(--accent-dim)" : calendarAddDate === iso ? "var(--accent-dim)" : isToday ? "rgba(59,139,235,0.08)" : "var(--panel)", borderColor: dragOverDate === iso ? "var(--accent)" : calendarAddDate === iso ? "var(--accent)" : isToday ? "var(--accent)44" : "var(--line)", cursor: isCurrentMonth ? "pointer" : "default" }}
                   onClick={() => { if (!isCurrentMonth) return; setCalendarAddDate(iso); setTypePicker(false); }}
@@ -1185,8 +1210,10 @@ export default function AthleteDetailPage() {
                         key={session.id}
                         draggable
                         onDragStart={(e) => { e.stopPropagation(); setDraggingSessionId(session.id); }}
-                        onDragEnd={() => { setDraggingSessionId(null); setDragOverDate(null); }}
-                        style={{ display: "flex", alignItems: "center", gap: 2, cursor: "grab", opacity: draggingSessionId === session.id ? 0.4 : 1 }}
+                        onDragEnd={() => { setDraggingSessionId(null); setDragOverDate(null); setDragOverSession(null); }}
+                        {...sessionDropProps(session)}
+                        title="Drag to move or reorder"
+                        style={{ display: "flex", alignItems: "center", gap: 2, cursor: "grab", opacity: draggingSessionId === session.id ? 0.4 : 1, ...dropMarker(session.id) }}
                       >
                         <div style={{ display: "flex", flexDirection: "column" as const }}>
                           <button style={{ ...styles.reorderBtn, opacity: si === 0 ? 0.2 : 1 }} onClick={e => { e.stopPropagation(); handleReorderSessions(iso, daySess, "up", session.id); }}>▴</button>

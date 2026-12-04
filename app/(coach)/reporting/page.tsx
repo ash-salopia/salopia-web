@@ -2,6 +2,15 @@
 
 import TestingReportsTab from "@/components/reports/TestingReportsTab";
 import { useEffect, useMemo, useState } from "react";
+import dynamic from "next/dynamic";
+import { listGroupMembers } from "@/lib/data/groups";
+import { computeSquadComparison, type SquadComparisonContext } from "@/lib/squad-comparison";
+import { getAthleteContact, type AthleteContact } from "@/lib/data/athlete-contact";
+import type { ReportData } from "@/lib/data/reports";
+
+// The same on-screen report the athlete page opens (✕ to remove sections,
+// editable Coach's summary, print / PDF / email) - loaded only when opened.
+const ReportModal = dynamic(() => import("@/components/ReportModal"), { ssr: false });
 import { reportAiBody } from "@/lib/report-ai-request";
 import { todayISO, resolveDateRange, type ReportRangeMode } from "@/lib/date-utils";
 import { DEFAULT_REPORT_OPTIONS, type ReportOptions } from "@/lib/report-options";
@@ -182,6 +191,11 @@ export default function ReportingPage() {
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfError, setPdfError] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
+  const [screenReport, setScreenReport] = useState<{ data: ReportData; athlete: Athlete; options: ReportOptions } | null>(null);
+  const [screenAi, setScreenAi] = useState<{ summary: string; themes: string; verdict?: { wentWell: string; workOn: string; nextFocus: string } } | null>(null);
+  const [screenAiLoading, setScreenAiLoading] = useState(false);
+  const [screenSquad, setScreenSquad] = useState<SquadComparisonContext[] | null>(null);
+  const [screenContact, setScreenContact] = useState<AthleteContact | null>(null);
 
   // Manual exercise tick-list for the TTL/e1RM line chart and the
   // Power/Speed trend section - same "leave empty to auto-select,
@@ -630,51 +644,44 @@ export default function ReportingPage() {
     }
   };
 
+  // One athlete: open the same report as the athlete page (editable, with
+  // its own print / PDF / email), rather than a fixed PDF.
   const handlePreview = async () => {
     if (!targetIds.length) return;
     setPdfError("");
     setPreviewLoading(true);
-    // Open the tab synchronously, in direct response to the click, then
-    // navigate it once the PDF is ready - opening it only after the
-    // await below would lose the user-gesture context and get silently
-    // popup-blocked in most browsers. Embedding the PDF in an in-app
-    // iframe instead (the previous approach) avoided that, but its
-    // toolbar's print button is unreliable across browsers - a full
-    // native tab gives the browser's own PDF viewer, so print/download/
-    // zoom all just work like any other PDF link.
-    const win = window.open("", "_blank");
+    const id = targetIds[0];
+    const athlete = athleteById(id);
+    const { start, end } = resolveDateRange(mode, customStart, customEnd);
+    setScreenAi(null);
+    setScreenSquad(null);
+    setScreenContact(null);
     try {
-      const [{ pdf }, { default: AthleteReportPdf }] = await Promise.all([
-        import("@react-pdf/renderer"),
-        import("@/components/reports/pdf/AthleteReportPdf"),
-      ]);
-      const { start, end } = resolveDateRange(mode, customStart, customEnd);
-      const id = targetIds[0];
-      const athlete = athleteById(id);
       const data = await generateReport(id, start, end, { visuals: true });
-      const aiSummary =
-        options.aiSummary && includeBulkAi
-          ? await fetchAiSummary(id, start, end, options)
-          : null;
-      const blob = await pdf(
-        <AthleteReportPdf
-          data={data}
-          athleteName={athlete?.name ?? "Athlete"}
-          athleteGroup={athlete?.group}
-          options={options}
-          aiSummary={aiSummary}
-          branding={branding}
-          exerciseSelection={exerciseSelection}
-          powerSpeedSelection={powerSpeedSelection}
-          reportStyle={pdfStyle}
-        />
-      ).toBlob();
-      const url = URL.createObjectURL(blob);
-      if (win) win.location.href = url;
-      else setPdfError("Pop-up blocked — allow pop-ups for this site, then try again.");
+      if (!athlete) throw new Error("Athlete not found");
+      setScreenReport({ data, athlete, options });
+      getAthleteContact(id).then(setScreenContact).catch(() => {});
+      if (options.squadComparison && options.squadComparisonGroupId) {
+        listGroupMembers(options.squadComparisonGroupId)
+          .then((members) => Promise.all(members.map(async (m) => ({ athleteId: m.athlete_id, data: await generateReport(m.athlete_id, start, end) }))))
+          .then((memberReports) => setScreenSquad(computeSquadComparison(id, memberReports, options.squadComparisonMetrics)))
+          .catch(() => setScreenSquad(null));
+      }
+      // Same as the athlete page: the AI call drafts the Coach's summary.
+      if (options.aiSummary || options.coachVerdict !== false) {
+        setScreenAiLoading(true);
+        fetch("/api/training-report-ai", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reportAiBody(id, start, end, options)),
+        })
+          .then((res) => (res.ok ? res.json() : Promise.reject(new Error("AI request failed"))))
+          .then((json) => setScreenAi({ summary: json.summary, themes: json.themes, verdict: json.verdict }))
+          .catch(() => setScreenAi({ summary: "", themes: "" }))
+          .finally(() => setScreenAiLoading(false));
+      }
     } catch (e) {
-      win?.close();
-      setPdfError(e instanceof Error ? e.message : "Could not generate preview");
+      setPdfError(e instanceof Error ? e.message : "Could not generate report");
     } finally {
       setPreviewLoading(false);
     }
@@ -916,7 +923,11 @@ export default function ReportingPage() {
             </div>
 
             <div style={s.card}>
-              <div style={s.cardTitle}>Reports (PDF)</div>
+              <div style={s.cardTitle}>Reports</div>
+              <div style={s.hint}>
+                <b>Open the report</b> to see it exactly as on the athlete&apos;s page - remove sections with ✕, edit the Coach&apos;s summary, then print, download a PDF or email it.
+                The ZIP builds a ready-made PDF for every athlete selected.
+              </div>
               <label style={{ ...s.checkboxRow, opacity: options.aiSummary ? 1 : 0.5 }}>
                 <input
                   type="checkbox"
@@ -955,7 +966,7 @@ export default function ReportingPage() {
                   disabled={!targetIds.length || previewLoading}
                   onClick={handlePreview}
                 >
-                  {previewLoading ? "Generating…" : "👁 Preview / print 1 report"}
+                  {previewLoading ? "Generating…" : `👁 Open ${targetIds.length > 1 ? "the first" : "the"} report - edit, print or email`}
                 </button>
                 {canExport && (
                   <button
@@ -1387,6 +1398,24 @@ export default function ReportingPage() {
 
       {exportOpen && (
         <ExportModal mode="selection" athleteIds={targetIds} onClose={() => setExportOpen(false)} />
+      )}
+      {screenReport && (
+        <ReportModal
+          data={screenReport.data}
+          athleteName={screenReport.athlete.name}
+          athleteGroup={screenReport.athlete.group}
+          options={screenReport.options}
+          aiSummary={screenAi}
+          aiLoading={screenAiLoading}
+          squadComparison={screenSquad}
+          branding={branding}
+          athleteId={screenReport.athlete.id}
+          athleteEmail={screenContact?.email ?? null}
+          contactHidden={screenContact ? !screenContact.visible : false}
+          hasSavedContact={screenContact?.hasEmail ?? false}
+          onAthleteEmailSaved={(email) => setScreenContact({ visible: true, email, hasEmail: true })}
+          onClose={() => { setScreenReport(null); setScreenAi(null); setScreenSquad(null); }}
+        />
       )}
     </div>
   );

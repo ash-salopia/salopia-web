@@ -59,7 +59,9 @@ export async function getAthleteSessions(athleteId: string): Promise<Session[]> 
     .select("*, session_exercises(*)")
     .eq("athlete_id", athleteId)
     .order("date", { ascending: false })
-    .order("sort_order", { ascending: true });
+    .order("sort_order", { ascending: true })
+    // Final tie-break so same-day sessions never swap (0145).
+    .order("created_at", { ascending: true });
   if (error) throw error;
   const sessions: Session[] = (data ?? []).map((s) => ({
     ...s,

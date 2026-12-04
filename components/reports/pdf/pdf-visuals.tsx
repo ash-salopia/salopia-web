@@ -394,20 +394,42 @@ export function PdfConsistency({ days, weekly }: { days: CalendarDay[]; weekly: 
 
   return (
     <View wrap={false}>
-      <Svg width={weeks.length * (C + G)} height={7 * (C + G)}>
-        {weeks.map((wk, wi) =>
-          wk.map((d, di) =>
-            d ? (
-              <Rect key={`${wi}-${di}`} x={wi * (C + G)} y={di * (C + G)} width={C} height={C} rx={2} fill={STATUS_FILL[d.status]} stroke={d.status === "upcoming" ? P.mute : undefined} strokeWidth={d.status === "upcoming" ? 0.5 : 0} />
-            ) : null
-          )
-        )}
-      </Svg>
+      {/* Same layout as the on-screen calendar: a column per week (Mon at
+          the top), day letters down the side, month names along the top. */}
+      <View style={{ flexDirection: "row" }}>
+        <View style={{ marginTop: 9, marginRight: 3 }}>
+          {["M", "T", "W", "T", "F", "S", "S"].map((d, i) => (
+            <Text key={i} style={{ fontSize: 5.5, color: P.mute, height: C, marginBottom: G, lineHeight: 1.5 }}>{d}</Text>
+          ))}
+        </View>
+        {weeks.map((wk, wi) => {
+          const first = wk.find(Boolean);
+          const showMonth = first && (wi === 0 || parseInt(first.date.slice(8)) <= 7);
+          return (
+            <View key={wi} style={{ marginRight: G, width: C }}>
+              <Text style={{ fontSize: 5.5, color: P.mute, height: 9, width: 20 }}>{showMonth && first ? MONTHS[parseInt(first.date.slice(5, 7)) - 1] : ""}</Text>
+              {Array.from({ length: 7 }, (_, di) => {
+                const d = wk[di];
+                return (
+                  <View
+                    key={di}
+                    style={{
+                      width: C, height: C, marginBottom: G, borderRadius: 2,
+                      backgroundColor: d ? STATUS_FILL[d.status] : "transparent",
+                      borderWidth: d?.status === "upcoming" ? 0.5 : 0, borderColor: P.mute, borderStyle: "dashed",
+                    }}
+                  />
+                );
+              })}
+            </View>
+          );
+        })}
+      </View>
       <View style={[s.row, { gap: 10, marginTop: 4 }]}>
-        {(["done", "partial", "missed"] as const).map((k) => (
+        {(["done", "partial", "missed", "rest"] as const).map((k) => (
           <View key={k} style={[s.row, { alignItems: "center", gap: 3 }]}>
             <View style={{ width: 6, height: 6, borderRadius: 1, backgroundColor: STATUS_FILL[k] }} />
-            <Text style={s.small}>{k === "done" ? "Done" : k === "partial" ? "Partly done" : "Missed"} ({counts[k]})</Text>
+            <Text style={s.small}>{k === "done" ? "Done" : k === "partial" ? "Partly done" : k === "missed" ? "Missed" : "No session"}{k !== "rest" ? ` (${counts[k]})` : ""}</Text>
           </View>
         ))}
         {judged > 0 && <Text style={[s.small, { marginLeft: "auto", color: P.text, fontFamily: "Helvetica-Bold" }]}>{Math.round((counts.done / judged) * 100)}% of session days fully done</Text>}
