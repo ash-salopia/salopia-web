@@ -41,12 +41,19 @@ export async function ensureCoachProvisioned(
   const orgName = metadata.org_name?.trim() || "My Organisation";
   const coachName = metadata.name?.trim() || "";
 
-  const { data: org, error: orgError } = await supabase
+  // New organisations start with the shared exercise library and its
+  // demo videos (0146). Organisations that existed before it are left
+  // as they were. Falls back to a plain insert if 0146 hasn't been run,
+  // so a sign-up never fails over it.
+  let { data: org, error: orgError } = await supabase
     .from("organisations")
-    .insert({ name: orgName })
+    .insert({ name: orgName, exercise_video_provider: "musclewiki" })
     .select()
     .single();
-  if (orgError) throw orgError;
+  if (orgError && /exercise_video_provider/.test(orgError.message ?? "")) {
+    ({ data: org, error: orgError } = await supabase.from("organisations").insert({ name: orgName }).select().single());
+  }
+  if (orgError || !org) throw orgError ?? new Error("Organisation not created");
 
   const { error: coachError } = await supabase.from("coaches").insert({
     id: userId,

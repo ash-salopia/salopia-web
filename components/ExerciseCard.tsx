@@ -12,6 +12,8 @@ import { resizeSets } from "@/lib/programme-builder";
 import { useOrgBands } from "@/lib/use-org-bands";
 import { bandLabel, bandOf, type Band } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import { useExerciseCatalogue } from "@/lib/use-exercise-catalogue";
+import { addCatalogueToLibrary, type CatalogueExercise } from "@/lib/data/exercise-catalogue";
 import { startTouchReorder } from "@/lib/touch-reorder";
 
 interface Props {
@@ -164,6 +166,15 @@ export default function ExerciseCard({
     ? library.filter((l) => exerciseMatchesQuery(l.name, nameQuery)).slice(0, 8)
     : [];
   const hasExactMatch = nameQuery && library.some((l) => l.name.toLowerCase() === nameQuery);
+  // Shared exercise library (0146, new organisations): exercises not yet
+  // in the coach's own library, offered after their own matches.
+  const catalogue = useExerciseCatalogue();
+  const catalogueMatches = nameQuery && catalogue.length
+    ? catalogue
+        .filter((c) => !library.some((l) => l.name.toLowerCase() === c.name.toLowerCase()) && exerciseMatchesQuery(c.name, nameQuery))
+        .slice(0, Math.max(0, 8 - nameMatches.length) || 3)
+    : [];
+  const hasExactCatalogueMatch = catalogueMatches.some((c) => c.name.toLowerCase() === nameQuery);
 
   // Picking a library entry copies its preset fields onto this
   // exercise - video, sets, reps, time, rest, load, tempo, notes -   // but ONLY fields that are genuinely non-empty on the library
@@ -192,6 +203,21 @@ export default function ExerciseCard({
     patch.use_percent_1rm = entry.use_percent_1rm;
     onEdit(patch);
     setNameDropdownOpen(false);
+  };
+
+  // Picking a shared-library exercise adds it to the coach's library
+  // (with its demo video) and fills the card, like picking their own.
+  const pickCatalogueExercise = async (ex: CatalogueExercise) => {
+    setNameDropdownOpen(false);
+    onEdit({ name: ex.name }); // straight away, like picking from the coach's own library
+    try {
+      const r = await addCatalogueToLibrary([ex], library);
+      const entry = r.added[0] ?? r.linked[0];
+      if (entry) applyLibraryPreset(entry);
+      else onEdit({ name: ex.name });
+    } catch {
+      onEdit({ name: ex.name });
+    }
   };
 
   const handleAddToLibrary = async (entry: Partial<LibraryEntry> & { name: string }) => {
@@ -334,7 +360,7 @@ export default function ExerciseCard({
             placeholder="Exercise name"
             style={styles.nameInput}
           />
-          {nameDropdownOpen && nameQuery && (nameMatches.length > 0 || !hasExactMatch) && (
+          {nameDropdownOpen && nameQuery && (nameMatches.length > 0 || catalogueMatches.length > 0 || !hasExactMatch) && (
             <div style={styles.nameDropdown}>
               {nameMatches.map((entry) => (
                 <button
@@ -349,7 +375,23 @@ export default function ExerciseCard({
                   {entry.video_url && <span style={styles.nameDropdownVideoTag}>▶</span>}
                 </button>
               ))}
-              {!hasExactMatch && (
+              {catalogueMatches.length > 0 && (
+                <div style={styles.nameDropdownSection}>Exercise library</div>
+              )}
+              {catalogueMatches.map((ex) => (
+                <button
+                  key={`${ex.provider}:${ex.provider_id}`}
+                  style={styles.nameDropdownItem}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    pickCatalogueExercise(ex);
+                  }}
+                >
+                  <span>{ex.name}</span>
+                  <span style={styles.nameDropdownVideoTag}>▶ + Add</span>
+                </button>
+              ))}
+              {!hasExactMatch && !hasExactCatalogueMatch && (
                 <button
                   style={styles.nameDropdownAddBtn}
                   onMouseDown={(e) => {
@@ -1112,6 +1154,7 @@ const styles: Record<string, React.CSSProperties> = {
     textAlign: "left",
   },
   nameDropdownVideoTag: { color: "var(--accent)", fontSize: 11 },
+  nameDropdownSection: { fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--mute)", padding: "8px 12px 4px", borderTop: "1px solid var(--line)" },
   nameDropdownAddBtn: {
     display: "block",
     width: "100%",
