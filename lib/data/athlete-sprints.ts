@@ -19,6 +19,8 @@ export interface SprintExerciseInfo {
   name: string;
   sprint_kind: SprintKind;
   sets: number;
+  reps: number;
+  distance: string; // as the coach wrote it, e.g. "20m" or "5m, 10m, 20m"
   date: string;
 }
 
@@ -26,13 +28,16 @@ async function ownedSprintExercise(athleteId: string, exerciseId: string): Promi
   const sb = createServiceRoleClient();
   const { data: ex, error } = await sb
     .from("session_exercises")
-    .select("id, session_id, name, sprint_kind, sets")
+    .select("id, session_id, name, sprint_kind, sets, reps, distance")
     .eq("id", exerciseId)
     .maybeSingle();
   if (error || !ex?.sprint_kind) return null;
   const { data: session } = await sb.from("sessions").select("athlete_id, date").eq("id", ex.session_id).maybeSingle();
   if (!session || session.athlete_id !== athleteId) return null;
-  return { id: ex.id, session_id: ex.session_id, name: ex.name, sprint_kind: ex.sprint_kind, sets: ex.sets ?? 1, date: session.date };
+  return {
+    id: ex.id, session_id: ex.session_id, name: ex.name, sprint_kind: ex.sprint_kind, sets: ex.sets ?? 1,
+    reps: parseInt(String(ex.reps ?? "")) || 1, distance: ex.distance ?? "", date: session.date,
+  };
 }
 
 export interface SprintContext {

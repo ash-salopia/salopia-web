@@ -50,6 +50,26 @@ export function fmtDist(metres: number, unit: DistanceUnit = "m"): string {
   return `${Number.isInteger(v) ? v : v.toFixed(1)}${unit}`;
 }
 
+// The distances a coach wrote on a programmed sprint, e.g. "20m",
+// "5m, 10m, 20m", "10 / 20", "40yd" -> metres. Numbers without a unit use
+// the account's unit. Unreadable text -> [] (the caller falls back to the
+// main distance).
+export function parseDistances(text: string | null | undefined, unit: DistanceUnit = "m"): number[] {
+  const out: number[] = [];
+  for (const m of String(text ?? "").toLowerCase().matchAll(/(\d+(?:\.\d+)?)\s*(yd|yds|yards?|m|metres?|meters?)?/g)) {
+    const v = Number(m[1]);
+    if (!(v > 0)) continue;
+    const u: DistanceUnit = m[2] ? (m[2].startsWith("y") ? "yd" : "m") : unit;
+    const metres = fromUnit(v, u);
+    if (metres <= 100 && !out.some((x) => Math.abs(x - metres) < 0.01)) out.push(metres);
+  }
+  return out.sort((a, b) => a - b).slice(0, 8);
+}
+
+export function formatDistances(metres: number[], unit: DistanceUnit = "m"): string {
+  return [...metres].sort((a, b) => a - b).map((d) => fmtDist(d, unit)).join(", ");
+}
+
 export function reductionLabel(mainMetres: number, unit: DistanceUnit = "m"): string {
   return `${fmtDist(mainMetres, unit)} ${REDUCTION_LABEL}`;
 }

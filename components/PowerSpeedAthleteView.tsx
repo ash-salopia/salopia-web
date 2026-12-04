@@ -249,8 +249,9 @@ function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSa
       return { ...updated, done: anyLogged(updated) || st.done };
     }));
 
-  const [sprintCount, setSprintCount] = useState<number | null>(null);
-  const done = ex.sprint_kind && sprintCount != null ? sprintCount : log.filter((st) => st.done).length;
+  const [sprintCount, setSprintCount] = useState<{ done: number; of: number } | null>(null);
+  const done = ex.sprint_kind && sprintCount ? sprintCount.done : log.filter((st) => st.done).length;
+  const doneOf = ex.sprint_kind && sprintCount ? sprintCount.of : log.length;
 
   return (
     <div style={s.exCard}>
@@ -296,7 +297,7 @@ function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSa
         </span>
 
         <span style={s.exHeadRight}>
-          <span style={s.exBadge}>{done}/{log.length}</span>
+          <span style={s.exBadge}>{done}/{doneOf}</span>
           <button style={s.exChevronBtn} onClick={() => setExpanded((v) => !v)} title="Show/hide set-logging boxes">
             <span style={{ ...s.exChevron, transform: expanded ? "rotate(180deg)" : "rotate(0deg)" }}>▾</span>
           </button>
@@ -333,7 +334,7 @@ function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSa
 
           {/* 0143 - sprint-tracked exercises log attempt by attempt
               (time, sled load) instead of the metric grid. */}
-          {ex.sprint_kind && <AthleteSprintLogger token={token} exerciseId={ex.id} onCount={setSprintCount} />}
+          {ex.sprint_kind && <AthleteSprintLogger token={token} exerciseId={ex.id} onCount={(d, of) => setSprintCount({ done: d, of })} />}
 
           {!ex.sprint_kind && log.map((set, si) => {
             // Column count for the rep grid below - 1 column when the

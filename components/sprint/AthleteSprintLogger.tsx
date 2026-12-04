@@ -1,8 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import SprintTrainingPanel from "@/components/sprint/SprintTrainingPanel";
-import { fmtDist } from "@/lib/sprint";
+import { fmtDist, parseDistances } from "@/lib/sprint";
 import type { ExternalBaseline, SprintAttempt, SprintGuideline, SprintKind, SprintPrescription, SprintSettings } from "@/lib/sprint";
 
 // The athlete's own sprint logger (0143), shown in place of the metric
@@ -11,7 +11,7 @@ import type { ExternalBaseline, SprintAttempt, SprintGuideline, SprintKind, Spri
 // "awaiting coach check" until a coach confirms them.
 
 interface Ctx {
-  exercise: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number; date: string };
+  exercise: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number; reps: number; distance: string; date: string };
   settings: SprintSettings;
   prescription: SprintPrescription | null;
   guideline: SprintGuideline;
@@ -19,9 +19,11 @@ interface Ctx {
   attempts: SprintAttempt[];
 }
 
-export default function AthleteSprintLogger({ token, exerciseId, onCount }: { token: string; exerciseId: string; onCount?: (n: number) => void }) {
+export default function AthleteSprintLogger({ token, exerciseId, onCount }: { token: string; exerciseId: string; onCount?: (done: number, prescribed: number) => void }) {
   const [ctx, setCtx] = useState<Ctx | null>(null);
   const [error, setError] = useState("");
+  const countRef = useRef(onCount);
+  countRef.current = onCount;
 
   const load = useCallback(async () => {
     try {
@@ -30,12 +32,19 @@ export default function AthleteSprintLogger({ token, exerciseId, onCount }: { to
       if (!res.ok) throw new Error(data.error || "Couldn't load");
       setCtx(data);
       const mine = (data as Ctx).attempts.filter((a) => a.session_exercise_id === exerciseId);
-      onCount?.(new Set(mine.map((a) => a.rep_group ?? a.id)).size);
+      countRef.current?.(new Set(mine.map((a) => a.rep_group ?? a.id)).size, Math.max(1, data.exercise.sets) * Math.max(1, data.exercise.reps));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load");
     }
-  }, [token, exerciseId, onCount]);
+  }, [token, exerciseId]);
   useEffect(() => { load(); }, [load]);
+  // Pick up sprints the coach enters on the Sprint Station meanwhile.
+  useEffect(() => {
+    const t = setInterval(() => { if (document.visibilityState === "visible") load(); }, 20000);
+    const onFocus = () => load();
+    window.addEventListener("focus", onFocus);
+    return () => { clearInterval(t); window.removeEventListener("focus", onFocus); };
+  }, [load]);
 
   const call = async (method: string, body: Record<string, unknown>) => {
     const res = await fetch("/api/athlete-link/sprints", {
@@ -62,7 +71,8 @@ export default function AthleteSprintLogger({ token, exerciseId, onCount }: { to
       history={ctx.attempts}
       external={ctx.external}
       guideline={ctx.guideline}
-      prescribedAttempts={ctx.exercise.sets}
+      prescribedAttempts={Math.max(1, ctx.exercise.sets) * Math.max(1, ctx.exercise.reps)}
+      defaultDistances={parseDistances(ctx.exercise.distance, ctx.settings.distance_unit)}
       onSave={async (input) => {
         const data = await call("POST", { exerciseId, times: input.times, added_kg: input.added_kg, sled_mass_kg: input.sled_mass_kg });
         await load();

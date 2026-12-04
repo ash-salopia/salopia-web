@@ -344,9 +344,9 @@ export default function LibraryEntryForm({
           <FieldRow label="Sprint tracking (Power/Speed)">
             <select value={defaultSprintKind} onChange={(e) => setDefaultSprintKind(e.target.value)} style={s.sprintSelect}>
               <option value="">Off</option>
-              <option value="unresisted">10m unresisted sprint</option>
-              <option value="resisted">10m resisted sled sprint</option>
-              <option value="lv_assessment">10m sled load-velocity assessment</option>
+              <option value="unresisted">Unresisted sprint</option>
+              <option value="resisted">Resisted sled sprint</option>
+              <option value="lv_assessment">Sled load-velocity assessment</option>
             </select>
             <div style={{ fontSize: 11, color: "var(--mute)", marginTop: 4 }}>
               Athletes log it attempt by attempt with their sled load, PB and target; results feed their sprint profile.

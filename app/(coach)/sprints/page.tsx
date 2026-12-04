@@ -9,7 +9,7 @@ import {
   removeSprintAttempt, listUnverifiedAttempts, editSprintAttempt, listSprintExternal, type StationAthlete, type UnverifiedAttempt,
 } from "@/lib/data/sprints";
 import {
-  nextAttemptNo, conditionLabel, guidelineFor, fmtDist, SPRINT_KIND_LABEL,
+  nextAttemptNo, conditionLabel, guidelineFor, fmtDist, parseDistances, SPRINT_KIND_LABEL,
   type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings, type ExternalBaseline,
 } from "@/lib/sprint";
 import { todayISO } from "@/lib/date-utils";
@@ -87,6 +87,18 @@ export default function SprintStationPage() {
     if (missing.length) listCurrentPrescriptions(missing).then((p) => setPresc((prev) => new Map([...prev, ...p]))).catch(() => {});
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [extra]);
+
+  // Keep the selected athlete's sprints current - they may log their own
+  // on their phone, or another coach on the second tablet.
+  useEffect(() => {
+    if (!selected) return;
+    const t = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      listSprintAttempts(selected).then(setHistory).catch(() => {});
+      listUnverifiedAttempts().then(setPending).catch(() => {});
+    }, 20000);
+    return () => clearInterval(t);
+  }, [selected]);
 
   const clearRoster = () => {
     if (extra.length && !confirm(`Clear the ${extra.length} athlete${extra.length === 1 ? "" : "s"} you added? Athletes with a sprint in today's programme stay.`)) return;
@@ -226,7 +238,7 @@ export default function SprintStationPage() {
               <div style={s.chips}>
                 {conditions.map((c, i) => (
                   <button key={`${c.kind}-${c.exerciseId ?? "free"}`} style={{ ...s.condBtn, ...(cond === c ? s.chipOn : {}) }} onClick={() => setCondIdx(i)}>
-                    {c.label}{c.exerciseId ? " · in programme" : ""}
+                    {c.label}{c.exerciseId ? (() => { const e = athlete.exercises.find((x) => x.id === c.exerciseId); return ` · ${e && e.distance ? e.distance + " · " : ""}in programme`; })() : ""}
                   </button>
                 ))}
               </div>
@@ -243,7 +255,8 @@ export default function SprintStationPage() {
                 history={history}
                 external={external}
                 guideline={guidelineFor(presc.get(athlete.id) ?? null, athlete.date_of_birth, settings, date)}
-                prescribedAttempts={athlete.exercises.find((e) => e.id === cond.exerciseId)?.sets}
+                prescribedAttempts={(() => { const e = athlete.exercises.find((x) => x.id === cond.exerciseId); return e ? Math.max(1, e.sets) * Math.max(1, e.reps) : undefined; })()}
+                defaultDistances={parseDistances(athlete.exercises.find((x) => x.id === cond.exerciseId)?.distance, settings.distance_unit)}
                 onSave={save}
                 onDelete={del}
               />
