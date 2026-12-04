@@ -18,6 +18,12 @@ import { useParams, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { getOrgSettings, type PowerSpeedBenchmarkDef } from "@/lib/data/settings";
 import { resolveTrackedMetrics, normalizePSLog, bestPSValue, type PSMetricKey } from "@/lib/ps-metrics";
+import { sprintDistanceFromName } from "@/lib/sprint";
+
+// Sled / resisted sprints are a different test - "10m Resisted Sled
+// Sprint" contains "10m" but must never count as a 10m sprint time.
+const isResistedSprint = (ex: { name?: string | null; sprint_kind?: string | null }) =>
+  ex.sprint_kind === "resisted" || ex.sprint_kind === "lv_assessment" || /\b(sled|resisted|resist|weighted vest|parachute)\b/i.test(ex.name ?? "");
 
 // Map a benchmark def to the P/S metric its numbers come from.
 function benchmarkMetric(def: PowerSpeedBenchmarkDef): PSMetricKey {
@@ -111,7 +117,7 @@ export default function PowerSpeedDashboard() {
       if (psSessionIds.length > 0) {
         const { data: exData, error: exErr } = await supabase
           .from("session_exercises")
-          .select("name, log, session_id, reps, tempo, intensity_label, ps_tracked_metrics")
+          .select("*")
           .in("session_id", psSessionIds);
         if (exErr) throw exErr;
         exercises = (exData ?? []).map((e: any) => ({
@@ -120,14 +126,35 @@ export default function PowerSpeedDashboard() {
         }));
       }
 
+      // Unresisted sprints logged attempt by attempt (Sprint Station, the
+      // athlete's sprint logger, formal sled tests) - the same records the
+      // sled profile uses as its unresisted baseline. Valid + competent only.
+      const { data: sprintRows } = await supabase
+        .from("sprint_attempts")
+        .select("date, distance_m, time_s, valid, competent")
+        .eq("athlete_id", athleteId)
+        .eq("kind", "unresisted");
+      const unresisted = (sprintRows ?? []).filter((r: any) => r.valid && r.competent);
+
       // Process each benchmark
       const processed: BenchmarkResult[] = benchmarkDefs.map(def => {
+        // A sprint benchmark ("10m Sprint") also reads the sprint records at
+        // its distance; sprint-tracked unresisted exercises are then taken
+        // from those records only, so they aren't counted twice.
+        const sprintDistance = def.unit === "s" ? sprintDistanceFromName(def.label) : null;
         const matches = exercises.filter((ex: any) => {
+          if (isResistedSprint(ex)) return false;
+          if (sprintDistance != null && ex.sprint_kind === "unresisted") return false;
           const exName = ex.name?.toLowerCase().trim() ?? "";
           return def.exerciseNames.some(n => exName.includes(n.toLowerCase()));
         });
 
         const history: { date: string; value: number }[] = [];
+        if (sprintDistance != null) {
+          for (const r of unresisted) {
+            if (Math.abs(Number(r.distance_m) - sprintDistance) < 0.01 && Number(r.time_s) > 0) history.push({ date: r.date, value: Number(r.time_s) });
+          }
+        }
 
         const metricKey = benchmarkMetric(def);
         for (const ex of matches) {
@@ -149,8 +176,12 @@ export default function PowerSpeedDashboard() {
           return { def, best: null, latest: null, latestDate: null, bestDate: null, changePct: null, history: [] };
         }
 
-        const latest = history[history.length - 1].value;
+        // Latest = the best result on the most recent day (several reps
+        // that day shouldn't depend on which was logged last) - the same
+        // rule the sled profile uses for its unresisted baseline.
         const latestDate = history[history.length - 1].date;
+        const sameDay = history.filter((h) => h.date === latestDate).map((h) => h.value);
+        const latest = def.lowerIsBetter ? Math.min(...sameDay) : Math.max(...sameDay);
 
         let best = history[0].value;
         let bestDate = history[0].date;
