@@ -56,8 +56,15 @@ export async function resolveCoach(): Promise<{ userId: string; email: string; o
   return { userId: user.id, email: (user.email ?? "").toLowerCase(), orgId: coach.organisation_id, role: coach.role };
 }
 
-/** VIS BUILD staff (PLATFORM_ADMIN_EMAILS, comma-separated) - not coaches. */
+/** The admin emails from PLATFORM_ADMIN_EMAILS (comma/space separated; stray quotes ignored). */
+export function platformAdminEmails(): string[] {
+  return (process.env.PLATFORM_ADMIN_EMAILS ?? "")
+    .split(/[,;\s]+/)
+    .map((s) => s.replace(/^["'<]+|["'>]+$/g, "").trim().toLowerCase())
+    .filter(Boolean);
+}
+
+/** VIS BUILD staff (PLATFORM_ADMIN_EMAILS) - not coaches. */
 export function isPlatformAdmin(email: string): boolean {
-  const list = (process.env.PLATFORM_ADMIN_EMAILS ?? "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return !!email && list.includes(email.toLowerCase());
+  return !!email && platformAdminEmails().includes(email.toLowerCase());
 }
