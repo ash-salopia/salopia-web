@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import SprintTrainingPanel, { type SaveInput } from "@/components/sprint/SprintTrainingPanel";
 import SprintLVChart from "@/components/sprint/SprintLVChart";
+import SprintSettingsButton from "@/components/sprint/SprintSettingsButton";
 import {
   getSprintSettings, listSprintAttempts, listSprintPrescriptions, addSprint, editSprintAttempt,
   removeSprintAttempt, addSprintPrescription, addSprintLibraryEntries, listSprintExternal, refreshSprintBaselines,
@@ -14,7 +15,7 @@ import {
   testTable, testDates, testPoints, interpolateLoad, zoneFor, averageVelocity, attemptReduction, progressionFlags,
   dailyBests, comparableKey, loadLabel, timeImprovementPct, nextAttemptNo, addedFromTotal, isNewPB, formal,
   distancesOn, guidelineFor, defaultZone, cautionPct, ageOn,
-  DECISION_LABEL, REDUCTION_LABEL, SPRINT_KIND_LABEL,
+  DECISION_LABEL, SPRINT_KIND_LABEL, fmtDist, reductionLabel, conditionLabel,
   type SprintAttempt, type SprintPrescription, type SprintSettings, type SprintDecision, type SprintKind,
   type ExternalBaseline, type SprintGuideline,
 } from "@/lib/sprint";
@@ -120,7 +121,7 @@ export default function AthleteSprintsPage() {
       sled_mass_kg: input.sled_mass_kg, added_kg: input.added_kg,
       attempt_no: nextAttemptNo(attempts, athleteId, testDate, like),
       competent: input.competent, valid: input.valid, coach_comment: input.coach_comment,
-      protocol: `${input.times.map((t) => `${t.distance_m}m`).join("/")}${kind === "unresisted" ? "" : `, ${input.sled_mass_kg}kg sled`}`,
+      protocol: `${input.times.map((t) => fmtDist(t.distance_m, settings.distance_unit)).join("/")}${kind === "unresisted" ? "" : `, ${input.sled_mass_kg}kg sled`}`,
     }, input.times, settings);
     setAttempts(await listSprintAttempts(athleteId));
     return saved;
@@ -135,7 +136,7 @@ export default function AthleteSprintsPage() {
     }
   };
   const del = async (rep: SprintAttempt[]) => {
-    if (!confirm(`Delete this sprint (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")}) on ${rep[0].date}? This can't be undone.`)) return;
+    if (!confirm(`Delete this sprint (${rep.map((a) => `${fmtDist(a.distance_m, settings.distance_unit)} ${a.time_s}s`).join(", ")}) on ${rep[0].date}? This can't be undone.`)) return;
     for (const a of rep) await removeSprintAttempt(a.id, settings);
     setAttempts(await listSprintAttempts(athleteId));
   };
@@ -198,7 +199,10 @@ export default function AthleteSprintsPage() {
       <div style={s.crumbs}><Link href={`/athletes/${athleteId}`} style={s.crumbLink}>{name || "Athlete"}</Link> / Sprints</div>
       <div style={s.headRow}>
         <h1 style={s.title}>Resisted sprint profile</h1>
-        <Link href="/sprints" style={s.secondary}>Open Sprint Station →</Link>
+        <div style={s.btnRow}>
+          <SprintSettingsButton onSaved={setSettings} />
+          <Link href="/sprints" style={s.secondary}>Open Sprint Station →</Link>
+        </div>
       </div>
       {error && <div style={s.errorBox}>{error}</div>}
       {flash && <div style={s.flash}>{flash}</div>}
@@ -213,7 +217,7 @@ export default function AthleteSprintsPage() {
           <div style={s.statRow}>
             <Stat label="Total sled mass" value={`${current.total_kg} kg`} sub={`add ${addedFromTotal(current.total_kg, current.empty_sled_kg)} kg to the ${current.empty_sled_kg} kg sled`} />
             <Stat label="Target zone" value={`${current.zone_min_pct ?? zoneMin}-${current.zone_max_pct ?? zoneMax}%`} sub={`${guideline === "youth" ? "Youth" : "Adult"} guidelines`} />
-            <Stat label="Attempts" value={String(current.attempts)} sub={`${current.distance_m} m`} />
+            <Stat label="Attempts" value={String(current.attempts)} sub={fmtDist(current.distance_m, settings.distance_unit)} />
             <Stat label="Target time" value={current.target_time_s ? `${fmt(current.target_time_s)}s` : "-"} />
             {current.emphasis && <Stat label="Emphasis" value={current.emphasis} />}
           </div>
@@ -307,7 +311,7 @@ export default function AthleteSprintsPage() {
           </div>
         </div>
         <div style={s.muted}>
-          Record the unresisted 10m first, then the empty sled, then heavier loads as competency allows - skip any load that isn&apos;t appropriate. The fastest valid, competent attempt at each load is used.
+          Record the unresisted sprint first, then the empty sled, then heavier loads as competency allows - skip any load that isn&apos;t appropriate. The fastest valid, competent attempt at each load is used.
         </div>
         <div style={s.chips}>
           {conditions.map((kg) => {
@@ -328,7 +332,7 @@ export default function AthleteSprintsPage() {
           />
         </div>
         <SprintTrainingPanel
-          key={`test-${testDate}-${testCond}`}
+          key={`test-${testDate}-${testCond}-${settings.distance_unit}-${settings.distance_m}`}
           mode="coach"
           kind={testCond === 0 ? "unresisted" : "lv_assessment"}
           date={testDate}
@@ -345,11 +349,11 @@ export default function AthleteSprintsPage() {
         {table.length > 0 && (
           <>
             <div style={s.cardHead}>
-              <div style={s.subHead}>Results · {testDate} · {shownDist}m</div>
+              <div style={s.subHead}>Results · {testDate} · {fmtDist(shownDist, settings.distance_unit)}</div>
               {dayDistances.length > 1 && (
                 <div style={s.chips}>
                   {dayDistances.map((d) => (
-                    <button key={d} style={{ ...s.smallBtn, ...(d === shownDist ? { borderColor: "var(--accent)", color: "var(--accent)" } : {}) }} onClick={() => setResDist(d)}>{d}m</button>
+                    <button key={d} style={{ ...s.smallBtn, ...(d === shownDist ? { borderColor: "var(--accent)", color: "var(--accent)" } : {}) }} onClick={() => setResDist(d)}>{fmtDist(d, settings.distance_unit)}</button>
                   ))}
                 </div>
               )}
@@ -357,7 +361,7 @@ export default function AthleteSprintsPage() {
             <div style={s.tableWrap}>
               <table style={s.table}>
                 <thead>
-                  <tr>{["Total sled", "Added", "Best time", "Avg velocity", REDUCTION_LABEL, "Zone", "Attempts"].map((h) => <th key={h} style={s.th}>{h}</th>)}</tr>
+                  <tr>{["Total sled", "Added", "Best time", "Avg velocity", reductionLabel(shownDist, settings.distance_unit), "Zone", "Attempts"].map((h) => <th key={h} style={s.th}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {table.map((r) => {
@@ -419,7 +423,7 @@ export default function AthleteSprintsPage() {
                   const imp = g.days.length > 1 ? timeImprovementPct(g.first.best.time_s, g.last.best.time_s) : null;
                   return (
                     <tr key={comparableKey(g.like)}>
-                      <td style={s.td}>{loadLabel(g.like)}{g.like.distance_m !== 10 ? ` · ${g.like.distance_m}m` : ""}</td>
+                      <td style={s.td}>{conditionLabel(g.like, settings.distance_unit)}</td>
                       <td style={s.td}>{fmt(g.first.best.time_s)}s <span style={s.mutedSmall}>{g.first.date}</span></td>
                       <td style={s.td}>{fmt(g.last.best.time_s)}s <span style={s.mutedSmall}>{g.last.date}</span></td>
                       <td style={s.tdStrong}>{fmt(g.best.best.time_s)}s</td>
@@ -454,7 +458,7 @@ export default function AthleteSprintsPage() {
                   {isNewPB(a, attempts) && <span style={s.pbTag}>PB</span>}
                 </div>
                 <div style={s.mutedSmall}>
-                  {a.date} · {Number(a.distance_m)}m · {loadLabel(a)}{a.kind !== "unresisted" ? ` (${a.sled_mass_kg} kg sled + ${a.added_kg} kg)` : ""} · {SPRINT_KIND_LABEL[a.kind]} · {a.context} · #{a.attempt_no} · {a.entered_by === "athlete" ? "athlete-entered" : "coach-entered"}
+                  {a.date} · {fmtDist(Number(a.distance_m), settings.distance_unit)} · {loadLabel(a)}{a.kind !== "unresisted" ? ` (${a.sled_mass_kg} kg sled + ${a.added_kg} kg)` : ""} · {SPRINT_KIND_LABEL[a.kind]} · {a.context} · #{a.attempt_no} · {a.entered_by === "athlete" ? "athlete-entered" : "coach-entered"}
                   {a.baseline_date ? ` · baseline ${fmt(a.baseline_time_s)}s (${a.baseline_source === "testing" ? "Testing, " : ""}${a.baseline_date})` : a.kind !== "unresisted" ? " · no baseline" : ""}
                 </div>
                 {a.coach_comment && <div style={s.comment}>“{a.coach_comment}”</div>}

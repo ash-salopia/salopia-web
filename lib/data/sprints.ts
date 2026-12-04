@@ -25,6 +25,15 @@ export async function saveSprintSettings(sprint: SprintSettings): Promise<void> 
   await updateOrgSettings({ sprint });
 }
 
+// Sprint settings are the account owner's to change (same as on the Settings page).
+export async function canEditSprintSettings(): Promise<boolean> {
+  const supabase = createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return false;
+  const { data } = await supabase.from("coaches").select("role").eq("id", user.id).maybeSingle();
+  return data?.role === "owner";
+}
+
 export async function listSprintAttempts(athleteId: string): Promise<SprintAttempt[]> {
   return listAthleteAttempts(createClient(), athleteId);
 }

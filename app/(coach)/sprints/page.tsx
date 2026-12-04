@@ -3,12 +3,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SprintTrainingPanel, { type SaveInput } from "@/components/sprint/SprintTrainingPanel";
+import SprintSettingsButton from "@/components/sprint/SprintSettingsButton";
 import {
   getSprintSettings, listStationAthletes, listSprintAttempts, listCurrentPrescriptions, addSprint,
   removeSprintAttempt, listUnverifiedAttempts, editSprintAttempt, listSprintExternal, type StationAthlete, type UnverifiedAttempt,
 } from "@/lib/data/sprints";
 import {
-  nextAttemptNo, conditionLabel, guidelineFor, SPRINT_KIND_LABEL,
+  nextAttemptNo, conditionLabel, guidelineFor, fmtDist, SPRINT_KIND_LABEL,
   type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings, type ExternalBaseline,
 } from "@/lib/sprint";
 import { todayISO } from "@/lib/date-utils";
@@ -155,7 +156,7 @@ export default function SprintStationPage() {
   };
 
   const del = async (rep: SprintAttempt[]) => {
-    if (!settings || !confirm(`Remove attempt #${rep[0].attempt_no} (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")})?`)) return;
+    if (!settings || !confirm(`Remove attempt #${rep[0].attempt_no} (${rep.map((a) => `${fmtDist(a.distance_m, settings.distance_unit)} ${a.time_s}s`).join(", ")})?`)) return;
     for (const a of rep) await removeSprintAttempt(a.id, settings);
     if (athlete) setHistory(await listSprintAttempts(athlete.id));
   };
@@ -181,7 +182,10 @@ export default function SprintStationPage() {
     <div style={s.page}>
       <div style={s.headRow}>
         <h1 style={s.title}>Sprint Station</h1>
-        <input type="date" style={s.input} value={date} onChange={(e) => { setDate(e.target.value); setSelected(null); }} />
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <SprintSettingsButton onSaved={setSettings} />
+          <input type="date" style={s.input} value={date} onChange={(e) => { setDate(e.target.value); setSelected(null); }} />
+        </div>
       </div>
       <div style={s.tabs}>
         <button style={{ ...s.tab, ...(tab === "station" ? s.tabOn : {}) }} onClick={() => setTab("station")}>Station</button>
@@ -230,7 +234,7 @@ export default function SprintStationPage() {
                 <div style={s.warn}>No sled load prescribed for {athlete.name} yet - using the empty {settings.empty_sled_kg}kg sled. Set one on their sprint profile.</div>
               )}
               <SprintTrainingPanel
-                key={`${athlete.id}-${condIdx}-${date}`}
+                key={`${athlete.id}-${condIdx}-${date}-${settings.distance_unit}-${settings.distance_m}`}
                 mode="coach"
                 kind={cond.kind}
                 date={date}
@@ -259,7 +263,7 @@ export default function SprintStationPage() {
             <div key={a.id} style={s.checkRow}>
               <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                 <div style={{ fontWeight: 700 }}>{a.athlete_name}</div>
-                <div style={s.muted}>{a.date} · {conditionLabel(a)} · attempt {a.attempt_no}</div>
+                <div style={s.muted}>{a.date} · {conditionLabel(a, settings.distance_unit)} · attempt {a.attempt_no}</div>
               </div>
               <div style={{ fontSize: 20, fontWeight: 800 }}>{a.time_s.toFixed(2)}s</div>
               <div style={s.chips}>

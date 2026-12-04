@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import SprintTrainingPanel from "@/components/sprint/SprintTrainingPanel";
+import { fmtDist } from "@/lib/sprint";
 import type { ExternalBaseline, SprintAttempt, SprintGuideline, SprintKind, SprintPrescription, SprintSettings } from "@/lib/sprint";
 
 // The athlete's own sprint logger (0143), shown in place of the metric
@@ -68,7 +69,7 @@ export default function AthleteSprintLogger({ token, exerciseId, onCount }: { to
         return data.attempts as SprintAttempt[];
       }}
       onDelete={async (rep) => {
-        if (!confirm(`Remove this sprint (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")})?`)) return;
+        if (!confirm(`Remove this sprint (${rep.map((a) => `${fmtDist(a.distance_m, ctx.settings.distance_unit)} ${a.time_s}s`).join(", ")})?`)) return;
         for (const a of rep) await call("DELETE", { attemptId: a.id });
         await load();
       }}

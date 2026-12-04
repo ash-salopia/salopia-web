@@ -162,3 +162,20 @@ test("split times share one attempt number; youth/adult guidelines", async () =>
   assert.equal(cautionPct("youth", S), 30);
   assert.equal(cautionPct("adult", S), null);
 });
+
+test("yards: stored in metres, shown in yards; labels always name the distance", async () => {
+  const { fmtDist, fromUnit, toUnit, sprintDistanceFromName, conditionLabel, reductionLabel, averageVelocity, normaliseSprintSettings } = await import("@/lib/sprint");
+  assert.equal(fromUnit(10, "yd"), 9.144);
+  assert.equal(toUnit(9.144, "yd"), 10);
+  assert.equal(fmtDist(9.144, "yd"), "10yd");
+  assert.equal(fmtDist(30, "m"), "30m");
+  assert.equal(sprintDistanceFromName("40yd Dash"), 36.576);
+  assert.equal(sprintDistanceFromName("40 yard sprint"), 36.576);
+  assert.equal(conditionLabel({ kind: "resisted", total_kg: 25, distance_m: 10 }), "25kg sled · 10m");
+  assert.equal(conditionLabel({ kind: "unresisted", total_kg: 0, distance_m: 9.144 }, "yd"), "Unresisted · 10yd");
+  assert.equal(reductionLabel(10), "10m Average Velocity Reduction");
+  assert.equal(averageVelocity(9.144, 1.8), 5.08); // velocity always m/s
+  const st = normaliseSprintSettings({ distance_unit: "yd", distances: [4.572, 9.144, 27.432], distance_m: 9.144 });
+  assert.equal(st.distance_unit, "yd");
+  assert.deepEqual(st.distances, [4.572, 9.144, 27.432]);
+});
