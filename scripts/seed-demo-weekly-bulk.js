@@ -28,6 +28,8 @@ const env = Object.fromEntries(
     })
 );
 const { createClient } = require("@supabase/supabase-js");
+const { loadDemoVideoLinks } = require("./demo-video-links");
+let VIDEO_LINKS = new Map(); // exercise name -> demo video (loaded in main)
 const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
 const DEMO_ORG_NAME = "VIS BUILD Demo";
@@ -201,6 +203,7 @@ function hybridSession(athleteId, date, w, base, logged, rand) {
 (async () => {
   const { data: org } = await sb.from("organisations").select("id").eq("name", DEMO_ORG_NAME).single();
   if (!org) throw new Error("Demo org not found");
+  VIDEO_LINKS = await loadDemoVideoLinks(sb, org.id);
   const { data: athletes } = await sb.from("athletes").select("id, name").eq("organisation_id", org.id).eq("archived", false);
   const today = todayISO();
   const firstWeek = addDays(mondayOf(today), -7 * WEEKS_BACK);
@@ -271,7 +274,7 @@ function hybridSession(athleteId, date, w, base, logged, rand) {
               target_load: "",
               tempo: "",
               notes: "",
-              video_url: "",
+              video_url: VIDEO_LINKS.get(e.name.trim().toLowerCase()) ?? "",
               sort_order: i,
               ps_tracked_metrics: e.ps_tracked_metrics,
               log: e.log,

@@ -41,6 +41,8 @@ const env = Object.fromEntries(
 );
 
 const { createClient } = require("@supabase/supabase-js");
+const { loadDemoVideoLinks } = require("./demo-video-links");
+let VIDEO_LINKS = new Map(); // exercise name -> demo video (loaded in main)
 const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
 const DEMO_ORG_NAME = "VIS BUILD Demo";
@@ -100,7 +102,7 @@ function exercisePresc(sessionId, sortOrder, over) {
     tempo: "2-0-2",
     each_side: over.each_side ?? false,
     notes: "",
-    video_url: "",
+    video_url: VIDEO_LINKS.get(over.name.trim().toLowerCase()) ?? "",
     session_notes: "",
     progress: "",
     progress_reminder: false,
@@ -241,6 +243,7 @@ async function main() {
   const { data: org, error: orgErr } = await sb
     .from("organisations").select("id").eq("name", DEMO_ORG_NAME).single();
   if (orgErr || !org) { console.error(`No "${DEMO_ORG_NAME}" org found.`); process.exit(1); }
+  VIDEO_LINKS = await loadDemoVideoLinks(sb, org.id);
 
   if (DRY_RUN) console.log("DRY RUN — no writes will happen.\n");
 
