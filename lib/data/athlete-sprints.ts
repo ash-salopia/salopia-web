@@ -3,9 +3,9 @@ import { unstable_noStore as noStore } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { getOrgSettingsForAthlete } from "@/lib/data/athlete-share-link";
 import {
-  insertAttempt, updateAttempt, deleteAttempt, listAthleteAttempts, latestPrescription,
+  insertSprint, updateAttempt, deleteAttempt, listAthleteAttempts, latestPrescription, listExternalBaselines,
 } from "@/lib/data/sprint-core";
-import { nextAttemptNo, type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings } from "@/lib/sprint";
+import { nextAttemptNo, guidelineFor, type ExternalBaseline, type SprintAttempt, type SprintGuideline, type SprintKind, type SprintPrescription, type SprintSettings } from "@/lib/sprint";
 
 // Athlete-link side of resisted sprints (0143). Service role bypasses RLS,
 // so every function takes the athlete id resolved from the share token
@@ -39,6 +39,8 @@ export interface SprintContext {
   exercise: SprintExerciseInfo;
   settings: SprintSettings;
   prescription: SprintPrescription | null;
+  guideline: SprintGuideline;
+  external: ExternalBaseline[]; // their unresisted Testing results (baselines)
   attempts: SprintAttempt[]; // this athlete's own history (for PBs, previous, feedback)
 }
 
@@ -47,41 +49,46 @@ export async function getSprintContext(athleteId: string, exerciseId: string): P
   const exercise = await ownedSprintExercise(athleteId, exerciseId);
   if (!exercise) return null;
   const sb = createServiceRoleClient();
-  const [settings, prescription, attempts] = await Promise.all([
+  const [settings, prescription, attempts, ath, external] = await Promise.all([
     getOrgSettingsForAthlete(athleteId).then((s) => s.sprint),
     latestPrescription(sb, athleteId),
     listAthleteAttempts(sb, athleteId),
+    sb.from("athletes").select("date_of_birth").eq("id", athleteId).maybeSingle(),
+    listExternalBaselines(sb, athleteId),
   ]);
-  return { exercise, settings, prescription, attempts };
+  const guideline = guidelineFor(prescription, ath.data?.date_of_birth ?? null, settings, exercise.date);
+  return { exercise, settings, prescription, guideline, external, attempts };
 }
 
-export async function addAthleteAttempt(
+export async function addAthleteSprint(
   athleteId: string,
   exerciseId: string,
-  input: { time_s: number; added_kg?: number; sled_mass_kg?: number }
-): Promise<SprintAttempt | null> {
+  input: { times: { distance_m: number; time_s: number }[]; added_kg?: number; sled_mass_kg?: number }
+): Promise<SprintAttempt[] | null> {
   const ctx = await getSprintContext(athleteId, exerciseId);
   if (!ctx) return null;
   const { exercise, settings, prescription, attempts } = ctx;
   const sled = exercise.sprint_kind === "unresisted" ? 0 : Number(input.sled_mass_kg ?? prescription?.empty_sled_kg ?? settings.empty_sled_kg);
   const added = exercise.sprint_kind === "unresisted" ? 0 : Number(input.added_kg ?? 0);
-  const distance = prescription?.distance_m ?? settings.distance_m;
-  const like = { kind: exercise.sprint_kind, distance_m: distance, total_kg: sled + added };
-  return insertAttempt(createServiceRoleClient(), {
+  const times = input.times
+    .map((t) => ({ distance_m: Number(t.distance_m), time_s: Number(t.time_s) }))
+    .filter((t) => t.distance_m > 0 && t.distance_m <= 100 && t.time_s > 0)
+    .slice(0, 6);
+  if (!times.length) throw new Error("Enter a sprint time.");
+  const like = { kind: exercise.sprint_kind, total_kg: sled + added };
+  return insertSprint(createServiceRoleClient(), {
     athlete_id: athleteId,
     date: exercise.date,
     session_id: exercise.session_id,
     session_exercise_id: exercise.id,
     kind: exercise.sprint_kind,
     context: exercise.sprint_kind === "lv_assessment" ? "testing" : "training",
-    distance_m: distance,
     sled_mass_kg: sled,
     added_kg: added,
-    time_s: Number(input.time_s),
     attempt_no: nextAttemptNo(attempts, athleteId, exercise.date, like),
     entered_by: "athlete",
     verified: false,
-  }, settings);
+  }, times, settings);
 }
 
 async function ownUnverified(athleteId: string, attemptId: string): Promise<boolean> {

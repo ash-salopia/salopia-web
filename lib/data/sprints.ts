@@ -2,10 +2,10 @@ import { createClient } from "@/lib/supabase-browser";
 import { getOrgSettings, updateOrgSettings } from "@/lib/data/settings";
 import { getMyOrganisationId } from "@/lib/data/athletes";
 import {
-  ATTEMPT_COLUMNS, insertAttempt, updateAttempt, deleteAttempt, listAthleteAttempts, normPrescription,
+  ATTEMPT_COLUMNS, insertSprint, updateAttempt, deleteAttempt, listAthleteAttempts, normPrescription, refreshBaselines, listExternalBaselines,
   type NewAttempt, type AttemptPatch,
 } from "@/lib/data/sprint-core";
-import type { SprintAttempt, SprintKind, SprintPrescription, SprintSettings, SprintDecision } from "@/lib/sprint";
+import type { SprintAttempt, SprintKind, SprintPrescription, SprintSettings, SprintDecision, ExternalBaseline } from "@/lib/sprint";
 import { SPRINT_KIND_LABEL } from "@/lib/sprint";
 
 // Coach side of resisted sprints (0143). RLS scopes every table here to
@@ -47,8 +47,24 @@ export async function listSprintAttemptsFor(athleteIds: string[]): Promise<Sprin
   }));
 }
 
-export async function addSprintAttempt(a: Omit<NewAttempt, "entered_by" | "verified_by">, settings: SprintSettings): Promise<SprintAttempt> {
-  return insertAttempt(createClient(), { ...a, entered_by: "coach", verified: true, verified_by: await myCoachId() }, settings);
+// One sprint: a row per distance timed (split gates).
+export async function addSprint(
+  base: Omit<NewAttempt, "entered_by" | "verified_by" | "distance_m" | "time_s">,
+  times: { distance_m: number; time_s: number }[],
+  settings: SprintSettings
+): Promise<SprintAttempt[]> {
+  return insertSprint(createClient(), { ...base, entered_by: "coach", verified: true, verified_by: await myCoachId() }, times, settings);
+}
+
+// Unresisted times from Testing (e.g. "10m Sprint"), used as baselines.
+export async function listSprintExternal(athleteId: string): Promise<ExternalBaseline[]> {
+  return listExternalBaselines(createClient(), athleteId);
+}
+
+// Picks up Testing results (e.g. a new "10m Sprint" test) as baselines for
+// sled sprints logged before them. Returns how many changed.
+export async function refreshSprintBaselines(athleteId: string, settings: SprintSettings): Promise<number> {
+  return refreshBaselines(createClient(), athleteId, settings);
 }
 
 export async function editSprintAttempt(id: string, patch: AttemptPatch, settings: SprintSettings): Promise<SprintAttempt> {
@@ -123,6 +139,7 @@ export async function addSprintPrescription(p: {
   decision: SprintDecision;
   emphasis: string;
   notes: string;
+  guideline: "youth" | "adult";
 }): Promise<SprintPrescription> {
   if (!(p.total_kg >= 0)) throw new Error("Enter the total sled mass.");
   if (p.total_kg > 0 && p.total_kg < p.empty_sled_kg) throw new Error("Total sled mass can't be less than the empty sled.");
@@ -141,19 +158,20 @@ export interface StationAthlete {
   id: string;
   name: string;
   group: string;
+  date_of_birth: string | null;
   // Today's programmed sprint exercises, if any.
   exercises: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number }[];
 }
 
-export async function listStationAthletes(date: string): Promise<{ scheduled: StationAthlete[]; all: { id: string; name: string; group: string }[] }> {
+export async function listStationAthletes(date: string): Promise<{ scheduled: StationAthlete[]; all: Omit<StationAthlete, "exercises">[] }> {
   const supabase = createClient();
   const [{ data: athletes, error: aErr }, { data: sessions, error: sErr }] = await Promise.all([
-    supabase.from("athletes").select("id, name, \"group\"").eq("archived", false).order("name"),
+    supabase.from("athletes").select("id, name, \"group\", date_of_birth").eq("archived", false).order("name"),
     supabase.from("sessions").select("id, athlete_id, session_exercises(id, name, sprint_kind, sets, opted_out)").eq("date", date),
   ]);
   if (aErr) throw aErr;
   if (sErr && !/sprint_kind/.test(sErr.message)) throw sErr;
-  const all = (athletes ?? []).map((a: any) => ({ id: a.id, name: a.name, group: a.group ?? "" }));
+  const all = (athletes ?? []).map((a: any) => ({ id: a.id, name: a.name, group: a.group ?? "", date_of_birth: a.date_of_birth ?? null }));
   const byId = new Map<string, StationAthlete>();
   for (const s of (sessions ?? []) as any[]) {
     for (const e of s.session_exercises ?? []) {

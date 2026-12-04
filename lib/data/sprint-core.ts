@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { baselineUpdates, findBaseline, type SprintAttempt, type SprintKind, type SprintSettings } from "@/lib/sprint";
+import { baselineUpdates, findBaseline, sprintDistanceFromName, type ExternalBaseline, type SprintAttempt, type SprintKind, type SprintSettings } from "@/lib/sprint";
 import { emptyPSSetLog, type PSSetLog } from "@/lib/ps-metrics";
 
 // Saving side of resisted sprints (0143), shared by the coach screens
@@ -16,8 +16,9 @@ import { emptyPSSetLog, type PSSetLog } from "@/lib/ps-metrics";
 //     (time, and sled load), so session completion, the athlete's history
 //     and the existing Power/Speed charts see sprint attempts too.
 
-export const ATTEMPT_COLUMNS =
-  "id, athlete_id, date, session_id, session_exercise_id, kind, context, distance_m, sled_mass_kg, added_kg, total_kg, time_s, attempt_no, competent, valid, verified, verified_by, verified_at, entered_by, coach_comment, protocol, baseline_time_s, baseline_date, created_at";
+// "*" so reads keep working whichever later columns (0144 rep_group,
+// baseline_source) are present.
+export const ATTEMPT_COLUMNS = "*";
 
 export interface NewAttempt {
   athlete_id: string;
@@ -70,13 +71,18 @@ export function checkAttempt(a: Pick<NewAttempt, "kind" | "time_s" | "distance_m
   return null;
 }
 
-export async function insertAttempt(sb: SupabaseClient, a: NewAttempt, settings: SprintSettings): Promise<SprintAttempt> {
+export async function insertAttempt(
+  sb: SupabaseClient,
+  a: NewAttempt,
+  settings: SprintSettings,
+  opts: { repGroup?: string | null; skipSync?: boolean } = {}
+): Promise<SprintAttempt> {
   const sled = a.kind === "unresisted" ? 0 : a.sled_mass_kg;
   const added = a.kind === "unresisted" ? 0 : a.added_kg;
   const problem = checkAttempt({ ...a, sled_mass_kg: sled, added_kg: added });
   if (problem) throw new Error(problem);
-  const history = await listAthleteAttempts(sb, a.athlete_id);
-  const baseline = a.kind === "unresisted" ? null : findBaseline(history, a, settings.baseline_days);
+  const [history, external] = await Promise.all([listAthleteAttempts(sb, a.athlete_id), listExternalBaselines(sb, a.athlete_id)]);
+  const baseline = a.kind === "unresisted" ? null : findBaseline(history, a, settings.baseline_days, external);
   const verified = a.verified ?? a.entered_by === "coach";
   const { data, error } = await sb
     .from("sprint_attempts")
@@ -102,13 +108,16 @@ export async function insertAttempt(sb: SupabaseClient, a: NewAttempt, settings:
       protocol: a.protocol ?? "",
       baseline_time_s: baseline?.time_s ?? null,
       baseline_date: baseline?.date ?? null,
+      ...(baseline ? { baseline_source: baseline.source } : {}),
+      ...(opts.repGroup ? { rep_group: opts.repGroup } : {}),
     })
     .select(ATTEMPT_COLUMNS)
     .single();
   if (error) throw error;
   const saved = toNum(data);
-  if (saved.kind === "unresisted") await refreshBaselines(sb, saved.athlete_id, settings);
-  if (saved.session_exercise_id) await syncExerciseLog(sb, saved.session_exercise_id);
+  if (opts.skipSync) return saved;
+  await refreshBaselines(sb, saved.athlete_id, settings);
+  if (saved.session_exercise_id) await syncExerciseLog(sb, saved.session_exercise_id, settings.distance_m);
   return saved;
 }
 
@@ -132,7 +141,7 @@ export async function updateAttempt(sb: SupabaseClient, id: string, patch: Attem
   if (error) throw error;
   const saved = toNum(data);
   await refreshBaselines(sb, saved.athlete_id, settings);
-  if (saved.session_exercise_id) await syncExerciseLog(sb, saved.session_exercise_id);
+  if (saved.session_exercise_id) await syncExerciseLog(sb, saved.session_exercise_id, settings.distance_m);
   return saved;
 }
 
@@ -142,29 +151,86 @@ export async function deleteAttempt(sb: SupabaseClient, id: string, settings: Sp
   const { error } = await sb.from("sprint_attempts").delete().eq("id", id);
   if (error) throw error;
   if (before.kind === "unresisted") await refreshBaselines(sb, before.athlete_id, settings);
-  if (before.session_exercise_id) await syncExerciseLog(sb, before.session_exercise_id);
+  if (before.session_exercise_id) await syncExerciseLog(sb, before.session_exercise_id, settings.distance_m);
 }
 
-export async function refreshBaselines(sb: SupabaseClient, athleteId: string, settings: SprintSettings): Promise<void> {
-  const all = await listAthleteAttempts(sb, athleteId);
-  for (const u of baselineUpdates(all, settings.baseline_days)) {
-    const { error } = await sb.from("sprint_attempts").update({ baseline_time_s: u.baseline_time_s, baseline_date: u.baseline_date }).eq("id", u.id);
+// Re-checks every sled sprint's stored baseline (logged unresisted sprints
+// and Testing results), saving only the ones that changed. Returns how
+// many changed.
+export async function refreshBaselines(sb: SupabaseClient, athleteId: string, settings: SprintSettings): Promise<number> {
+  const [all, external] = await Promise.all([listAthleteAttempts(sb, athleteId), listExternalBaselines(sb, athleteId)]);
+  const updates = baselineUpdates(all, settings.baseline_days, external);
+  for (const u of updates) {
+    const { error } = await sb.from("sprint_attempts").update({ baseline_time_s: u.baseline_time_s, baseline_date: u.baseline_date, baseline_source: u.baseline_source }).eq("id", u.id);
     if (error) throw error;
   }
+  return updates.length;
 }
 
-// The exercise's log, rebuilt from its attempts: one done set per attempt
-// (attempt order), padded with empty sets up to what was prescribed.
-// Invalid attempts still count as done sprints (they were run).
-export async function syncExerciseLog(sb: SupabaseClient, sessionExerciseId: string): Promise<void> {
-  const [{ data: ex }, { data: rows }] = await Promise.all([
+// Unresisted times from Testing (e.g. a "10m Sprint" test): the best
+// trial per test session, for metrics whose name gives a distance.
+export async function listExternalBaselines(sb: SupabaseClient, athleteId: string): Promise<ExternalBaseline[]> {
+  const { data, error } = await sb
+    .from("test_sessions")
+    .select("date, test_results(value, test_metrics(name, unit))")
+    .eq("athlete_id", athleteId);
+  if (error) return [];
+  const best = new Map<string, ExternalBaseline>();
+  for (const ts of (data ?? []) as any[]) {
+    for (const r of ts.test_results ?? []) {
+      const m = r.test_metrics;
+      const distance = m ? sprintDistanceFromName(String(m.name ?? "")) : null;
+      const unit = String(m?.unit ?? "").trim().toLowerCase();
+      const v = Number(r.value);
+      if (distance == null || !(v > 0) || (unit && unit !== "s" && unit !== "sec" && unit !== "secs")) continue;
+      const k = `${ts.date}|${distance}`;
+      const cur = best.get(k);
+      if (!cur || v < cur.time_s) best.set(k, { date: ts.date, distance_m: distance, time_s: v });
+    }
+  }
+  return [...best.values()];
+}
+
+// Saves one sprint: a row per distance timed (split gates), sharing an
+// attempt number and rep_group. Blank distances are simply not timed.
+export async function insertSprint(
+  sb: SupabaseClient,
+  base: Omit<NewAttempt, "distance_m" | "time_s">,
+  times: { distance_m: number; time_s: number }[],
+  settings: SprintSettings
+): Promise<SprintAttempt[]> {
+  const list = times.filter((t) => t.time_s > 0);
+  if (!list.length) throw new Error("Enter at least one time.");
+  const group = list.length > 1 ? crypto.randomUUID() : null;
+  const out: SprintAttempt[] = [];
+  for (const t of list) {
+    out.push(await insertAttempt(sb, { ...base, ...t }, settings, { repGroup: group, skipSync: true }));
+  }
+  await refreshBaselines(sb, base.athlete_id, settings);
+  if (base.session_exercise_id) await syncExerciseLog(sb, base.session_exercise_id, settings.distance_m);
+  const ids = new Set(out.map((a) => a.id));
+  return (await listAthleteAttempts(sb, base.athlete_id)).filter((a) => ids.has(a.id));
+}
+
+// The exercise's log, rebuilt from its attempts: one done set per sprint
+// (split times of one sprint are one set; the main distance's time is
+// shown), padded with empty sets up to what was prescribed. Invalid
+// attempts still count as done sprints (they were run).
+export async function syncExerciseLog(sb: SupabaseClient, sessionExerciseId: string, mainDistance = 10): Promise<void> {
+  const [{ data: ex }, { data: all }] = await Promise.all([
     sb.from("session_exercises").select("sets, reps").eq("id", sessionExerciseId).maybeSingle(),
-    sb.from("sprint_attempts").select("kind, total_kg, time_s, attempt_no, created_at").eq("session_exercise_id", sessionExerciseId)
+    sb.from("sprint_attempts").select("*").eq("session_exercise_id", sessionExerciseId)
       .order("created_at", { ascending: true }),
   ]);
   if (!ex) return;
   const reps = parseInt(String(ex.reps ?? "")) || 1;
-  const log: PSSetLog[] = (rows ?? []).map((r: any) => {
+  const byRep = new Map<string, any[]>();
+  for (const r of (all ?? []) as any[]) {
+    const k = r.rep_group ?? r.id;
+    byRep.set(k, [...(byRep.get(k) ?? []), r]);
+  }
+  const rows = [...byRep.values()].map((g) => g.find((r) => Number(r.distance_m) === mainDistance) ?? g[g.length - 1]);
+  const log: PSSetLog[] = rows.map((r: any) => {
     const set = emptyPSSetLog(reps);
     set.done = true;
     set.single_value = true;

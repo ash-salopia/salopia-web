@@ -51,8 +51,12 @@ export interface SprintAttempt {
   protocol: string;
   baseline_time_s: number | null;
   baseline_date: string | null;
+  baseline_source?: "sprint" | "testing" | null; // 0144
+  rep_group?: string | null; // 0144 — split times from the same sprint share this
   created_at: string;
 }
+
+export type SprintGuideline = "youth" | "adult";
 
 export interface SprintPrescription {
   id: string;
@@ -69,6 +73,7 @@ export interface SprintPrescription {
   decision: SprintDecision;
   emphasis: string;
   notes: string;
+  guideline?: SprintGuideline | null; // 0144
 }
 
 export type SprintDecision = "initial" | "maintain" | "increase" | "reduce" | "change_emphasis" | "retest";
@@ -91,12 +96,17 @@ export interface SprintZone {
 }
 
 export interface SprintSettings {
-  empty_sled_kg: number;
-  distance_m: number;
+  empty_sled_kg: number;    // the usual sled - can be changed per sprint
+  distance_m: number;       // main distance (prescriptions, PB cards)
+  distances: number[];      // distances offered for timing (split gates), e.g. 5, 10, 20
   test_loads: number[];     // suggested total sled masses for formal testing
   zones: SprintZone[];      // in order, lowest first
-  default_zone_min: number; // default target zone (% velocity reduction)
+  default_zone_min: number; // adult default target zone (% velocity reduction)
   default_zone_max: number;
+  youth_zone_min: number;   // youth default target zone - lighter, for safety and technique
+  youth_zone_max: number;
+  youth_caution_pct: number; // youth: warn above this reduction
+  default_guideline: SprintGuideline; // used when an athlete's age isn't known
   baseline_days: number;    // how old an unresisted result can be and still count as the baseline
 }
 
@@ -112,10 +122,15 @@ export const DEFAULT_SPRINT_ZONES: SprintZone[] = [
 export const DEFAULT_SPRINT_SETTINGS: SprintSettings = {
   empty_sled_kg: 15,
   distance_m: 10,
+  distances: [5, 10, 20],
   test_loads: [15, 20, 25, 30, 35],
   zones: DEFAULT_SPRINT_ZONES,
   default_zone_min: 20,
   default_zone_max: 30,
+  youth_zone_min: 10,
+  youth_zone_max: 20,
+  youth_caution_pct: 30,
+  default_guideline: "youth",
   baseline_days: 28,
 };
 
@@ -132,15 +147,56 @@ export function normaliseSprintSettings(raw: unknown): SprintSettings {
   const loads = Array.isArray(r.test_loads)
     ? r.test_loads.map(Number).filter((n) => isFinite(n) && n >= 0)
     : DEFAULT_SPRINT_SETTINGS.test_loads;
+  const distance = num(r.distance_m, DEFAULT_SPRINT_SETTINGS.distance_m);
+  const dists = (Array.isArray(r.distances) ? r.distances.map(Number) : DEFAULT_SPRINT_SETTINGS.distances).filter((n) => isFinite(n) && n > 0 && n <= 100);
   return {
     empty_sled_kg: num(r.empty_sled_kg, DEFAULT_SPRINT_SETTINGS.empty_sled_kg),
-    distance_m: num(r.distance_m, DEFAULT_SPRINT_SETTINGS.distance_m),
+    distance_m: distance,
+    distances: [...new Set([...dists, distance])].sort((a, b) => a - b),
     test_loads: loads.length ? loads : DEFAULT_SPRINT_SETTINGS.test_loads,
     zones,
     default_zone_min: num(r.default_zone_min, DEFAULT_SPRINT_SETTINGS.default_zone_min),
     default_zone_max: num(r.default_zone_max, DEFAULT_SPRINT_SETTINGS.default_zone_max),
+    youth_zone_min: num(r.youth_zone_min, DEFAULT_SPRINT_SETTINGS.youth_zone_min),
+    youth_zone_max: num(r.youth_zone_max, DEFAULT_SPRINT_SETTINGS.youth_zone_max),
+    youth_caution_pct: num(r.youth_caution_pct, DEFAULT_SPRINT_SETTINGS.youth_caution_pct),
+    default_guideline: r.default_guideline === "adult" ? "adult" : "youth",
     baseline_days: Math.max(1, num(r.baseline_days, DEFAULT_SPRINT_SETTINGS.baseline_days)),
   };
+}
+
+// ── Youth / adult guidelines ─────────────────────────────────────────────────
+// The velocity-reduction % already individualises the load (a smaller or
+// slower athlete reaches the same % at fewer kg). What changes for youth
+// is the target: a lighter default zone, and a caution flag above a set
+// reduction, for safety and technique. The coach's choice on the
+// prescription wins; otherwise age (under 18 = youth), otherwise the
+// account default.
+
+export function ageOn(dob: string | null | undefined, date: string): number | null {
+  if (!dob) return null;
+  const b = new Date(`${dob}T00:00:00Z`);
+  const d = new Date(`${date}T00:00:00Z`);
+  if (isNaN(b.getTime()) || isNaN(d.getTime())) return null;
+  let age = d.getUTCFullYear() - b.getUTCFullYear();
+  if (d.getUTCMonth() < b.getUTCMonth() || (d.getUTCMonth() === b.getUTCMonth() && d.getUTCDate() < b.getUTCDate())) age--;
+  return age;
+}
+
+export function guidelineFor(prescription: Pick<SprintPrescription, "guideline"> | null, dob: string | null | undefined, settings: SprintSettings, today: string): SprintGuideline {
+  if (prescription?.guideline) return prescription.guideline;
+  const age = ageOn(dob, today);
+  if (age != null) return age < 18 ? "youth" : "adult";
+  return settings.default_guideline;
+}
+
+export function defaultZone(g: SprintGuideline, settings: SprintSettings): [number, number] {
+  return g === "youth" ? [settings.youth_zone_min, settings.youth_zone_max] : [settings.default_zone_min, settings.default_zone_max];
+}
+
+// Reduction above which a youth sprint is flagged (null for adults).
+export function cautionPct(g: SprintGuideline, settings: SprintSettings): number | null {
+  return g === "youth" ? settings.youth_caution_pct : null;
 }
 
 export function zoneFor(pct: number | null, zones: SprintZone[]): SprintZone | null {
@@ -198,40 +254,65 @@ const dayNum = (d: string) => Math.round(Date.parse(`${d}T00:00:00Z`) / 86400000
 export interface Baseline {
   time_s: number;
   date: string;
+  source: "sprint" | "testing";
+}
+
+// An unresisted time from outside sprint logging - a Testing result such
+// as "10m Sprint" (best trial of that test session).
+export interface ExternalBaseline {
+  date: string;
+  distance_m: number;
+  time_s: number;
+}
+
+// "10m Sprint" -> 10, "20 m sprint" -> 20. Flying sprints aren't from a
+// standing start, so they're not a comparable baseline.
+export function sprintDistanceFromName(name: string): number | null {
+  const n = name.toLowerCase();
+  if (!/sprint/.test(n) || /flying|resist|sled|split|curve|repeat|rsa/.test(n)) return null;
+  const m = n.match(/(\d+(?:\.\d+)?)\s*m\b/);
+  return m ? Number(m[1]) : null;
 }
 
 // The unresisted result a resisted attempt is compared with: from the
 // most recent day (on or before the attempt, within baselineDays) with a
-// qualifying unresisted sprint over the same distance, the fastest one.
+// qualifying unresisted sprint - logged here or a Testing result - over
+// the same distance, the fastest one that day.
 export function findBaseline(
   attempts: SprintAttempt[],
   at: { date: string; distance_m: number },
-  baselineDays: number
+  baselineDays: number,
+  external: ExternalBaseline[] = []
 ): Baseline | null {
   const target = dayNum(at.date);
-  const pool = attempts.filter(
-    (a) => a.kind === "unresisted" && qualifies(a) && Number(a.distance_m) === Number(at.distance_m) &&
-      dayNum(a.date) <= target && target - dayNum(a.date) <= baselineDays
-  );
+  const inWindow = (d: string) => dayNum(d) <= target && target - dayNum(d) <= baselineDays;
+  const pool: { date: string; time_s: number; source: "sprint" | "testing" }[] = [
+    ...attempts
+      .filter((a) => a.kind === "unresisted" && qualifies(a) && Number(a.distance_m) === Number(at.distance_m) && inWindow(a.date))
+      .map((a) => ({ date: a.date, time_s: Number(a.time_s), source: "sprint" as const })),
+    ...external
+      .filter((e) => Number(e.distance_m) === Number(at.distance_m) && e.time_s > 0 && inWindow(e.date))
+      .map((e) => ({ date: e.date, time_s: Number(e.time_s), source: "testing" as const })),
+  ];
   if (!pool.length) return null;
   const latest = pool.reduce((d, a) => (a.date > d ? a.date : d), pool[0].date);
   const best = pool.filter((a) => a.date === latest).sort(byTime)[0];
-  return { time_s: Number(best.time_s), date: latest };
+  return { time_s: best.time_s, date: latest, source: best.source };
 }
 
-// After unresisted sprints change, the resisted attempts whose stored
-// baseline is now different (so the caller can save just those).
-export function baselineUpdates(attempts: SprintAttempt[], baselineDays: number) {
-  const out: { id: string; baseline_time_s: number | null; baseline_date: string | null }[] = [];
+// The resisted attempts whose stored baseline is now different (so the
+// caller can save just those).
+export function baselineUpdates(attempts: SprintAttempt[], baselineDays: number, external: ExternalBaseline[] = []) {
+  const out: { id: string; baseline_time_s: number | null; baseline_date: string | null; baseline_source: "sprint" | "testing" | null }[] = [];
   for (const a of attempts) {
     if (!isSled(a.kind)) continue;
-    const b = findBaseline(attempts, a, baselineDays);
+    const b = findBaseline(attempts, a, baselineDays, external);
     const t = b?.time_s ?? null;
     const d = b?.date ?? null;
-    if (Number(a.baseline_time_s ?? NaN) !== Number(t ?? NaN) || (a.baseline_date ?? null) !== d) {
-      if (!(a.baseline_time_s == null && t == null && a.baseline_date == null && d == null)) {
-        out.push({ id: a.id, baseline_time_s: t, baseline_date: d });
-      }
+    const src = b?.source ?? null;
+    const same = Number(a.baseline_time_s ?? NaN) === Number(t ?? NaN) || (a.baseline_time_s == null && t == null);
+    if (!same || (a.baseline_date ?? null) !== d || (a.baseline_source ?? null) !== src) {
+      out.push({ id: a.id, baseline_time_s: t, baseline_date: d, baseline_source: src });
     }
   }
   return out;
@@ -277,14 +358,14 @@ export interface TestRow {
 // The testing table for one day: the fastest valid, competent attempt at
 // each condition, with velocity and reduction against that day's (or the
 // latest in-window) unresisted best.
-export function testTable(attempts: SprintAttempt[], date: string, baselineDays: number, distanceM = 10): TestRow[] {
+export function testTable(attempts: SprintAttempt[], date: string, baselineDays: number, distanceM = 10, external: ExternalBaseline[] = []): TestRow[] {
   const day = attempts.filter((a) => a.date === date && Number(a.distance_m) === Number(distanceM));
   const groups = new Map<string, SprintAttempt[]>();
   for (const a of day) {
     const k = comparableKey(a);
     groups.set(k, [...(groups.get(k) ?? []), a]);
   }
-  const baseline = findBaseline(attempts, { date, distance_m: distanceM }, baselineDays);
+  const baseline = findBaseline(attempts, { date, distance_m: distanceM }, baselineDays, external);
   const rows: TestRow[] = [];
   for (const list of groups.values()) {
     const ok = list.filter(qualifies).sort(byTime);
@@ -298,6 +379,20 @@ export function testTable(attempts: SprintAttempt[], date: string, baselineDays:
       velocity: averageVelocity(Number(best.distance_m), Number(best.time_s)),
       reductionPct: sled && baseline ? velocityReductionPct(baseline.time_s, Number(best.time_s)) : sled ? null : 0,
       attempts: list.length,
+    });
+  }
+  // No unresisted sprint that day but a recent one (or a Testing result)
+  // is the baseline: show it as the 0kg row so the profile is complete.
+  if (baseline && !rows.some((r) => r.total_kg === 0) && rows.length) {
+    rows.push({
+      total_kg: 0, added_kg: 0, attempts: 0, reductionPct: 0,
+      velocity: averageVelocity(distanceM, baseline.time_s),
+      best: {
+        id: `baseline-${baseline.date}`, athlete_id: "", date: baseline.date, session_id: null, session_exercise_id: null,
+        kind: "unresisted", context: "testing", distance_m: distanceM, sled_mass_kg: 0, added_kg: 0, total_kg: 0,
+        time_s: baseline.time_s, attempt_no: 0, competent: true, valid: true, verified: true, entered_by: "coach",
+        coach_comment: "", protocol: baseline.source, baseline_time_s: null, baseline_date: null, created_at: "",
+      },
     });
   }
   return rows.sort((a, b) => a.total_kg - b.total_kg);
@@ -453,8 +548,7 @@ export interface SprintProgressRow {
 }
 
 export interface SprintReport {
-  unresisted: SprintProgressRow | null;
-  resisted: SprintProgressRow[];
+  rows: SprintProgressRow[]; // unresisted first, then sled loads; each distance its own row
   pbs: { date: string; label: string; time_s: number }[];
   prescriptions: { date: string; total_kg: number; decision: SprintDecision; emphasis: string; notes: string }[];
   competencies: { date: string; label: string }[];
@@ -482,7 +576,7 @@ export function buildSprintReport(
     if (!days.length) return null;
     const best = [...days].sort((a, b) => Number(a.best.time_s) - Number(b.best.time_s))[0];
     return {
-      label: loadLabel(like),
+      label: conditionLabel(like),
       total_kg: isSled(like.kind) ? Number(like.total_kg) : 0,
       distance_m: Number(like.distance_m),
       start: days[0],
@@ -495,13 +589,12 @@ export function buildSprintReport(
 
   const seen = new Map<string, SprintAttempt>();
   for (const a of rangeCounted) if (!seen.has(comparableKey(a))) seen.set(comparableKey(a), a);
-  const rows = [...seen.values()].map(row).filter((r): r is SprintProgressRow => !!r);
-  const unresisted = rows.filter((r) => r.total_kg === 0 && r.label === "Unresisted").sort((a, b) => a.distance_m - b.distance_m)[0] ?? null;
-  const resisted = rows.filter((r) => r.label !== "Unresisted").sort((a, b) => a.total_kg - b.total_kg);
+  const rows = [...seen.values()].map(row).filter((r): r is SprintProgressRow => !!r)
+    .sort((a, b) => a.total_kg - b.total_kg || a.distance_m - b.distance_m);
 
   const pbs: SprintReport["pbs"] = [];
   for (const a of counted) {
-    if (inRange(a.date) && isNewPB(a, counted)) pbs.push({ date: a.date, label: loadLabel(a), time_s: Number(a.time_s) });
+    if (inRange(a.date) && isNewPB(a, counted)) pbs.push({ date: a.date, label: conditionLabel(a), time_s: Number(a.time_s) });
   }
 
   const competencies: SprintReport["competencies"] = [];
@@ -511,23 +604,22 @@ export function buildSprintReport(
   }
   for (const a of firstCompetent.values()) {
     const hadNotYet = history.some((x) => comparableKey(x) === comparableKey(a) && !x.competent && chrono(x, a) < 0);
-    if (inRange(a.date) && hadNotYet) competencies.push({ date: a.date, label: `Competent at ${loadLabel(a).toLowerCase()}` });
+    if (inRange(a.date) && hadNotYet) competencies.push({ date: a.date, label: `Competent at ${loadLabel(a).toLowerCase()} (${Number(a.distance_m)}m)` });
   }
 
   const presc = [...prescriptions].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const prescInRange = presc.filter((p) => inRange(p.created_at.slice(0, 10)));
   const comments: SprintReport["comments"] = [
-    ...history.filter((a) => inRange(a.date) && a.coach_comment.trim()).map((a) => ({ date: a.date, label: loadLabel(a), text: a.coach_comment.trim() })),
+    ...history.filter((a) => inRange(a.date) && a.coach_comment.trim()).map((a) => ({ date: a.date, label: conditionLabel(a), text: a.coach_comment.trim() })),
     ...prescInRange.filter((p) => p.notes.trim()).map((p) => ({ date: p.created_at.slice(0, 10), label: DECISION_LABEL[p.decision] ?? "Review", text: p.notes.trim() })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
   const latest = presc.filter((p) => !end || p.created_at.slice(0, 10) <= end).pop();
   const priorities = latest ? [latest.emphasis.trim()].filter(Boolean).join(" ") : "";
 
-  if (!unresisted && !resisted.length && !prescInRange.length && !comments.length) return null;
+  if (!rows.length && !prescInRange.length && !comments.length) return null;
   return {
-    unresisted,
-    resisted,
+    rows,
     pbs,
     prescriptions: prescInRange.map((p) => ({ date: p.created_at.slice(0, 10), total_kg: Number(p.total_kg), decision: p.decision, emphasis: p.emphasis, notes: p.notes })),
     competencies: competencies.sort((a, b) => a.date.localeCompare(b.date)),
@@ -536,9 +628,19 @@ export function buildSprintReport(
   };
 }
 
-// Next attempt number for an athlete / day / condition.
-export function nextAttemptNo(attempts: SprintAttempt[], athleteId: string, date: string, like: Pick<SprintAttempt, "kind" | "distance_m" | "total_kg">): number {
-  const key = comparableKey(like);
-  const same = attempts.filter((a) => a.athlete_id === athleteId && a.date === date && comparableKey(a) === key);
+// Next attempt (rep) number for an athlete / day / load - shared by every
+// split distance timed in the same sprint.
+export function nextAttemptNo(attempts: SprintAttempt[], athleteId: string, date: string, like: Pick<SprintAttempt, "kind" | "total_kg">): number {
+  const load = (a: Pick<SprintAttempt, "kind" | "total_kg">) => (isSled(a.kind) ? `sled|${Number(a.total_kg)}` : "free");
+  const same = attempts.filter((a) => a.athlete_id === athleteId && a.date === date && load(a) === load(like));
   return same.reduce((n, a) => Math.max(n, a.attempt_no), 0) + 1;
+}
+
+// Distances timed on a day (for the testing results view).
+export function distancesOn(attempts: SprintAttempt[], date: string): number[] {
+  return [...new Set(attempts.filter((a) => a.date === date).map((a) => Number(a.distance_m)))].sort((a, b) => a - b);
+}
+
+export function conditionLabel(a: Pick<SprintAttempt, "kind" | "total_kg" | "distance_m">): string {
+  return `${loadLabel(a)} · ${Number(a.distance_m)}m`;
 }
