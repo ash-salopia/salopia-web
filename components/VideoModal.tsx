@@ -73,7 +73,9 @@ const PREF_KEY = "visbuild.exerciseVideo.pref.v1";
 function readPref(): { gender: string; angle: string } {
   try {
     const p = JSON.parse(localStorage.getItem(PREF_KEY) || "{}");
-    return { gender: p.gender === "female" ? "female" : "male", angle: p.angle === "side" ? "side" : "front" };
+    // One demonstrator only (no male/female switch - each switch is another
+    // video and more API calls); front/side stays.
+    return { gender: "male", angle: p.angle === "side" ? "side" : "front" };
   } catch {
     return { gender: "male", angle: "front" };
   }
@@ -210,20 +212,13 @@ function ProviderVideo({ videoRef, title }: { videoRef: ProviderRef; title?: str
             style={styles.video}
             aria-label={`${title || data.name || "Exercise"} demo video`}
           />
-          {(genders.length > 1 || angles.length > 1) && (
+          {angles.length > 1 && (
             <div style={styles.choiceRow}>
-              {genders.length > 1 &&
-                genders.map((g) => (
-                  <button key={g} style={{ ...styles.choice, ...(video!.gender === g ? styles.choiceOn : {}) }} onClick={() => choose({ gender: g })}>
-                    {g === "female" ? "Female" : "Male"}
-                  </button>
-                ))}
-              {angles.length > 1 &&
-                angles.map((a) => (
-                  <button key={a} style={{ ...styles.choice, ...(video!.angle === a ? styles.choiceOn : {}) }} onClick={() => choose({ angle: a })}>
-                    {a === "side" ? "Side" : "Front"}
-                  </button>
-                ))}
+              {angles.map((a) => (
+                <button key={a} style={{ ...styles.choice, ...(video!.angle === a ? styles.choiceOn : {}) }} onClick={() => choose({ angle: a })}>
+                  {a === "side" ? "Side" : "Front"}
+                </button>
+              ))}
             </div>
           )}
         </>
