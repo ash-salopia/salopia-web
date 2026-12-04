@@ -287,6 +287,7 @@ export async function startPlay(opts: { orgId: string; exerciseId: string; platf
     mode: opts.mode,
   });
   if (error) console.error("[musclewiki] play not recorded", error.message);
+  await recordUsage(opts.orgId, 0, 1, "video"); // the organisation's play count (admin page)
   return id;
 }
 
