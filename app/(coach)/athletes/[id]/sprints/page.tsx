@@ -7,14 +7,16 @@ import { createClient } from "@/lib/supabase-browser";
 import SprintTrainingPanel, { type SaveInput } from "@/components/sprint/SprintTrainingPanel";
 import SprintLVChart from "@/components/sprint/SprintLVChart";
 import {
-  getSprintSettings, listSprintAttempts, listSprintPrescriptions, addSprintAttempt, editSprintAttempt,
-  removeSprintAttempt, addSprintPrescription, addSprintLibraryEntries,
+  getSprintSettings, listSprintAttempts, listSprintPrescriptions, addSprint, editSprintAttempt,
+  removeSprintAttempt, addSprintPrescription, addSprintLibraryEntries, listSprintExternal, refreshSprintBaselines,
 } from "@/lib/data/sprints";
 import {
   testTable, testDates, testPoints, interpolateLoad, zoneFor, averageVelocity, attemptReduction, progressionFlags,
   dailyBests, comparableKey, loadLabel, timeImprovementPct, nextAttemptNo, addedFromTotal, isNewPB, formal,
+  distancesOn, guidelineFor, defaultZone, cautionPct, ageOn,
   DECISION_LABEL, REDUCTION_LABEL, SPRINT_KIND_LABEL,
   type SprintAttempt, type SprintPrescription, type SprintSettings, type SprintDecision, type SprintKind,
+  type ExternalBaseline, type SprintGuideline,
 } from "@/lib/sprint";
 import { todayISO } from "@/lib/date-utils";
 
@@ -29,6 +31,9 @@ const fmt = (n: number | null | undefined, d = 2) => (n == null || !isFinite(n) 
 export default function AthleteSprintsPage() {
   const { id: athleteId } = useParams<{ id: string }>();
   const [name, setName] = useState("");
+  const [dob, setDob] = useState<string | null>(null);
+  const [external, setExternal] = useState<ExternalBaseline[]>([]);
+  const [resDist, setResDist] = useState<number | null>(null);
   const [settings, setSettings] = useState<SprintSettings | null>(null);
   const [attempts, setAttempts] = useState<SprintAttempt[]>([]);
   const [prescriptions, setPrescriptions] = useState<SprintPrescription[]>([]);
@@ -46,14 +51,21 @@ export default function AthleteSprintsPage() {
   const load = useCallback(async () => {
     try {
       const sb = createClient();
-      const [st, at, pr, ath] = await Promise.all([
-        getSprintSettings(), listSprintAttempts(athleteId), listSprintPrescriptions(athleteId),
-        sb.from("athletes").select("name").eq("id", athleteId).single(),
+      const [st, pr, ath, ext] = await Promise.all([
+        getSprintSettings(), listSprintPrescriptions(athleteId),
+        sb.from("athletes").select("name, date_of_birth").eq("id", athleteId).single(),
+        listSprintExternal(athleteId),
       ]);
+      // Testing results added since (e.g. a new 10m Sprint test) become
+      // the baseline for sled sprints they now apply to.
+      await refreshSprintBaselines(athleteId, st).catch(() => 0);
+      const at = await listSprintAttempts(athleteId);
       setSettings(st);
       setAttempts(at);
       setPrescriptions(pr);
+      setExternal(ext);
       setName(ath.data?.name ?? "");
+      setDob(ath.data?.date_of_birth ?? null);
       setTestDate((d) => d || testDates(at)[0] || todayISO());
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Couldn't load";
@@ -65,14 +77,20 @@ export default function AthleteSprintsPage() {
   useEffect(() => { load(); }, [load]);
 
   const current = prescriptions[prescriptions.length - 1] ?? null;
-  const table = useMemo(() => (settings && testDate ? testTable(attempts, testDate, settings.baseline_days, settings.distance_m) : []), [attempts, testDate, settings]);
+  const dayDistances = useMemo(() => distancesOn(attempts, testDate), [attempts, testDate]);
+  const shownDist = resDist != null && dayDistances.includes(resDist) ? resDist : (settings && dayDistances.includes(settings.distance_m) ? settings.distance_m : dayDistances[0] ?? settings?.distance_m ?? 10);
+  const table = useMemo(() => (settings && testDate ? testTable(attempts, testDate, settings.baseline_days, shownDist, external) : []), [attempts, testDate, settings, shownDist, external]);
   const flags = useMemo(() => (settings ? progressionFlags(attempts, current, settings, todayISO()) : []), [attempts, current, settings]);
 
   if (loading) return <div style={s.page}><div style={s.muted}>Loading…</div></div>;
   if (!settings) return <div style={s.page}><div style={s.errorBox}>{error || "Couldn't load"}</div></div>;
 
-  const zoneMin = current?.zone_min_pct ?? settings.default_zone_min;
-  const zoneMax = current?.zone_max_pct ?? settings.default_zone_max;
+  const guideline = guidelineFor(current, dob, settings, todayISO());
+  const age = ageOn(dob, todayISO());
+  const [defMin, defMax] = defaultZone(guideline, settings);
+  const zoneMin = current?.zone_min_pct ?? defMin;
+  const zoneMax = current?.zone_max_pct ?? defMax;
+  const caution = cautionPct(guideline, settings);
   const points = testPoints(table);
   const baselineRow = table.find((r) => r.total_kg === 0) ?? null;
   const estimates = [zoneMin, (zoneMin + zoneMax) / 2, zoneMax]
@@ -96,13 +114,14 @@ export default function AthleteSprintsPage() {
 
   const saveTest = async (input: SaveInput) => {
     const kind: SprintKind = testCond === 0 ? "unresisted" : "lv_assessment";
-    const like = { kind, distance_m: settings.distance_m, total_kg: testCond === 0 ? 0 : input.sled_mass_kg + input.added_kg };
-    const saved = await addSprintAttempt({
-      athlete_id: athleteId, date: testDate, kind, context: "testing", distance_m: settings.distance_m,
-      sled_mass_kg: input.sled_mass_kg, added_kg: input.added_kg, time_s: input.time_s,
+    const like = { kind, total_kg: testCond === 0 ? 0 : input.sled_mass_kg + input.added_kg };
+    const saved = await addSprint({
+      athlete_id: athleteId, date: testDate, kind, context: "testing",
+      sled_mass_kg: input.sled_mass_kg, added_kg: input.added_kg,
       attempt_no: nextAttemptNo(attempts, athleteId, testDate, like),
-      competent: input.competent, valid: input.valid, coach_comment: input.coach_comment, protocol: `${settings.distance_m}m, ${settings.empty_sled_kg}kg sled`,
-    }, settings);
+      competent: input.competent, valid: input.valid, coach_comment: input.coach_comment,
+      protocol: `${input.times.map((t) => `${t.distance_m}m`).join("/")}${kind === "unresisted" ? "" : `, ${input.sled_mass_kg}kg sled`}`,
+    }, input.times, settings);
     setAttempts(await listSprintAttempts(athleteId));
     return saved;
   };
@@ -115,14 +134,16 @@ export default function AthleteSprintsPage() {
       setError(e instanceof Error ? e.message : "Couldn't save");
     }
   };
-  const del = async (a: SprintAttempt) => {
-    if (!confirm(`Delete this ${a.time_s}s sprint on ${a.date}? This can't be undone.`)) return;
-    await removeSprintAttempt(a.id, settings);
+  const del = async (rep: SprintAttempt[]) => {
+    if (!confirm(`Delete this sprint (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")}) on ${rep[0].date}? This can't be undone.`)) return;
+    for (const a of rep) await removeSprintAttempt(a.id, settings);
     setAttempts(await listSprintAttempts(athleteId));
   };
 
   const openForm = (preset: Partial<PrescForm> = {}) => setForm({
     decision: current ? "maintain" : "initial",
+    guideline,
+    sled_kg: String(current?.empty_sled_kg ?? settings.empty_sled_kg),
     total_kg: String(current?.total_kg ?? settings.empty_sled_kg),
     attempts: String(current?.attempts ?? 4),
     target_time_s: current?.target_time_s != null ? String(current.target_time_s) : "",
@@ -140,7 +161,7 @@ export default function AthleteSprintsPage() {
       await addSprintPrescription({
         athlete_id: athleteId,
         total_kg: total,
-        empty_sled_kg: settings.empty_sled_kg,
+        empty_sled_kg: parseFloat(form.sled_kg) || settings.empty_sled_kg,
         distance_m: settings.distance_m,
         attempts: parseInt(form.attempts) || 4,
         target_time_s: parseFloat(form.target_time_s) || null,
@@ -149,6 +170,7 @@ export default function AthleteSprintsPage() {
         decision: form.decision,
         emphasis: form.emphasis.trim(),
         notes: form.notes.trim(),
+        guideline: form.guideline,
       });
       setForm(null);
       setPrescriptions(await listSprintPrescriptions(athleteId));
@@ -190,13 +212,16 @@ export default function AthleteSprintsPage() {
         {current ? (
           <div style={s.statRow}>
             <Stat label="Total sled mass" value={`${current.total_kg} kg`} sub={`add ${addedFromTotal(current.total_kg, current.empty_sled_kg)} kg to the ${current.empty_sled_kg} kg sled`} />
-            <Stat label="Target zone" value={`${current.zone_min_pct ?? zoneMin}-${current.zone_max_pct ?? zoneMax}%`} sub={REDUCTION_LABEL} />
+            <Stat label="Target zone" value={`${current.zone_min_pct ?? zoneMin}-${current.zone_max_pct ?? zoneMax}%`} sub={`${guideline === "youth" ? "Youth" : "Adult"} guidelines`} />
             <Stat label="Attempts" value={String(current.attempts)} sub={`${current.distance_m} m`} />
             <Stat label="Target time" value={current.target_time_s ? `${fmt(current.target_time_s)}s` : "-"} />
             {current.emphasis && <Stat label="Emphasis" value={current.emphasis} />}
           </div>
         ) : (
-          <div style={s.muted}>No sled load prescribed yet. Run a formal test below, then choose a load - suggested loads are only estimates until you save one.</div>
+          <div style={s.muted}>
+            No sled load prescribed yet. Run a formal test below, then choose a load - suggested loads are only estimates until you save one.
+            {" "}Using <b>{guideline}</b> guidelines ({defMin}-{defMax}% target){age != null ? ` - age ${age}` : " - no date of birth, so the account default"}.
+          </div>
         )}
         {flags.length > 0 && (
           <div style={s.flags}>
@@ -218,6 +243,19 @@ export default function AthleteSprintsPage() {
                 <select style={s.input} value={form.decision} onChange={(e) => setForm({ ...form, decision: e.target.value as SprintDecision })}>
                   {(Object.keys(DECISION_LABEL) as SprintDecision[]).map((d) => <option key={d} value={d}>{DECISION_LABEL[d]}</option>)}
                 </select>
+              </label>
+              <label style={s.field}><span style={s.fieldLabel}>Guidelines</span>
+                <select style={s.input} value={form.guideline} onChange={(e) => {
+                  const g = e.target.value as SprintGuideline;
+                  const [mn, mx] = defaultZone(g, settings);
+                  setForm({ ...form, guideline: g, zone_min: String(mn), zone_max: String(mx) });
+                }}>
+                  <option value="youth">Youth (lighter target, caution above {settings.youth_caution_pct}%)</option>
+                  <option value="adult">Adult</option>
+                </select>
+              </label>
+              <label style={s.field}><span style={s.fieldLabel}>Sled (kg)</span>
+                <input style={s.input} inputMode="decimal" value={form.sled_kg} onChange={(e) => setForm({ ...form, sled_kg: e.target.value })} />
               </label>
               <label style={s.field}><span style={s.fieldLabel}>Total sled mass (kg)</span>
                 <input style={s.input} inputMode="decimal" value={form.total_kg} onChange={(e) => setForm({ ...form, total_kg: e.target.value })} />
@@ -241,8 +279,11 @@ export default function AthleteSprintsPage() {
             <label style={s.field}><span style={s.fieldLabel}>Coach notes (shown in reports)</span>
               <textarea style={{ ...s.input, minHeight: 60 }} value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} />
             </label>
+            {form.guideline === "youth" && parseFloat(form.zone_max) > settings.youth_caution_pct && (
+              <div style={s.warnText}>The zone goes above the youth guideline of {settings.youth_caution_pct}% reduction - make sure technique holds at this load.</div>
+            )}
             <div style={s.mutedSmall}>
-              {parseFloat(form.total_kg) > 0 ? `Plates: add ${addedFromTotal(parseFloat(form.total_kg) || 0, settings.empty_sled_kg)} kg to the ${settings.empty_sled_kg} kg sled. ` : ""}
+              {parseFloat(form.total_kg) > 0 ? `Plates: add ${addedFromTotal(parseFloat(form.total_kg) || 0, parseFloat(form.sled_kg) || settings.empty_sled_kg)} kg to the ${parseFloat(form.sled_kg) || settings.empty_sled_kg} kg sled. ` : ""}
               Saving adds a new prescription - earlier ones stay in the history.
             </div>
             <div style={s.btnRow}>
@@ -270,15 +311,21 @@ export default function AthleteSprintsPage() {
         </div>
         <div style={s.chips}>
           {conditions.map((kg) => {
-            const done = table.find((r) => r.total_kg === kg);
+            const done = table.find((r) => r.total_kg === kg && r.attempts > 0);
             return (
-              <button key={kg} style={{ ...s.chip, ...(testCond === kg ? s.chipOn : {}) }} onClick={() => setTestCond(kg)}>
+              <button key={kg} style={{ ...s.chip, ...(testCond === kg && !customLoad ? s.chipOn : {}) }} onClick={() => { setCustomLoad(""); setTestCond(kg); }}>
                 {kg === 0 ? "Unresisted" : `${kg} kg`}{done ? ` ✓ ${fmt(done.best.time_s)}s` : ""}
               </button>
             );
           })}
-          <input style={{ ...s.input, width: 90 }} inputMode="decimal" placeholder="Other kg" value={customLoad} onChange={(e) => setCustomLoad(e.target.value)} />
-          <button style={s.secondaryBtn} onClick={() => { const v = parseFloat(customLoad); if (v >= settings.empty_sled_kg) { setExtraLoads((x) => [...x, v]); setTestCond(v); setCustomLoad(""); } }}>Add load</button>
+          <input
+            style={{ ...s.input, width: 120, ...(customLoad && parseFloat(customLoad) === testCond ? { borderColor: "var(--accent)" } : {}) }}
+            inputMode="decimal"
+            placeholder="Other kg total"
+            value={customLoad}
+            onChange={(e) => { setCustomLoad(e.target.value); const v = parseFloat(e.target.value); if (v > 0) setTestCond(v); }}
+            onBlur={() => { const v = parseFloat(customLoad); if (v > 0) { setExtraLoads((x) => (x.includes(v) ? x : [...x, v])); setCustomLoad(""); } }}
+          />
         </div>
         <SprintTrainingPanel
           key={`test-${testDate}-${testCond}`}
@@ -289,13 +336,24 @@ export default function AthleteSprintsPage() {
           prescription={null}
           totalKg={testCond === 0 ? undefined : testCond}
           history={attempts}
+          external={external}
+          guideline={guideline}
           onSave={saveTest}
           onDelete={del}
         />
 
         {table.length > 0 && (
           <>
-            <div style={s.subHead}>Results · {testDate}</div>
+            <div style={s.cardHead}>
+              <div style={s.subHead}>Results · {testDate} · {shownDist}m</div>
+              {dayDistances.length > 1 && (
+                <div style={s.chips}>
+                  {dayDistances.map((d) => (
+                    <button key={d} style={{ ...s.smallBtn, ...(d === shownDist ? { borderColor: "var(--accent)", color: "var(--accent)" } : {}) }} onClick={() => setResDist(d)}>{d}m</button>
+                  ))}
+                </div>
+              )}
+            </div>
             <div style={s.tableWrap}>
               <table style={s.table}>
                 <thead>
@@ -310,8 +368,8 @@ export default function AthleteSprintsPage() {
                         <td style={s.td}>{r.total_kg ? `${r.added_kg} kg` : "-"}</td>
                         <td style={s.tdStrong}>{fmt(r.best.time_s)}s</td>
                         <td style={s.td}>{fmt(r.velocity)} m/s</td>
-                        <td style={s.td}>{r.total_kg ? (r.reductionPct != null ? `${r.reductionPct}%` : "no baseline") : "baseline"}</td>
-                        <td style={{ ...s.td, color: z?.color }}>{z?.label ?? ""}</td>
+                        <td style={s.td}>{r.total_kg ? (r.reductionPct != null ? `${r.reductionPct}%` : "no baseline") : r.attempts ? "baseline" : `baseline (${r.best.protocol === "testing" ? "Testing" : "sprint"} ${r.best.date})`}</td>
+                        <td style={{ ...s.td, color: z?.color }}>{z?.label ?? ""}{caution != null && (r.reductionPct ?? 0) > caution ? " ⚠ above youth guideline" : ""}</td>
                         <td style={s.td}>{r.attempts}</td>
                       </tr>
                     );
@@ -379,7 +437,10 @@ export default function AthleteSprintsPage() {
       {/* Every attempt */}
       <section style={s.card}>
         <div style={s.cardTitle}>All sprints</div>
-        <div style={s.muted}>Correct, invalidate or confirm any attempt. Only valid, competent, checked sprints count for PBs, reports and comparisons.</div>
+        <div style={s.muted}>
+          Correct, invalidate or confirm any attempt. Only valid, competent, checked sprints count for PBs, reports and comparisons.
+          {" "}<b>Competent</b> = technique held. <b>Valid timing</b> = the time can be trusted (clean start, gates fired, sled ran freely).
+        </div>
         {!attempts.length && <div style={s.muted}>No sprints recorded yet.</div>}
         {listed.map((a) => {
           const red = attemptReduction(a);
@@ -393,18 +454,19 @@ export default function AthleteSprintsPage() {
                   {isNewPB(a, attempts) && <span style={s.pbTag}>PB</span>}
                 </div>
                 <div style={s.mutedSmall}>
-                  {a.date} · {loadLabel(a)}{a.kind !== "unresisted" ? ` (+${a.added_kg} kg)` : ""} · {SPRINT_KIND_LABEL[a.kind]} · {a.context} · #{a.attempt_no} · {a.entered_by === "athlete" ? "athlete-entered" : "coach-entered"}
-                  {a.baseline_date ? ` · baseline ${fmt(a.baseline_time_s)}s (${a.baseline_date})` : a.kind !== "unresisted" ? " · no baseline" : ""}
+                  {a.date} · {Number(a.distance_m)}m · {loadLabel(a)}{a.kind !== "unresisted" ? ` (${a.sled_mass_kg} kg sled + ${a.added_kg} kg)` : ""} · {SPRINT_KIND_LABEL[a.kind]} · {a.context} · #{a.attempt_no} · {a.entered_by === "athlete" ? "athlete-entered" : "coach-entered"}
+                  {a.baseline_date ? ` · baseline ${fmt(a.baseline_time_s)}s (${a.baseline_source === "testing" ? "Testing, " : ""}${a.baseline_date})` : a.kind !== "unresisted" ? " · no baseline" : ""}
                 </div>
                 {a.coach_comment && <div style={s.comment}>“{a.coach_comment}”</div>}
+                {!a.verified && <div style={{ ...s.mutedSmall, color: "var(--accent)" }}>Athlete-entered - awaiting your check</div>}
               </div>
               <div style={s.btnRow}>
                 {!a.verified && <button style={s.okBtn} onClick={() => patch(a, { verified: true })}>✓ Confirm</button>}
-                <button style={a.competent ? s.smallBtn : s.warnBtn} onClick={() => patch(a, { competent: !a.competent, verified: true })}>{a.competent ? "Competent" : "Not yet competent"}</button>
-                <button style={a.valid ? s.smallBtn : s.warnBtn} onClick={() => patch(a, { valid: !a.valid, verified: true })}>{a.valid ? "Valid" : "Invalid"}</button>
+                <button style={a.competent ? s.okBtn : s.warnBtn} title="Technique held. Tap to change." onClick={() => patch(a, { competent: !a.competent, verified: true })}>{a.competent ? "✓ Competent" : "Not yet competent"}</button>
+                <button style={a.valid ? s.okBtn : s.warnBtn} title="The time can be trusted. Tap to change." onClick={() => patch(a, { valid: !a.valid, verified: true })}>{a.valid ? "✓ Valid timing" : "Invalid timing"}</button>
                 <button style={s.smallBtn} onClick={() => { const v = prompt("Correct the time (seconds)", String(a.time_s)); if (v && parseFloat(v) > 0) patch(a, { time_s: parseFloat(v), verified: true }); }}>Edit time</button>
                 <button style={s.smallBtn} onClick={() => { const v = prompt("Coach comment", a.coach_comment); if (v !== null) patch(a, { coach_comment: v }); }}>Comment</button>
-                <button style={s.smallBtn} onClick={() => del(a)} aria-label="Delete">✕</button>
+                <button style={s.smallBtn} onClick={() => del([a])} aria-label="Delete">✕</button>
               </div>
             </div>
           );
@@ -444,6 +506,8 @@ export default function AthleteSprintsPage() {
 
 interface PrescForm {
   decision: SprintDecision;
+  guideline: SprintGuideline;
+  sled_kg: string;
   total_kg: string;
   attempts: string;
   target_time_s: string;
@@ -505,6 +569,7 @@ const s: Record<string, React.CSSProperties> = {
   attRow: { display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px" },
   comment: { fontSize: 12, color: "var(--text)", fontStyle: "italic", marginTop: 2 },
   pbTag: { fontSize: 10.5, fontWeight: 800, color: "#22C55E", border: "1px solid #22C55E", borderRadius: 999, padding: "0 6px", marginLeft: 6 },
+  warnText: { fontSize: 12, color: "#F59E0B", fontWeight: 600 },
   okBtn: { background: "#22C55E22", color: "#22C55E", border: "1px solid #22C55E66", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
   warnBtn: { background: "#F59E0B14", color: "#F59E0B", border: "1px solid #F59E0B55", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
   smallBtn: { background: "var(--panel)", color: "var(--mute)", border: "1px solid var(--line)", borderRadius: 8, padding: "6px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" },

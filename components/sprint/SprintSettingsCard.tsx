@@ -18,16 +18,16 @@ export default function SprintSettingsCard({ value, onChange, canEdit }: { value
         These are Salopia operational guidelines{canEdit ? "" : " - only the account owner can change them"}.
       </div>
       <div style={s.grid}>
-        <Field label="Empty sled (kg)">
+        <Field label="Default sled (kg)">
           <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.empty_sled_kg)} onChange={(e) => set({ empty_sled_kg: num(e.target.value) || 0 })} />
         </Field>
-        <Field label="Sprint distance (m)">
+        <Field label="Main distance (m)">
           <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.distance_m)} onChange={(e) => set({ distance_m: num(e.target.value) || 10 })} />
         </Field>
         <Field label="Baseline counts for (days)">
           <input style={s.input} disabled={!canEdit} inputMode="numeric" value={String(value.baseline_days)} onChange={(e) => set({ baseline_days: Math.max(1, num(e.target.value) || 1) })} />
         </Field>
-        <Field label="Default target zone (%)">
+        <Field label="Adult target zone (%)">
           <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.default_zone_min)} onChange={(e) => set({ default_zone_min: num(e.target.value) || 0 })} />
             <span style={s.desc}>to</span>
@@ -35,6 +35,35 @@ export default function SprintSettingsCard({ value, onChange, canEdit }: { value
           </div>
         </Field>
       </div>
+      <div style={s.grid}>
+        <Field label="Youth target zone (%)">
+          <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+            <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.youth_zone_min)} onChange={(e) => set({ youth_zone_min: num(e.target.value) || 0 })} />
+            <span style={s.desc}>to</span>
+            <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.youth_zone_max)} onChange={(e) => set({ youth_zone_max: num(e.target.value) || 0 })} />
+          </div>
+        </Field>
+        <Field label="Youth caution above (%)">
+          <input style={s.input} disabled={!canEdit} inputMode="decimal" value={String(value.youth_caution_pct)} onChange={(e) => set({ youth_caution_pct: num(e.target.value) || 0 })} />
+        </Field>
+        <Field label="If age unknown, use">
+          <select style={s.input} disabled={!canEdit} value={value.default_guideline} onChange={(e) => set({ default_guideline: e.target.value === "adult" ? "adult" : "youth" })}>
+            <option value="youth">Youth guidelines</option>
+            <option value="adult">Adult guidelines</option>
+          </select>
+        </Field>
+      </div>
+      <div style={s.desc}>
+        Velocity reduction already scales the load to each athlete (a smaller or slower athlete reaches the same % at fewer kg). Youth guidelines add a lighter default target and flag sprints above the caution level. Under-18s (from date of birth) use youth guidelines; coaches can switch any athlete on their prescription.
+      </div>
+      <Field label="Timed distances (m) - gates you may use, comma separated">
+        <input
+          style={s.input}
+          disabled={!canEdit}
+          defaultValue={value.distances.join(", ")}
+          onBlur={(e) => set({ distances: e.target.value.split(/[,\s]+/).map(Number).filter((n) => isFinite(n) && n > 0 && n <= 100).sort((a, b) => a - b) })}
+        />
+      </Field>
       <Field label="Suggested test loads - total sled mass (kg), comma separated">
         <input
           style={s.input}

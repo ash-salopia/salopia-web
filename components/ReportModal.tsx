@@ -1099,15 +1099,15 @@ ${fonts}
           {options.sprintProgress && sprint && !dismissed.has("sprint-progress") && (
             <div style={{ marginBottom: SECTION_GAP, position: "relative" }}>
               <DismissBtn onClick={() => dismiss("sprint-progress")} />
-              <div data-section-title="true" style={styles.sectionTitle}>Resisted Sprints (10m)</div>
-              {(sprint.unresisted || sprint.resisted.length > 0) && (
+              <div data-section-title="true" style={styles.sectionTitle}>Resisted Sprints</div>
+              {sprint.rows.length > 0 && (
                 <div style={{ overflowX: "auto", marginBottom: 12 }}>
                   <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                     <thead>
                       <tr style={styles.tr}>{["Condition", "Start", "Current", "Best", "Time improvement"].map((h) => <th key={h} style={styles.th}>{h}</th>)}</tr>
                     </thead>
                     <tbody>
-                      {[sprint.unresisted, ...sprint.resisted].filter(Boolean).map((r) => (
+                      {sprint.rows.map((r) => (
                         <tr key={r!.label} style={styles.tr}>
                           <td style={styles.td}>{r!.label}</td>
                           <td style={styles.td}>{r!.start.best.time_s.toFixed(2)}s <span style={{ color: "var(--mute)", fontSize: 11 }}>{fmtDate(r!.start.date)}</span></td>
@@ -1122,9 +1122,9 @@ ${fonts}
                   </table>
                 </div>
               )}
-              {[sprint.unresisted, ...sprint.resisted].filter((r) => r && r.points.length >= 2).map((r) => (
+              {sprint.rows.filter((r) => r.points.length >= 2).map((r) => (
                 <div key={`c-${r!.label}`} style={{ marginBottom: 12 }}>
-                  <div style={styles.metricSubheading}>{r!.label} - 10m time (s, lower is better)</div>
+                  <div style={styles.metricSubheading}>{r!.label} - time (s, lower is better)</div>
                   <MultiTrendLineChart series={[{ name: r!.label, points: r!.points }]} unit="s" fmtDate={fmtDate} height={120} />
                 </div>
               ))}
