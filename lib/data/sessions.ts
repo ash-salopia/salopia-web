@@ -105,7 +105,8 @@ export async function listSessionsForAthlete(athleteId: string): Promise<Session
     // what was reported live: a PDF-imported Plyo/Speed + Strength pair
     // on the same day showed Plyo-first here but Strength-first on the
     // athlete app (0104).
-    .order("sort_order", { ascending: true });
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
   if (error) throw error;
   // Supabase returns the joined rows under the relation name —
   // normalise to the `exercises` field our types/UI expect.
