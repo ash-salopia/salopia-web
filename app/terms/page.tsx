@@ -92,6 +92,13 @@ const SECTIONS: LegalSection[] = [
     ],
   },
   {
+    heading: "Exercise library and videos",
+    body: [
+      "Exercise data and videos provided by MuscleWiki.com.",
+      "Accounts with the shared exercise library can browse its exercises and show their demo videos to their athletes inside VIS BUILD. The videos stream on demand and can't be downloaded or kept offline. They may be unavailable at times (for example if a monthly limit is reached); exercise steps and training logs keep working without them. You can replace any demo video with your own, and you must have the right to use any video you upload or link.",
+    ],
+  },
+  {
     heading: "Coaching responsibility and AI features",
     body: [
       "VIS BUILD is a tool to support your coaching - it isn't medical, physiotherapy or safeguarding advice. You remain responsible for the programmes you set and the decisions you make about your athletes. Calculated values (such as 1RM estimates, training loads and norm-based test ratings) and anything produced by AI features may be wrong: check them before relying on them.",
