@@ -64,6 +64,7 @@ interface Resolved {
   name: string | null;
   steps: string[];
   status: "ok" | "no_video" | "not_enabled" | "not_configured" | "limit" | "error";
+  mode?: "stream" | "single_fetch";
   videos: { angle: string; gender: string; src: string }[];
 }
 
@@ -90,18 +91,26 @@ const UNAVAILABLE: Record<string, string> = {
   no_video: "There's no demo video for this exercise.",
   not_enabled: "Demo videos aren't switched on for this account.",
   not_configured: "Demo videos aren't available yet.",
-  limit: "Demo videos are unavailable for the rest of this month.",
+  limit: "Demo videos are paused for the rest of this month. Everything else works as normal.",
   error: "The demo video couldn't be loaded. Try again in a moment.",
 };
 
-// Shared-library exercise (0146): the video is only requested when the
-// player opens, through our server (which keeps the API key and counts
-// usage). The steps always show, so a missing video never stops anyone
-// training.
+// Shared-library exercise (0146/0147). Nothing is requested until play is
+// pressed (opening this player is that press): then our server returns
+// the steps and video links, and the chosen video streams through our
+// server, which keeps the API key and counts every call. No thumbnails,
+// no preloading of other angles, and no looping in normal streaming
+// (each replay can cost calls) - the coach/athlete replays with the
+// controls. In "single fetch" mode (only if MuscleWiki agrees) the clip
+// is fetched once into memory while the player is open and loops free.
+// The steps always show, so a missing video never stops anyone training.
 function ProviderVideo({ videoRef, title }: { videoRef: ProviderRef; title?: string }) {
   const [data, setData] = useState<Resolved | null>(null);
   const [pref, setPref] = useState(readPref);
   const [failed, setFailed] = useState(false);
+  const [retried, setRetried] = useState(false);
+  const [reload, setReload] = useState(0);
+  const [blobUrl, setBlobUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,14 +121,17 @@ function ProviderVideo({ videoRef, title }: { videoRef: ProviderRef; title?: str
     const qs = new URLSearchParams({ ref: `${videoRef.provider}:${videoRef.id}` });
     if (token) qs.set("t", token);
     else if (code) qs.set("g", code);
+    if (reload) qs.set("refresh", "1");
     fetch(`/api/athlete-link/exercise-video/resolve?${qs}`, { cache: "no-store" })
       .then((r) => r.json())
       .then((body) => {
         if (cancelled) return;
+        setFailed(false);
         setData({
           name: body.name ?? null,
           steps: Array.isArray(body.steps) ? body.steps : [],
           status: body.status ?? "error",
+          mode: body.mode === "single_fetch" ? "single_fetch" : "stream",
           videos: Array.isArray(body.videos) ? body.videos : [],
         });
       })
@@ -127,22 +139,53 @@ function ProviderVideo({ videoRef, title }: { videoRef: ProviderRef; title?: str
     return () => {
       cancelled = true;
     };
-  }, [videoRef.provider, videoRef.id]);
+  }, [videoRef.provider, videoRef.id, reload]);
+
+  const videos = data?.videos ?? [];
+  const genders = [...new Set(videos.map((v) => v.gender))];
+  const angles = [...new Set(videos.filter((v) => v.gender === pref.gender || !genders.includes(pref.gender)).map((v) => v.angle))];
+  const video =
+    videos.find((v) => v.gender === pref.gender && v.angle === pref.angle) ??
+    videos.find((v) => v.gender === pref.gender) ??
+    videos.find((v) => v.angle === pref.angle) ??
+    videos[0];
+  const singleFetch = data?.mode === "single_fetch";
+
+  // Single fetch: one request for the whole clip, held in memory only
+  // while this player shows it, released on close or when switching.
+  useEffect(() => {
+    if (!singleFetch || !video) return;
+    let url: string | null = null;
+    let cancelled = false;
+    setBlobUrl(null);
+    fetch(video.src, { cache: "no-store" })
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(String(r.status)))))
+      .then((b) => {
+        if (cancelled) return;
+        url = URL.createObjectURL(b);
+        setBlobUrl(url);
+      })
+      .catch(() => !cancelled && setFailed(true));
+    return () => {
+      cancelled = true;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [singleFetch, video?.src]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!data) return <div style={styles.loading}>Loading…</div>;
 
-  const genders = [...new Set(data.videos.map((v) => v.gender))];
-  const angles = [...new Set(data.videos.filter((v) => v.gender === pref.gender || !genders.includes(pref.gender)).map((v) => v.angle))];
-  const video =
-    data.videos.find((v) => v.gender === pref.gender && v.angle === pref.angle) ??
-    data.videos.find((v) => v.gender === pref.gender) ??
-    data.videos.find((v) => v.angle === pref.angle) ??
-    data.videos[0];
   const choose = (patch: Partial<typeof pref>) => {
     const next = { ...pref, ...patch };
     setPref(next);
     savePref(next);
     setFailed(false);
+  };
+  // A stored video link can go out of date: ask once for fresh links.
+  const onVideoError = () => {
+    if (!retried) {
+      setRetried(true);
+      setReload((n) => n + 1);
+    } else setFailed(true);
   };
   const message = failed ? UNAVAILABLE.error : data.status === "ok" && video ? null : UNAVAILABLE[data.status] ?? UNAVAILABLE.error;
 
@@ -150,18 +193,20 @@ function ProviderVideo({ videoRef, title }: { videoRef: ProviderRef; title?: str
     <div>
       {message ? (
         <div style={styles.unavailable}>{message}</div>
+      ) : singleFetch && !blobUrl ? (
+        <div style={styles.loading}>Loading video…</div>
       ) : (
         <>
           <video
-            key={video!.src}
-            src={video!.src}
+            key={singleFetch ? blobUrl! : video!.src}
+            src={singleFetch ? blobUrl! : video!.src}
             controls
             autoPlay
-            loop
             muted
             playsInline
+            loop={singleFetch}
             preload="auto"
-            onError={() => setFailed(true)}
+            onError={onVideoError}
             style={styles.video}
             aria-label={`${title || data.name || "Exercise"} demo video`}
           />

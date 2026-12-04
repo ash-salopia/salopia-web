@@ -4,14 +4,39 @@ import { useEffect, useState } from "react";
 
 interface Stats {
   configured: boolean;
-  usage: { periodStart: string; used: number; quota: number } | null;
-  settings: { monthly_quota: number; reset_day: number; alert_email: string | null; last_list_sync_at: string | null } | null;
+  usage: { periodStart: string; used: number; quota: number; reserve: number } | null;
+  remaining: number | null;
+  projected: number | null;
+  periodEnd: string | null;
+  settings: { monthly_quota: number; reset_day: number; alert_email: string | null; last_list_sync_at: string | null; playback_mode: string; video_reserve: number } | null;
   alertTo: string[];
   catalogue: number;
-  withSteps: number;
+  withVideos: number;
   enabledOrgs: number;
+  byKind: Record<string, number>;
   byOrg: { organisation: string; calls: number; plays: number }[];
+  perPlay: { platform: string; mode: string; plays: number; avg: number; max: number }[];
 }
+
+const KIND_LABEL: Record<string, string> = {
+  video: "Video streaming",
+  detail: "Exercise details (first play)",
+  catalogue: "Exercise list refresh",
+  search: "Search",
+  auth: "Media tokens",
+  image: "Images",
+  other: "Other",
+};
+
+const PLATFORM_LABEL: Record<string, string> = {
+  ios: "iPhone / iPad",
+  android: "Android",
+  "chrome-desktop": "Chrome (computer)",
+  "safari-desktop": "Safari (Mac)",
+  edge: "Edge",
+  firefox: "Firefox",
+  other: "Other",
+};
 
 const LEVELS = [70, 85, 95];
 
@@ -27,6 +52,8 @@ export default function ExerciseVideoAdminPage() {
   const [quota, setQuota] = useState("");
   const [resetDay, setResetDay] = useState("");
   const [alertEmail, setAlertEmail] = useState("");
+  const [reserve, setReserve] = useState("");
+  const [mode, setMode] = useState("stream");
 
   const load = async () => {
     const res = await fetch("/api/admin/exercise-videos", { cache: "no-store" });
@@ -39,6 +66,8 @@ export default function ExerciseVideoAdminPage() {
     setQuota(String(body.settings?.monthly_quota ?? ""));
     setResetDay(String(body.settings?.reset_day ?? 1));
     setAlertEmail(body.settings?.alert_email ?? "");
+    setReserve(String(body.settings?.video_reserve ?? 150));
+    setMode(body.settings?.playback_mode ?? "stream");
   };
 
   useEffect(() => {
@@ -59,7 +88,7 @@ export default function ExerciseVideoAdminPage() {
       if (!res.ok) throw new Error(body.error || "Failed");
       if (body.result) {
         const r = body.result;
-        setNote(`Synced: ${r.listed} listed, ${r.refreshed} refreshed, ${r.removed} removed, ${r.cleared} cleared - ${r.total} in the library.${r.errors?.length ? ` Problems: ${r.errors.join("; ")}` : ""}`);
+        setNote(`Refreshed: ${r.listed} exercises using ${r.calls} API calls, ${r.removed} removed, ${r.cleared} expired details cleared - ${r.total} in the list.${r.errors?.length ? ` Problems: ${r.errors.join("; ")}` : ""}`);
       } else setNote("Saved");
       await load();
     } catch (e) {
@@ -87,25 +116,59 @@ export default function ExerciseVideoAdminPage() {
       )}
 
       <div style={s.card}>
-        <div style={s.cardTitle}>This period (since {stats.usage?.periodStart ?? "-"})</div>
+        <div style={s.cardTitle}>This period ({stats.usage?.periodStart ?? "-"} to {stats.periodEnd ?? "-"})</div>
         <div style={s.big}>
-          {used.toLocaleString("en-GB")} <span style={s.of}>of {q.toLocaleString("en-GB")} API calls ({pct.toFixed(1)}%)</span>
+          {used.toLocaleString("en-GB")} <span style={s.of}>of {q.toLocaleString("en-GB")} API calls used ({pct.toFixed(1)}%) · {(stats.remaining ?? 0).toLocaleString("en-GB")} left</span>
         </div>
         <div style={s.barWrap} aria-label={`${pct.toFixed(0)}% used`}>
           <div style={{ ...s.bar, width: `${pct}%`, background: colour }} />
           {LEVELS.map((l) => <div key={l} style={{ ...s.tick, left: `${l}%` }} title={`${l}% warning`} />)}
         </div>
         <div style={s.sub}>
-          Warning emails at 70%, 85% and 95%, and when the limit is reached (videos then show as unavailable until the reset).
-          Sent to: {stats.alertTo.length ? stats.alertTo.join(", ") : "nobody - set an alert email below"}.
-          Each video play uses a few calls (the browser fetches videos in parts).
+          {stats.projected !== null && (
+            <>At this rate about <b>{stats.projected.toLocaleString("en-GB")}</b> calls by {stats.periodEnd} ({q ? Math.round((stats.projected / q) * 100) : 0}% of the allowance). </>
+          )}
+          Videos pause at {Math.max(0, q - (stats.usage?.reserve ?? 0)).toLocaleString("en-GB")} calls, keeping the last {(stats.usage?.reserve ?? 0).toLocaleString("en-GB")} for the exercise list refresh.
+          Programmes, sessions and logging never depend on the allowance.
+          Warning emails at 70%, 85%, 95% and 100% to: {stats.alertTo.length ? stats.alertTo.join(", ") : "nobody - set an alert email below"}.
+        </div>
+      </div>
+
+      <div style={s.grid}>
+        <div style={s.card}>
+          <div style={s.cardTitle}>Calls by type</div>
+          {Object.keys(stats.byKind).length === 0 ? <div style={s.sub}>None yet this period.</div> : (
+            <table style={s.table}>
+              <tbody>
+                {Object.entries(stats.byKind).sort((a, b) => b[1] - a[1]).map(([k, n]) => (
+                  <tr key={k}><td style={s.td}>{KIND_LABEL[k] ?? k}</td><td style={s.tdR}>{n.toLocaleString("en-GB")}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+        <div style={s.card}>
+          <div style={s.cardTitle}>Calls per play, by device (last 30 days)</div>
+          {stats.perPlay.length === 0 ? <div style={s.sub}>No plays yet. Each press of play is measured here.</div> : (
+            <table style={s.table}>
+              <thead><tr><th style={s.th}>Device</th><th style={s.thR}>Plays</th><th style={s.thR}>Avg</th><th style={s.thR}>Max</th></tr></thead>
+              <tbody>
+                {stats.perPlay.map((r) => (
+                  <tr key={`${r.platform}${r.mode}`}>
+                    <td style={s.td}>{PLATFORM_LABEL[r.platform] ?? r.platform}{r.mode === "single_fetch" ? " (single fetch)" : ""}</td>
+                    <td style={s.tdR}>{r.plays}</td><td style={s.tdR}>{r.avg.toFixed(1)}</td><td style={s.tdR}>{r.max}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
 
       <div style={s.grid}>
         <div style={s.card}><div style={s.cardTitle}>Organisations with the library</div><div style={s.big}>{stats.enabledOrgs}</div></div>
-        <div style={s.card}><div style={s.cardTitle}>Exercises in the library</div><div style={s.big}>{stats.catalogue.toLocaleString("en-GB")}</div><div style={s.sub}>{stats.withSteps.toLocaleString("en-GB")} with steps</div></div>
-        <div style={s.card}><div style={s.cardTitle}>Last full list</div><div style={s.big}>{stats.settings?.last_list_sync_at ? new Date(stats.settings.last_list_sync_at).toLocaleDateString("en-GB") : "Never"}</div></div>
+        <div style={s.card}><div style={s.cardTitle}>Exercises in the list</div><div style={s.big}>{stats.catalogue.toLocaleString("en-GB")}</div><div style={s.sub}>{stats.withVideos.toLocaleString("en-GB")} with video links fetched (shared for 25 days)</div></div>
+        <div style={s.card}><div style={s.cardTitle}>List last refreshed</div><div style={s.big}>{stats.settings?.last_list_sync_at ? new Date(stats.settings.last_list_sync_at).toLocaleDateString("en-GB") : "Never"}</div><div style={s.sub}>Every 25 days, about 100 calls</div></div>
       </div>
 
       <div style={s.card}>
@@ -133,27 +196,35 @@ export default function ExerciseVideoAdminPage() {
           <label style={s.label}>Allowance resets on day
             <input value={resetDay} onChange={(e) => setResetDay(e.target.value)} inputMode="numeric" style={s.input} />
           </label>
+          <label style={s.label}>Keep back for list refresh
+            <input value={reserve} onChange={(e) => setReserve(e.target.value)} inputMode="numeric" style={s.input} />
+          </label>
+        </div>
+        <div style={s.formRow}>
           <label style={{ ...s.label, flex: 2 }}>Alert email
             <input value={alertEmail} onChange={(e) => setAlertEmail(e.target.value)} placeholder="you@example.com" style={s.input} />
           </label>
+          <label style={{ ...s.label, flex: 2 }}>Playback
+            <select value={mode} onChange={(e) => setMode(e.target.value)} style={s.input}>
+              <option value="stream">Normal streaming (default)</option>
+              <option value="single_fetch">Single fetch - only once MuscleWiki confirms in writing</option>
+            </select>
+          </label>
         </div>
-        <button style={s.primary} disabled={!!busy} onClick={() => post({ action: "settings", monthly_quota: quota, reset_day: resetDay, alert_email: alertEmail }, "save")}>
+        <button style={s.primary} disabled={!!busy} onClick={() => post({ action: "settings", monthly_quota: quota, reset_day: resetDay, video_reserve: reserve, alert_email: alertEmail, playback_mode: mode }, "save")}>
           {busy === "save" ? "Saving…" : "Save settings"}
         </button>
       </div>
 
       <div style={s.card}>
-        <div style={s.cardTitle}>Exercise library copy</div>
+        <div style={s.cardTitle}>Exercise list</div>
         <div style={s.sub}>
-          Refreshed automatically every morning (a slice at a time; each exercise every 25 days, as MuscleWiki allows text to be kept for 30).
-          The first full sync takes a few clicks of &quot;Sync now&quot; - each click refreshes up to 400 exercises and uses that many API calls.
+          One shared copy for every organisation: names, equipment and muscles, refreshed automatically every 25 days (MuscleWiki allows 30)
+          using about 100 calls. Steps and video links are fetched only when an exercise is first played, then shared for 25 days.
         </div>
         <div style={{ display: "flex", gap: 8, marginTop: 10, flexWrap: "wrap" }}>
           <button style={s.primary} disabled={!!busy || !stats.configured} onClick={() => post({ action: "sync" }, "sync")}>
-            {busy === "sync" ? "Syncing…" : "Sync now"}
-          </button>
-          <button style={s.ghost} disabled={!!busy || !stats.configured} onClick={() => post({ action: "sync", forceList: true }, "sync")}>
-            Re-read full list
+            {busy === "sync" ? "Refreshing…" : "Refresh list now"}
           </button>
         </div>
       </div>
