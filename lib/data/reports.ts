@@ -136,6 +136,7 @@ export async function generateReport(
     (p.data ?? []).map(normPrescription),
     rangeStart,
     rangeEnd,
+    settings.sprint.distance_unit,
   ))).catch(() => null);
 
   const visual = opts.visuals

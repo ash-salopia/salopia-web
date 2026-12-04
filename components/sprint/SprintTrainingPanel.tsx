@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   attemptFeedback, averageVelocity, attemptReduction, dailyBests, personalBest, zoneFor, addedFromTotal, findBaseline, cautionPct,
-  REDUCTION_LABEL,
+  REDUCTION_LABEL, fmtDist,
   type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings, type AttemptFeedback, type ExternalBaseline, type SprintGuideline,
 } from "@/lib/sprint";
 
@@ -63,6 +63,8 @@ export default function SprintTrainingPanel({
   totalKg?: number; // a fixed sled load (formal testing) instead of the prescription
 }) {
   const sledKind = kind !== "unresisted";
+  const u = settings.distance_unit;
+  const dl = (m: number) => fmtDist(m, u);
   const defaultSled = prescription?.empty_sled_kg ?? settings.empty_sled_kg;
   const mainDefault = prescription?.distance_m ?? settings.distance_m;
   const targetTotal = sledKind ? (totalKg ?? prescription?.total_kg ?? defaultSled) : 0;
@@ -145,18 +147,18 @@ export default function SprintTrainingPanel({
     <div style={s.wrap}>
       <div style={s.cards}>
         {sledKind && <Card label="Sled" value={kg(total)} sub={`${kg(sled)} sled + ${kg(addedKg)}`} strong />}
-        <Card label={`Previous · ${main}m`} value={prev ? `${fmt(Number(prev.best.time_s))}s` : "-"} sub={prev ? shortDate(prev.date) : "no previous"} />
-        <Card label={`PB · ${main}m`} value={pb ? `${fmt(Number(pb.time_s))}s` : "-"} sub={pb ? shortDate(pb.date) : "first time"} />
+        <Card label={`Previous · ${dl(main)}`} value={prev ? `${fmt(Number(prev.best.time_s))}s` : "-"} sub={prev ? shortDate(prev.date) : "no previous"} />
+        <Card label={`PB · ${dl(main)}`} value={pb ? `${fmt(Number(pb.time_s))}s` : "-"} sub={pb ? shortDate(pb.date) : "first time"} />
         <Card label="Target" value={target ? `${fmt(target)}s` : "-"} sub={sledKind ? `${zoneMin}-${zoneMax}% reduction` : "beat your best"} />
         {sledKind && (
           <Card
-            label={`Unresisted ${main}m`}
+            label={`Unresisted ${dl(main)}`}
             value={baseline ? `${fmt(baseline.time_s)}s` : "none"}
             sub={baseline ? `${baseline.source === "testing" ? "Testing" : "sprint"} · ${shortDate(baseline.date)}` : `none in ${settings.baseline_days} days`}
           />
         )}
         <Card label="Attempts" value={goal ? `${todayReps.length} / ${goal}` : String(todayReps.length)} sub="today" />
-        <Card label={`Latest · ${main}m`} value={latest ? `${fmt(Number(latest.time_s))}s` : "-"} sub={latest ? shortDate(latest.date) : ""} />
+        <Card label={`Latest · ${dl(main)}`} value={latest ? `${fmt(Number(latest.time_s))}s` : "-"} sub={latest ? shortDate(latest.date) : ""} />
       </div>
 
       {sledKind && (
@@ -181,14 +183,14 @@ export default function SprintTrainingPanel({
       <div style={s.distRow}>
         <span style={s.mutedSmall}>Timed distances</span>
         {offered.map((d) => (
-          <button key={d} style={{ ...s.distBtn, ...(dists.includes(d) ? s.distOn : {}) }} onClick={() => toggleDist(d)}>{d}m</button>
+          <button key={d} style={{ ...s.distBtn, ...(dists.includes(d) ? s.distOn : {}) }} onClick={() => toggleDist(d)}>{dl(d)}</button>
         ))}
       </div>
 
       <div style={s.entry}>
         {dists.map((d, i) => (
           <label key={d} style={{ ...s.timeField, flexBasis: dists.length > 1 ? 110 : 180 }}>
-            {dists.length > 1 && <span style={s.timeLabel}>{d}m</span>}
+            {dists.length > 1 && <span style={s.timeLabel}>{dl(d)}</span>}
             <input
               ref={i === 0 ? firstInput : undefined}
               style={{ ...s.timeInput, fontSize: dists.length > 2 ? 22 : 30 }}
@@ -197,7 +199,7 @@ export default function SprintTrainingPanel({
               value={times[d] ?? ""}
               onChange={(e) => setTimes((t) => ({ ...t, [d]: e.target.value }))}
               onKeyDown={(e) => { if (e.key === "Enter") save(); }}
-              aria-label={`${d}m time in seconds`}
+              aria-label={`${dl(d)} time in seconds`}
             />
           </label>
         ))}
@@ -229,7 +231,7 @@ export default function SprintTrainingPanel({
           )}
           {last.map(({ attempt, fb }) => (
             <div key={attempt.id} style={s.fbRow}>
-              <span><b>{Number(attempt.distance_m)}m {fmt(Number(attempt.time_s))}s</b></span>
+              <span><b>{dl(Number(attempt.distance_m))} {fmt(Number(attempt.time_s))}s</b></span>
               <span>{fmt(fb.velocity)} m/s</span>
               {fb.reductionPct != null && <span style={{ color: fb.zone?.color }}>{fb.reductionPct}% reduction · {fb.zone?.label}</span>}
               {fb.vsPreviousS != null && <span>{signed(fb.vsPreviousS)} vs last session</span>}
@@ -247,9 +249,9 @@ export default function SprintTrainingPanel({
             <div style={s.mutedSmall}>
               Compared with unresisted{" "}
               {last.filter((l) => l.attempt.baseline_time_s != null).map(({ attempt: x }) =>
-                `${Number(x.distance_m)}m ${fmt(Number(x.baseline_time_s))}s (${x.baseline_source === "testing" ? "Testing" : "sprint"}, ${x.baseline_date ? shortDate(x.baseline_date) : ""})`
+                `${dl(Number(x.distance_m))} ${fmt(Number(x.baseline_time_s))}s (${x.baseline_source === "testing" ? "Testing" : "sprint"}, ${x.baseline_date ? shortDate(x.baseline_date) : ""})`
               ).join(", ")}.
-              {last.some((l) => l.attempt.baseline_time_s == null) && ` No recent unresisted ${last.filter((l) => l.attempt.baseline_time_s == null).map((l) => `${Number(l.attempt.distance_m)}m`).join("/")} to compare with.`}
+              {last.some((l) => l.attempt.baseline_time_s == null) && ` No recent unresisted ${last.filter((l) => l.attempt.baseline_time_s == null).map((l) => dl(Number(l.attempt.distance_m))).join("/")} to compare with.`}
             </div>
           )}
         </div>
@@ -269,7 +271,7 @@ export default function SprintTrainingPanel({
                   const z = zoneFor(red, settings.zones);
                   return (
                     <span key={x.id} style={s.split}>
-                      {rep.length > 1 && <span style={s.mutedSmall}>{Number(x.distance_m)}m </span>}
+                      {rep.length > 1 && <span style={s.mutedSmall}>{dl(Number(x.distance_m))} </span>}
                       <b>{fmt(Number(x.time_s))}s</b>
                       <span style={s.mutedSmall}> {fmt(averageVelocity(Number(x.distance_m), Number(x.time_s)))} m/s</span>
                       {red != null && <span style={{ ...s.mutedSmall, color: z?.color }}> {red}%</span>}

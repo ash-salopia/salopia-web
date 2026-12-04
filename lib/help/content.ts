@@ -1521,7 +1521,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "**Sprint Station** in the sidebar lists everyone with a sprint exercise in that day's programme (add anyone else). Tap a name, pick the sprint, enter times - the load stays set between attempts. Athletes you add stay on that tablet until you press **Clear athletes**. It shows only names and sprint results, so the tablet can be passed round. The **Awaiting check** tab lists athlete-entered sprints to confirm, or mark not yet competent / invalid." },
       { type: "subhead", text: "PBs, progress and reports" },
       { type: "p", text: "Only valid, technically competent sprints count for PBs, and only at the same distance and total sled mass. Reports use checked sprints only: tick **Resisted sprint progress** (Power/Speed options) to add start vs current times, % time improvement at each load, PBs, sled load changes, new competencies, coach comments and development priorities for any date range." },
-      { type: "p", text: "Zones, the empty sled mass, distance, suggested test loads and the default target zone are in **Settings → Resisted Sprints** (account owner only)." },
+      { type: "p", text: "Distances (metres or yards - add any you use, e.g. 30m or 40yd, and pick the main one), the default sled, zones, test loads and youth/adult targets are in **Settings → Resisted Sprints**, or **⚙ Sprint settings** on the Sprint Station and each sprint profile (account owner only). Distances are stored in metres, so velocity is always m/s." },
     ],
   },
   {

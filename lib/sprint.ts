@@ -20,12 +20,39 @@ export type SprintKind = "unresisted" | "resisted" | "lv_assessment";
 export type SprintContext = "training" | "testing";
 
 export const SPRINT_KIND_LABEL: Record<SprintKind, string> = {
-  unresisted: "10m unresisted sprint",
-  resisted: "10m resisted sled sprint",
-  lv_assessment: "10m sled load-velocity assessment",
+  unresisted: "Unresisted sprint",
+  resisted: "Resisted sled sprint",
+  lv_assessment: "Sled load-velocity assessment",
 };
 
-export const REDUCTION_LABEL = "10m Average Velocity Reduction";
+// Distance-neutral; reductionLabel() puts the main distance in front.
+export const REDUCTION_LABEL = "Average Velocity Reduction";
+
+// ── Distances: metres or yards ───────────────────────────────────────────────
+// Every distance is stored in metres (sprint_attempts.distance_m), so
+// velocity is always m/s and a 10yd sprint is stored as 9.144m. The
+// account's unit only changes how distances are typed and shown.
+
+export type DistanceUnit = "m" | "yd";
+export const YARD_M = 0.9144;
+
+export function toUnit(metres: number, unit: DistanceUnit): number {
+  const v = unit === "yd" ? metres / YARD_M : metres;
+  return Math.round(v * 10) / 10;
+}
+
+export function fromUnit(value: number, unit: DistanceUnit): number {
+  return Math.round((unit === "yd" ? value * YARD_M : value) * 10000) / 10000;
+}
+
+export function fmtDist(metres: number, unit: DistanceUnit = "m"): string {
+  const v = toUnit(Number(metres), unit);
+  return `${Number.isInteger(v) ? v : v.toFixed(1)}${unit}`;
+}
+
+export function reductionLabel(mainMetres: number, unit: DistanceUnit = "m"): string {
+  return `${fmtDist(mainMetres, unit)} ${REDUCTION_LABEL}`;
+}
 
 export interface SprintAttempt {
   id: string;
@@ -97,8 +124,9 @@ export interface SprintZone {
 
 export interface SprintSettings {
   empty_sled_kg: number;    // the usual sled - can be changed per sprint
-  distance_m: number;       // main distance (prescriptions, PB cards)
-  distances: number[];      // distances offered for timing (split gates), e.g. 5, 10, 20
+  distance_unit: DistanceUnit; // how distances are typed and shown (stored in metres)
+  distance_m: number;       // main distance in metres (prescriptions, PB cards)
+  distances: number[];      // distances offered for timing (split gates), in metres
   test_loads: number[];     // suggested total sled masses for formal testing
   zones: SprintZone[];      // in order, lowest first
   default_zone_min: number; // adult default target zone (% velocity reduction)
@@ -121,6 +149,7 @@ export const DEFAULT_SPRINT_ZONES: SprintZone[] = [
 
 export const DEFAULT_SPRINT_SETTINGS: SprintSettings = {
   empty_sled_kg: 15,
+  distance_unit: "m",
   distance_m: 10,
   distances: [5, 10, 20],
   test_loads: [15, 20, 25, 30, 35],
@@ -148,9 +177,10 @@ export function normaliseSprintSettings(raw: unknown): SprintSettings {
     ? r.test_loads.map(Number).filter((n) => isFinite(n) && n >= 0)
     : DEFAULT_SPRINT_SETTINGS.test_loads;
   const distance = num(r.distance_m, DEFAULT_SPRINT_SETTINGS.distance_m);
-  const dists = (Array.isArray(r.distances) ? r.distances.map(Number) : DEFAULT_SPRINT_SETTINGS.distances).filter((n) => isFinite(n) && n > 0 && n <= 100);
+  const dists = (Array.isArray(r.distances) ? r.distances.map(Number) : DEFAULT_SPRINT_SETTINGS.distances).filter((n) => isFinite(n) && n > 0 && n <= 100).slice(0, 8);
   return {
     empty_sled_kg: num(r.empty_sled_kg, DEFAULT_SPRINT_SETTINGS.empty_sled_kg),
+    distance_unit: r.distance_unit === "yd" ? "yd" : "m",
     distance_m: distance,
     distances: [...new Set([...dists, distance])].sort((a, b) => a - b),
     test_loads: loads.length ? loads : DEFAULT_SPRINT_SETTINGS.test_loads,
@@ -265,12 +295,15 @@ export interface ExternalBaseline {
   time_s: number;
 }
 
-// "10m Sprint" -> 10, "20 m sprint" -> 20. Flying sprints aren't from a
-// standing start, so they're not a comparable baseline.
+// "10m Sprint" -> 10, "20 m sprint" -> 20, "40yd Sprint" -> 36.576 (metres).
+// Flying sprints aren't from a standing start, so they're not a
+// comparable baseline.
 export function sprintDistanceFromName(name: string): number | null {
   const n = name.toLowerCase();
-  if (!/sprint/.test(n) || /flying|resist|sled|split|curve|repeat|rsa/.test(n)) return null;
-  const m = n.match(/(\d+(?:\.\d+)?)\s*m\b/);
+  if (!/sprint|dash/.test(n) || /flying|resist|sled|split|curve|repeat|rsa/.test(n)) return null;
+  const yd = n.match(/(\d+(?:\.\d+)?)\s*(yd|yds|yard|yards)\b/);
+  if (yd) return fromUnit(Number(yd[1]), "yd");
+  const m = n.match(/(\d+(?:\.\d+)?)\s*(m|metre|metres|meter|meters)\b/);
   return m ? Number(m[1]) : null;
 }
 
@@ -501,7 +534,7 @@ export function progressionFlags(
   const distance = prescription?.distance_m ?? settings.distance_m;
   const baseline = findBaseline(attempts, { date: today, distance_m: distance }, settings.baseline_days);
   if (!baseline) {
-    flags.push({ kind: "baseline", text: `No unresisted ${distance}m sprint in the last ${settings.baseline_days} days - record one so velocity reduction can be worked out.` });
+    flags.push({ kind: "baseline", text: `No unresisted ${fmtDist(distance, settings.distance_unit)} sprint in the last ${settings.baseline_days} days - record one so velocity reduction can be worked out.` });
   }
   const tests = testDates(attempts);
   const retestWeeks = opts.retestWeeks ?? 12;
@@ -564,7 +597,8 @@ export function buildSprintReport(
   attempts: SprintAttempt[],
   prescriptions: SprintPrescription[],
   start: string | null,
-  end: string | null
+  end: string | null,
+  unit: DistanceUnit = "m"
 ): SprintReport | null {
   const inRange = (d: string) => (!start || d >= start) && (!end || d <= end);
   const history = attempts.filter((a) => !end || a.date <= end).sort(chrono);
@@ -576,7 +610,7 @@ export function buildSprintReport(
     if (!days.length) return null;
     const best = [...days].sort((a, b) => Number(a.best.time_s) - Number(b.best.time_s))[0];
     return {
-      label: conditionLabel(like),
+      label: conditionLabel(like, unit),
       total_kg: isSled(like.kind) ? Number(like.total_kg) : 0,
       distance_m: Number(like.distance_m),
       start: days[0],
@@ -594,7 +628,7 @@ export function buildSprintReport(
 
   const pbs: SprintReport["pbs"] = [];
   for (const a of counted) {
-    if (inRange(a.date) && isNewPB(a, counted)) pbs.push({ date: a.date, label: conditionLabel(a), time_s: Number(a.time_s) });
+    if (inRange(a.date) && isNewPB(a, counted)) pbs.push({ date: a.date, label: conditionLabel(a, unit), time_s: Number(a.time_s) });
   }
 
   const competencies: SprintReport["competencies"] = [];
@@ -604,13 +638,13 @@ export function buildSprintReport(
   }
   for (const a of firstCompetent.values()) {
     const hadNotYet = history.some((x) => comparableKey(x) === comparableKey(a) && !x.competent && chrono(x, a) < 0);
-    if (inRange(a.date) && hadNotYet) competencies.push({ date: a.date, label: `Competent at ${loadLabel(a).toLowerCase()} (${Number(a.distance_m)}m)` });
+    if (inRange(a.date) && hadNotYet) competencies.push({ date: a.date, label: `Competent at ${loadLabel(a).toLowerCase()} (${fmtDist(Number(a.distance_m), unit)})` });
   }
 
   const presc = [...prescriptions].sort((a, b) => a.created_at.localeCompare(b.created_at));
   const prescInRange = presc.filter((p) => inRange(p.created_at.slice(0, 10)));
   const comments: SprintReport["comments"] = [
-    ...history.filter((a) => inRange(a.date) && a.coach_comment.trim()).map((a) => ({ date: a.date, label: conditionLabel(a), text: a.coach_comment.trim() })),
+    ...history.filter((a) => inRange(a.date) && a.coach_comment.trim()).map((a) => ({ date: a.date, label: conditionLabel(a, unit), text: a.coach_comment.trim() })),
     ...prescInRange.filter((p) => p.notes.trim()).map((p) => ({ date: p.created_at.slice(0, 10), label: DECISION_LABEL[p.decision] ?? "Review", text: p.notes.trim() })),
   ].sort((a, b) => a.date.localeCompare(b.date));
 
@@ -641,6 +675,6 @@ export function distancesOn(attempts: SprintAttempt[], date: string): number[] {
   return [...new Set(attempts.filter((a) => a.date === date).map((a) => Number(a.distance_m)))].sort((a, b) => a - b);
 }
 
-export function conditionLabel(a: Pick<SprintAttempt, "kind" | "total_kg" | "distance_m">): string {
-  return `${loadLabel(a)} · ${Number(a.distance_m)}m`;
+export function conditionLabel(a: Pick<SprintAttempt, "kind" | "total_kg" | "distance_m">, unit: DistanceUnit = "m"): string {
+  return `${loadLabel(a)} · ${fmtDist(Number(a.distance_m), unit)}`;
 }
