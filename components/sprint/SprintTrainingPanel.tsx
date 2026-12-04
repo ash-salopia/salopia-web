@@ -48,6 +48,7 @@ export default function SprintTrainingPanel({
   onSave,
   onDelete,
   totalKg,
+  defaultDistances,
 }: {
   mode: "coach" | "athlete";
   kind: SprintKind;
@@ -61,6 +62,7 @@ export default function SprintTrainingPanel({
   onSave: (input: SaveInput) => Promise<SprintAttempt[]>;
   onDelete?: (rep: SprintAttempt[]) => Promise<void>; // every split of one sprint
   totalKg?: number; // a fixed sled load (formal testing) instead of the prescription
+  defaultDistances?: number[]; // distances written on the programmed exercise (metres)
 }) {
   const sledKind = kind !== "unresisted";
   const u = settings.distance_unit;
@@ -72,7 +74,7 @@ export default function SprintTrainingPanel({
   const [sledInput, setSledInput] = useState(String(defaultSled));
   const sled = sledKind ? Math.max(0, parseFloat(sledInput) || 0) : 0;
   const [added, setAdded] = useState(String(addedFromTotal(targetTotal, defaultSled)));
-  const [dists, setDists] = useState<number[]>([mainDefault]);
+  const [dists, setDists] = useState<number[]>(defaultDistances?.length ? [...defaultDistances].sort((a, b) => a - b) : [mainDefault]);
   const [times, setTimes] = useState<Record<number, string>>({});
   const [competent, setCompetent] = useState(true);
   const [valid, setValid] = useState(true);

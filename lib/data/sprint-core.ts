@@ -229,15 +229,21 @@ export async function syncExerciseLog(sb: SupabaseClient, sessionExerciseId: str
     const k = r.rep_group ?? r.id;
     byRep.set(k, [...(byRep.get(k) ?? []), r]);
   }
+  // One time per sprint (the main distance if it was timed, else the
+  // longest split), filled into the prescribed sets × reps in order: with
+  // 3 × 4, sprints 1-4 are set 1, 5-8 set 2... A set counts as done once
+  // it has a sprint in it.
   const rows = [...byRep.values()].map((g) => g.find((r) => Number(r.distance_m) === mainDistance) ?? g[g.length - 1]);
-  const log: PSSetLog[] = rows.map((r: any) => {
+  const log: PSSetLog[] = [];
+  for (let i = 0; i < rows.length; i += reps) {
+    const chunk = rows.slice(i, i + reps);
     const set = emptyPSSetLog(reps);
     set.done = true;
-    set.single_value = true;
-    set.rep_metrics = set.rep_metrics.map(() => ({ time: String(Number(r.time_s)) }));
-    if (r.kind !== "unresisted") set.set_metrics = { load: String(Number(r.total_kg)) };
-    return set;
-  });
+    set.rep_metrics = set.rep_metrics.map((_, j) => (chunk[j] ? { time: String(Number(chunk[j].time_s)) } : {}));
+    const sled = chunk.find((r: any) => r.kind !== "unresisted");
+    if (sled) set.set_metrics = { load: String(Number(sled.total_kg)) };
+    log.push(set);
+  }
   while (log.length < (ex.sets ?? 1)) log.push(emptyPSSetLog(reps));
   const { error } = await sb.from("session_exercises").update({ log }).eq("id", sessionExerciseId);
   if (error) throw error;

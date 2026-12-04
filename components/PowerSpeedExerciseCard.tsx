@@ -17,6 +17,7 @@ import LibraryEntryForm from "@/components/LibraryEntryForm";
 import VideoModal from "@/components/VideoModal";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import { startTouchReorder } from "@/lib/touch-reorder";
+import { fmtDist, formatDistances, parseDistances, type SprintSettings } from "@/lib/sprint";
 import {
   PS_METRIC_META, PS_METRIC_ORDER, QUALITY_META,
   buildPSLog, emptyPSSetLog, normalizePSLog,
@@ -53,10 +54,13 @@ interface Props {
   onDragOver?: (e: React.DragEvent) => void;
   onDragLeave?: (e: React.DragEvent) => void;
   onDrop?: (e: React.DragEvent) => void;
+  // Sprint settings (distances offered, unit) for the sprint-tracking
+  // distance picker. Falls back to 5/10/20m.
+  sprintSettings?: Pick<SprintSettings, "distances" | "distance_unit" | "distance_m"> | null;
 }
 
 export default function PowerSpeedExerciseCard({
-  exercise, onChange, onDelete, library = [],
+  exercise, onChange, onDelete, library = [], sprintSettings = null,
   onMoveUp, onMoveDown, onDragStart, onDragOver, onDragLeave, onDrop, reorderIndex, onReorderTo,
 }: Props) {
   const [showCues, setShowCues] = useState(!!exercise.notes);
@@ -363,6 +367,31 @@ export default function PowerSpeedExerciseCard({
         )}
       </div>
 
+      {/* 0143/0144 - which distances the athlete times on this sprint
+          (one or several gates). Written into the Distance box, which is
+          what the athlete's sprint logger and the Sprint Station read. */}
+      {exercise.sprint_kind && (() => {
+        const unit = sprintSettings?.distance_unit ?? "m";
+        const chosen = parseDistances(exercise.distance, unit);
+        const offered = [...new Set([...(sprintSettings?.distances ?? [5, 10, 20]), ...chosen])].sort((a, b) => a - b);
+        const toggle = (d: number) => {
+          const next = chosen.some((x) => Math.abs(x - d) < 0.01) ? chosen.filter((x) => Math.abs(x - d) >= 0.01) : [...chosen, d];
+          update({ distance: formatDistances(next, unit) });
+        };
+        return (
+          <div style={card.sprintDistRow}>
+            <span style={{ color: "var(--mute)", fontSize: 12, fontWeight: 600 }}>Timed distances</span>
+            {offered.map((d) => {
+              const on = chosen.some((x) => Math.abs(x - d) < 0.01);
+              return <button key={d} style={{ ...card.sprintDist, ...(on ? card.sprintDistOn : {}) }} onClick={() => toggle(d)}>{fmtDist(d, unit)}</button>;
+            })}
+            <span style={{ color: "var(--mute)", fontSize: 11 }}>
+              {chosen.length > 1 ? `${chosen.length} gates timed in each sprint` : chosen.length ? "" : "none ticked - the main distance is used"} · {Math.max(1, localSets) * Math.max(1, localReps)} sprints prescribed
+            </span>
+          </div>
+        );
+      })()}
+
       {/* One wrapping row rather than stacked ones - Additional contacts
           per rep used to sit on its own line underneath, which forced
           extra scrolling on every plyo exercise for a control most
@@ -381,15 +410,18 @@ export default function PowerSpeedExerciseCard({
             onChange={(e) => {
               const k = (e.target.value || null) as PSExercise["sprint_kind"];
               update(k
-                ? { sprint_kind: k, completion_only: false, tracked_metrics: k === "unresisted" ? ["time"] : ["load", "time"], reps: 1, distance: exercise.distance || "10m" }
+                ? {
+                    sprint_kind: k, completion_only: false, tracked_metrics: k === "unresisted" ? ["time"] : ["load", "time"],
+                    distance: exercise.distance || fmtDist(sprintSettings?.distance_m ?? 10, sprintSettings?.distance_unit ?? "m"),
+                  }
                 : { sprint_kind: null });
             }}
             style={card.sprintSelect}
           >
             <option value="">Off</option>
-            <option value="unresisted">10m unresisted sprint</option>
-            <option value="resisted">10m resisted sled sprint</option>
-            <option value="lv_assessment">10m sled load-velocity assessment</option>
+            <option value="unresisted">Unresisted sprint</option>
+            <option value="resisted">Resisted sled sprint</option>
+            <option value="lv_assessment">Sled load-velocity assessment</option>
           </select>
         </label>
 
@@ -589,6 +621,9 @@ const card: Record<string, React.CSSProperties> = {
   addOverlay: { position: "fixed" as const, inset: 0, background: "rgba(6,9,12,.82)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 80, padding: 16 },
   addError: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 8 },
   completionRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 12, fontWeight: 600, cursor: "pointer", marginTop: 2 },
+  sprintDistRow: { display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap", marginTop: 6 },
+  sprintDist: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 999, padding: "4px 10px", fontSize: 12, fontWeight: 700, cursor: "pointer" },
+  sprintDistOn: { borderColor: "var(--accent)", color: "var(--accent)" },
   sprintSelect: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "4px 6px", fontSize: 12 },
   badge: { fontSize: 11, fontWeight: 700, borderRadius: 6, padding: "2px 7px", flexShrink: 0 },
   deleteBtn: { background: "rgba(239, 68, 68, 0.1)", border: "1px solid #ef4444", color: "#ef4444", borderRadius: 8, width: 30, height: 30, padding: 0, fontSize: 17, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },

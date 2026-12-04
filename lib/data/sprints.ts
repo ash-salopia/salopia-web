@@ -169,14 +169,14 @@ export interface StationAthlete {
   group: string;
   date_of_birth: string | null;
   // Today's programmed sprint exercises, if any.
-  exercises: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number }[];
+  exercises: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number; reps: number; distance: string }[];
 }
 
 export async function listStationAthletes(date: string): Promise<{ scheduled: StationAthlete[]; all: Omit<StationAthlete, "exercises">[] }> {
   const supabase = createClient();
   const [{ data: athletes, error: aErr }, { data: sessions, error: sErr }] = await Promise.all([
     supabase.from("athletes").select("id, name, \"group\", date_of_birth").eq("archived", false).order("name"),
-    supabase.from("sessions").select("id, athlete_id, session_exercises(id, name, sprint_kind, sets, opted_out)").eq("date", date),
+    supabase.from("sessions").select("id, athlete_id, session_exercises(id, name, sprint_kind, sets, reps, distance, opted_out)").eq("date", date),
   ]);
   if (aErr) throw aErr;
   if (sErr && !/sprint_kind/.test(sErr.message)) throw sErr;
@@ -188,7 +188,10 @@ export async function listStationAthletes(date: string): Promise<{ scheduled: St
       const a = all.find((x) => x.id === s.athlete_id);
       if (!a) continue;
       const row: StationAthlete = byId.get(a.id) ?? { ...a, exercises: [] };
-      row.exercises.push({ id: e.id, session_id: s.id, name: e.name, sprint_kind: e.sprint_kind, sets: e.sets ?? 1 });
+      row.exercises.push({
+        id: e.id, session_id: s.id, name: e.name, sprint_kind: e.sprint_kind, sets: e.sets ?? 1,
+        reps: parseInt(String(e.reps ?? "")) || 1, distance: e.distance ?? "",
+      });
       byId.set(a.id, row);
     }
   }

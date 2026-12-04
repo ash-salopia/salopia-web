@@ -4,6 +4,7 @@ import { useEffect, useState, useRef, useMemo } from "react";
 import { listAthleteExerciseSetups } from "@/lib/data/exercise-setups";
 import dynamic from "next/dynamic";
 import { getOrgSettings } from "@/lib/data/settings";
+import type { SprintSettings } from "@/lib/sprint";
 import { resolveCurrentOneRM } from "@/lib/data/one-rm";
 import { calculateSetTargets, parseRepsStr } from "@/lib/one-rm";
 import { calculateSetTargetsFromRIR } from "@/lib/rir-load";
@@ -159,6 +160,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
   const [showOtherSessions, setShowOtherSessions] = useState(false);
   const [compareOpen, setCompareOpen] = useState(false);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
+  const [sprintSettings, setSprintSettings] = useState<SprintSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
@@ -206,6 +208,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
     setError("");
     try {
       const [data, libraryData] = await Promise.all([getSession(sessionId), listLibrary()]);
+      getOrgSettings().then((st) => setSprintSettings(st.sprint)).catch(() => {});
       setSession(data);
       setLibrary(libraryData);
     } catch (e) {
@@ -1190,6 +1193,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
                 onChange={handlePSExerciseChange}
                 onDelete={() => handleRemoveExercise(ex.id)}
                 library={library}
+                sprintSettings={sprintSettings}
                 onMoveUp={i > 0 ? () => handleReorderExercise(ex.id, i) : undefined}
                 onMoveDown={i < exercises.length - 1 ? () => handleReorderExercise(ex.id, i + 2) : undefined}
                 reorderIndex={i}

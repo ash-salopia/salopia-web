@@ -179,3 +179,14 @@ test("yards: stored in metres, shown in yards; labels always name the distance",
   assert.equal(st.distance_unit, "yd");
   assert.deepEqual(st.distances, [4.572, 9.144, 27.432]);
 });
+
+test("distances written on a programmed sprint", async () => {
+  const { parseDistances, formatDistances } = await import("@/lib/sprint");
+  assert.deepEqual(parseDistances("20m"), [20]);
+  assert.deepEqual(parseDistances("5m, 10m, 20m"), [5, 10, 20]);
+  assert.deepEqual(parseDistances("10 / 20"), [10, 20]);
+  assert.deepEqual(parseDistances("40yd"), [36.576]);
+  assert.deepEqual(parseDistances("10", "yd"), [9.144]);
+  assert.deepEqual(parseDistances(""), []);
+  assert.equal(formatDistances([20, 5, 10]), "5m, 10m, 20m");
+});
