@@ -353,23 +353,30 @@ export async function syncCatalogue(opts: { force?: boolean } = {}): Promise<Syn
       out.calls++;
       return mwJson<T>(path, null, "catalogue");
     };
+    type Page = { total: number; results: { id: number | string; name: string }[] };
+    // First page tells us the total; the rest are fetched together, so a
+    // full refresh takes seconds rather than one call after another.
     const pages = async (filter: string, each: (r: { id: number | string; name: string }) => void) => {
-      for (let offset = 0; offset < 10000; offset += 100) {
-        const page = await call<{ total: number; results: { id: number | string; name: string }[] }>(`/exercises?limit=100&offset=${offset}${filter}`);
-        (page.results ?? []).forEach((r) => r?.name && each(r));
-        if (!page.results?.length || offset + 100 >= (page.total ?? 0)) break;
-      }
+      const first = await call<Page>(`/exercises?limit=100&offset=0${filter}`);
+      (first.results ?? []).forEach((r) => r?.name && each(r));
+      const offsets: number[] = [];
+      for (let o = 100; o < Math.min(first.total ?? 0, 10000); o += 100) offsets.push(o);
+      const rest = await Promise.all(offsets.map((o) => call<Page>(`/exercises?limit=100&offset=${o}${filter}`)));
+      rest.forEach((p) => (p.results ?? []).forEach((r) => r?.name && each(r)));
+    };
+    const inBatches = async <T,>(items: T[], size: number, fn: (x: T) => Promise<void>) => {
+      for (let i = 0; i < items.length; i += size) await Promise.all(items.slice(i, i + size).map(fn));
     };
     try {
       const stats = await call<Stats>("/statistics");
-      for (const c of stats.categories ?? []) {
-        await pages(`&category=${encodeURIComponent(c.name)}`, (r) => {
+      await inBatches(stats.categories ?? [], 4, (c) =>
+        pages(`&category=${encodeURIComponent(c.name)}`, (r) => {
           const id = String(r.id);
           const cur = rows.get(id) ?? { name: r.name.trim(), category: null, muscles: new Set<string>() };
           cur.category = c.display_name || c.name;
           rows.set(id, cur);
-        });
-      }
+        })
+      );
       // Only if equipment lists missed some exercises (shouldn't happen).
       if ((stats.total_exercises ?? 0) > rows.size || !stats.categories?.length) {
         await pages("", (r) => {
@@ -377,9 +384,9 @@ export async function syncCatalogue(opts: { force?: boolean } = {}): Promise<Syn
           if (!rows.has(id)) rows.set(id, { name: r.name.trim(), category: null, muscles: new Set() });
         });
       }
-      for (const m of stats.muscles ?? []) {
-        await pages(`&muscles=${encodeURIComponent(m.name)}`, (r) => rows.get(String(r.id))?.muscles.add(m.name));
-      }
+      await inBatches(stats.muscles ?? [], 4, (m) =>
+        pages(`&muscles=${encodeURIComponent(m.name)}`, (r) => rows.get(String(r.id))?.muscles.add(m.name))
+      );
       const batch = [...rows].map(([id, r]) => ({
         provider: PROVIDER,
         provider_id: id,

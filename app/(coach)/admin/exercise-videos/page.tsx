@@ -193,8 +193,13 @@ export default function ExerciseVideoAdminPage() {
           <label style={s.label}>Monthly allowance (API calls)
             <input value={quota} onChange={(e) => setQuota(e.target.value)} inputMode="numeric" style={s.input} />
           </label>
-          <label style={s.label}>Allowance resets on day
-            <input value={resetDay} onChange={(e) => setResetDay(e.target.value)} inputMode="numeric" style={s.input} />
+          <label style={s.label}>Allowance resets on the
+            <select value={resetDay} onChange={(e) => setResetDay(e.target.value)} style={s.input} aria-label="Day of the month the allowance resets">
+              {Array.from({ length: 28 }, (_, i) => String(i + 1)).map((d) => (
+                <option key={d} value={d}>{d}{d === "1" || d === "21" ? "st" : d === "2" || d === "22" ? "nd" : d === "3" || d === "23" ? "rd" : "th"} of each month</option>
+              ))}
+            </select>
+            <span style={{ fontSize: 11 }}>The day your MuscleWiki plan renews (29th-31st: pick the 28th)</span>
           </label>
           <label style={s.label}>Keep back for list refresh
             <input value={reserve} onChange={(e) => setReserve(e.target.value)} inputMode="numeric" style={s.input} />
