@@ -44,3 +44,15 @@ test("suggestMatches: sure match first, never a different exercise as sure", () 
   assert.equal(suggestMatches("A-Skips.mp4", lib)[0].entry.name, "A Skip");
   assert.deepEqual(suggestMatches("Nordic Curl", lib), []);
 });
+
+import { platformFromUA } from "@/lib/exercise-video/platform";
+
+test("platformFromUA groups devices for calls-per-play", () => {
+  assert.equal(platformFromUA("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"), "ios");
+  assert.equal(platformFromUA("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"), "ios");
+  assert.equal(platformFromUA("Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36"), "android");
+  assert.equal(platformFromUA("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"), "chrome-desktop");
+  assert.equal(platformFromUA("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15"), "safari-desktop");
+  assert.equal(platformFromUA("Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36 Edg/131.0"), "edge");
+  assert.equal(platformFromUA(null), "other");
+});

@@ -1,27 +1,36 @@
 import "server-only";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { sendEmail, simpleEmailHtml } from "@/lib/email";
+export { platformFromUA } from "@/lib/exercise-video/platform";
 
-// MuscleWiki exercise API (0146) - the shared exercise library for new
-// organisations. Server-only: the API key never reaches a browser.
+// MuscleWiki exercise API (0146/0147) - demo videos for the shared
+// exercise library of new organisations. Server-only: the API key never
+// reaches a browser. VIS BUILD's own library entries stay the source of
+// exercise information; MuscleWiki is used for its videos, plus a light
+// name/equipment/muscle list so coaches can find the right video.
 //
-// What MuscleWiki's terms allow, and how this follows them:
-//  * Exercise text (names, steps, muscles) may be cached for up to 30
-//    days -> exercise_catalogue is refreshed by the daily job and rows
-//    not refreshed for 30 days are cleared (syncCatalogue).
-//  * Videos may only be cached transiently - never stored -> they are
-//    streamed through our server (proxyStream), passing MuscleWiki's
-//    headers through unchanged and never written anywhere. No offline.
-//  * Every API request counts towards the monthly allowance, including
-//    each part of a video (browsers fetch videos in parts) -> every
-//    call made here is counted per organisation (recordUsage) so the
-//    admin page can show usage and warn at 70/85/95%.
-//  * Required credit in our Terms: "Exercise data and videos provided
-//    by MuscleWiki.com" (app/terms).
+// How each MuscleWiki rule is followed, and what each part costs:
+//  * Text/metadata may be kept for up to 30 days -> one shared copy for
+//    every organisation (exercise_catalogue), refreshed every 25 days:
+//    /statistics (1 call) + the list filtered by each equipment
+//    category and each muscle, 100 names a call (list calls return only
+//    id + name). About 90-110 calls per refresh.
+//  * An exercise's steps and video links are fetched with one call the
+//    first time anyone plays it, then shared by everyone for 25 days.
+//  * Videos may only be cached transiently -> streamed through our
+//    server (proxyStream), headers passed through unchanged, never
+//    written anywhere. No offline, no thumbnails fetched.
+//  * Every /stream request counts, each Range request included ->
+//    every call is counted by type and organisation (recordUsage), and
+//    each press of play records its own streaming calls and device
+//    (exercise_video_plays) so real cost per play can be measured.
+//  * Credit "Exercise data and videos provided by MuscleWiki.com" is in
+//    app/terms.
 
 export const PROVIDER = "musclewiki";
-const PLATFORM_ORG = null; // catalogue sync isn't any organisation's usage
 const ALERT_LEVELS = [70, 85, 95, 100];
+
+export type UsageKind = "catalogue" | "detail" | "search" | "auth" | "image" | "video";
 
 function baseUrl(): string {
   return (process.env.MUSCLEWIKI_BASE_URL || "https://api.musclewiki.com").replace(/\/+$/, "");
@@ -43,6 +52,7 @@ export interface UsageState {
   periodStart: string;
   used: number;
   quota: number;
+  reserve: number;
 }
 
 // Last known totals in this server instance, so streaming a video
@@ -50,17 +60,24 @@ export interface UsageState {
 let lastUsage: UsageState | null = null;
 const alertsSent = new Set<string>();
 
+/** The allowance is used up (MuscleWiki will refuse everything). */
 export function overQuota(u: UsageState | null = lastUsage): boolean {
   return !!u && u.quota > 0 && u.used >= u.quota;
 }
 
-export async function recordUsage(orgId: string | null, calls: number, plays = 0): Promise<UsageState | null> {
+/** Videos stop a little early so the catalogue refresh always has room. */
+export function videosPaused(u: UsageState | null = lastUsage): boolean {
+  return !!u && u.quota > 0 && u.used >= Math.max(0, u.quota - u.reserve);
+}
+
+export async function recordUsage(orgId: string | null, calls: number, plays = 0, kind: UsageKind | "other" = "other"): Promise<UsageState | null> {
   const supabase = createServiceRoleClient();
   const { data, error } = await supabase.rpc("bump_exercise_provider_usage", {
     p_provider: PROVIDER,
     p_org: orgId,
     p_calls: calls,
     p_plays: plays,
+    p_kind: kind,
   });
   if (error) {
     console.error("[musclewiki] usage not recorded", error.message);
@@ -68,7 +85,7 @@ export async function recordUsage(orgId: string | null, calls: number, plays = 0
   }
   const row = Array.isArray(data) ? data[0] : data;
   if (!row) return lastUsage;
-  lastUsage = { periodStart: row.period_start, used: Number(row.used) || 0, quota: Number(row.quota) || 0 };
+  lastUsage = { periodStart: row.period_start, used: Number(row.used) || 0, quota: Number(row.quota) || 0, reserve: Number(row.reserve) || 0 };
   if (calls > 0) await maybeSendAlert(lastUsage).catch((e) => console.error("[musclewiki] alert failed", e));
   return lastUsage;
 }
@@ -115,8 +132,8 @@ async function maybeSendAlert(u: UsageState): Promise<void> {
   const paragraphs = [
     `${u.used.toLocaleString("en-GB")} of ${u.quota.toLocaleString("en-GB")} API calls used since ${u.periodStart}.`,
     level >= 100
-      ? "Demo videos now show as unavailable until the allowance resets. Exercise steps and logging carry on as normal. Buy a top-up or upgrade the MuscleWiki plan, then raise the allowance on the admin page."
-      : "Videos keep playing. If this keeps rising, consider a top-up or a bigger MuscleWiki plan before the limit is reached.",
+      ? "Demo videos show as unavailable until the allowance resets. Programmes, sessions, exercise steps and logging carry on as normal. Upgrade the MuscleWiki plan (or buy a top-up on Growth and above), then raise the allowance on the admin page."
+      : `Videos keep playing until ${Math.max(0, u.quota - u.reserve).toLocaleString("en-GB")} calls (the last ${u.reserve.toLocaleString("en-GB")} are kept for the exercise list refresh). Consider upgrading if this keeps rising.`,
   ];
   await sendEmail({
     to,
@@ -128,25 +145,25 @@ async function maybeSendAlert(u: UsageState): Promise<void> {
 
 // ── API calls ────────────────────────────────────────────────────────────────
 
-/** Statuses MuscleWiki doesn't count (bad key, unpaid, over quota, their outage). */
+/** Refused before reaching MuscleWiki's endpoints, so not counted (their FAQ). */
 function counted(status: number): boolean {
-  return ![401, 402, 403, 429, 503].includes(status);
+  return ![401, 402, 429, 503].includes(status);
 }
 
-async function mwFetch(path: string, orgId: string | null, init: { range?: string | null; plays?: number } = {}): Promise<Response> {
+async function mwFetch(path: string, orgId: string | null, kind: UsageKind, init: { range?: string | null; plays?: number } = {}): Promise<Response> {
   const key = process.env.MUSCLEWIKI_API_KEY;
   if (!key) throw new ProviderError("MuscleWiki isn't connected yet (MUSCLEWIKI_API_KEY missing).", 503);
   const headers: Record<string, string> = { "X-API-Key": key };
   if (init.range) headers.Range = init.range;
   const res = await fetch(`${baseUrl()}${path}`, { headers, cache: "no-store" });
   const cost = counted(res.status) ? Number(res.headers.get("x-api-calls-cost")) || 1 : 0;
-  if (cost || init.plays) await recordUsage(orgId, cost, init.plays ?? 0);
-  if (res.status === 429) lastUsage = lastUsage ? { ...lastUsage, used: Math.max(lastUsage.used, lastUsage.quota) } : lastUsage;
+  if (cost || init.plays) await recordUsage(orgId, cost, init.plays ?? 0, kind);
+  if (res.status === 429 && lastUsage) lastUsage = { ...lastUsage, used: Math.max(lastUsage.used, lastUsage.quota) };
   return res;
 }
 
-async function mwJson<T>(path: string, orgId: string | null, plays = 0): Promise<T> {
-  const res = await mwFetch(path, orgId, { plays });
+async function mwJson<T>(path: string, orgId: string | null, kind: UsageKind): Promise<T> {
+  const res = await mwFetch(path, orgId, kind);
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new ProviderError(body?.detail || body?.message || `MuscleWiki error (${res.status})`, res.status);
@@ -154,7 +171,7 @@ async function mwJson<T>(path: string, orgId: string | null, plays = 0): Promise
   return res.json() as Promise<T>;
 }
 
-// ── Videos ───────────────────────────────────────────────────────────────────
+// ── One exercise: steps + video links, fetched on first play ─────────────────
 
 export interface ProviderVideo {
   angle: string;
@@ -169,10 +186,28 @@ interface MwVideo {
   gender?: string;
 }
 
-// Short-lived, in-memory only (transient, as the terms require): saves a
-// call when several athletes open the same exercise within the hour.
-const videoCache = new Map<string, { at: number; videos: ProviderVideo[] }>();
-const VIDEO_CACHE_MS = 60 * 60 * 1000;
+interface MwExercise {
+  id: number | string;
+  name: string;
+  primary_muscles?: string[] | null;
+  category?: string | null;
+  difficulty?: string | null;
+  steps?: string[] | null;
+  videos?: MwVideo[] | null;
+}
+
+export interface ExerciseDetail {
+  name: string | null;
+  steps: string[];
+  videos: ProviderVideo[];
+}
+
+const DETAIL_KEEP_DAYS = 25; // inside MuscleWiki's 30-day metadata limit
+const KEEP_DAYS = 30;
+
+function daysAgo(n: number): string {
+  return new Date(Date.now() - n * 86400000).toISOString();
+}
 
 export function streamPathFromUrl(url: string): string | null {
   const i = url.indexOf("/stream/");
@@ -185,22 +220,71 @@ export function isAllowedStreamPath(p: string): boolean {
   return /^videos\/branded\/[^/\\]{1,200}$/.test(p) && !p.includes("..");
 }
 
-/** The exercise's videos. Counts as one play (and one call unless cached). */
-export async function getExerciseVideos(id: string, orgId: string): Promise<ProviderVideo[]> {
-  const hit = videoCache.get(id);
-  if (hit && Date.now() - hit.at < VIDEO_CACHE_MS) {
-    await recordUsage(orgId, 0, 1);
-    return hit.videos;
+/**
+ * Steps and video links for one exercise. Shared across organisations
+ * from our copy when it's under 25 days old; otherwise one API call
+ * (counted to the organisation whose athlete or coach pressed play).
+ */
+export async function getExerciseDetail(id: string, orgId: string, opts: { refresh?: boolean } = {}): Promise<ExerciseDetail> {
+  const supabase = createServiceRoleClient();
+  const { data: row } = await supabase
+    .from("exercise_catalogue")
+    .select("name, steps, videos, videos_fetched_at")
+    .eq("provider", PROVIDER)
+    .eq("provider_id", id)
+    .maybeSingle();
+  if (!opts.refresh && row?.videos && row.videos_fetched_at && row.videos_fetched_at > daysAgo(DETAIL_KEEP_DAYS)) {
+    return { name: row.name, steps: (row.steps as string[]) ?? [], videos: row.videos as ProviderVideo[] };
   }
-  const body = await mwJson<MwVideo[] | { videos?: MwVideo[] }>(`/exercises/${encodeURIComponent(id)}/videos`, orgId, 1);
-  const list = Array.isArray(body) ? body : body.videos ?? [];
+
+  const ex = await mwJson<MwExercise>(`/exercises/${encodeURIComponent(id)}`, orgId, "detail");
   const videos: ProviderVideo[] = [];
-  for (const v of list) {
-    const streamPath = v.url ? streamPathFromUrl(v.url) : null;
+  for (const v of ex.videos ?? []) {
+    const streamPath = v?.url ? streamPathFromUrl(v.url) : null;
     if (streamPath) videos.push({ angle: v.angle || "front", gender: v.gender || "male", streamPath });
   }
-  videoCache.set(id, { at: Date.now(), videos });
-  return videos;
+  const steps = (ex.steps ?? []).filter((s) => typeof s === "string" && s.trim());
+  const now = new Date().toISOString();
+  const patch = {
+    name: (ex.name || row?.name || "").trim(),
+    steps,
+    videos,
+    videos_fetched_at: now,
+    detail_synced_at: now,
+    ...(ex.category ? { category: ex.category } : {}),
+    ...(ex.difficulty ? { difficulty: ex.difficulty } : {}),
+    ...(ex.primary_muscles?.length ? { primary_muscles: ex.primary_muscles } : {}),
+  };
+  const { error } = row
+    ? await supabase.from("exercise_catalogue").update(patch).eq("provider", PROVIDER).eq("provider_id", id)
+    : await supabase.from("exercise_catalogue").insert({ provider: PROVIDER, provider_id: id, listed_at: now, ...patch });
+  if (error) console.error("[musclewiki] detail not cached", error.message);
+  return { name: patch.name || null, steps, videos };
+}
+
+// ── Plays and streaming ──────────────────────────────────────────────────────
+
+export type PlaybackMode = "stream" | "single_fetch";
+
+export async function getPlaybackSettings(): Promise<{ mode: PlaybackMode }> {
+  const supabase = createServiceRoleClient();
+  const { data } = await supabase.from("exercise_provider_settings").select("playback_mode").eq("provider", PROVIDER).maybeSingle();
+  return { mode: data?.playback_mode === "single_fetch" ? "single_fetch" : "stream" };
+}
+
+export async function startPlay(opts: { orgId: string; exerciseId: string; platform: string; mode: PlaybackMode }): Promise<string> {
+  const id = crypto.randomUUID();
+  const supabase = createServiceRoleClient();
+  const { error } = await supabase.from("exercise_video_plays").insert({
+    id,
+    provider: PROVIDER,
+    organisation_id: opts.orgId,
+    exercise_id: opts.exerciseId,
+    platform: opts.platform,
+    mode: opts.mode,
+  });
+  if (error) console.error("[musclewiki] play not recorded", error.message);
+  return id;
 }
 
 const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "content-encoding", "upgrade", "proxy-authenticate", "proxy-authorization", "te", "trailer"]);
@@ -210,9 +294,13 @@ const HOP_BY_HOP = new Set(["connection", "keep-alive", "transfer-encoding", "co
  * MuscleWiki to the viewer. Nothing is stored; MuscleWiki's headers
  * (including Cache-Control: no-store) are passed through unchanged.
  */
-export async function proxyStream(streamPath: string, range: string | null, orgId: string): Promise<Response> {
+export async function proxyStream(streamPath: string, range: string | null, orgId: string, playId: string | null): Promise<Response> {
   const encoded = streamPath.split("/").map(encodeURIComponent).join("/");
-  const upstream = await mwFetch(`/stream/${encoded}`, orgId, { range });
+  const upstream = await mwFetch(`/stream/${encoded}`, orgId, "video", { range });
+  if (playId && counted(upstream.status)) {
+    const { error } = await createServiceRoleClient().rpc("bump_exercise_video_play", { p_id: playId, p_calls: 1 });
+    if (error) console.error("[musclewiki] play calls not recorded", error.message);
+  }
   const headers = new Headers();
   upstream.headers.forEach((value, name) => {
     if (!HOP_BY_HOP.has(name.toLowerCase())) headers.set(name, value);
@@ -220,134 +308,105 @@ export async function proxyStream(streamPath: string, range: string | null, orgI
   return new Response(upstream.body, { status: upstream.status, headers });
 }
 
-// ── Catalogue sync ───────────────────────────────────────────────────────────
+// ── Catalogue (names, equipment, muscles) ────────────────────────────────────
 
-interface MwExercise {
-  id: number | string;
-  name: string;
-  primary_muscles?: string[] | null;
-  secondary_muscles?: string[] | null;
-  category?: string | null;
-  force?: string | null;
-  mechanic?: string | null;
-  difficulty?: string | null;
-  steps?: string[] | null;
-  videos?: MwVideo[] | null;
-  video_count?: number | null;
+interface Stats {
+  total_exercises?: number;
+  categories?: { name: string; display_name?: string; count: number }[];
+  muscles?: { name: string; count: number }[];
 }
 
-const LIST_EVERY_DAYS = 7;   // re-read the full list (new/removed exercises)
-const REFRESH_AFTER_DAYS = 25; // refresh each exercise's details before the 30-day limit
-const KEEP_DAYS = 30;          // MuscleWiki's text-caching limit
-
-function daysAgo(n: number): string {
-  return new Date(Date.now() - n * 86400000).toISOString();
-}
+const REFRESH_EVERY_DAYS = 25;
 
 export interface SyncResult {
+  ran: boolean;
+  calls: number;
   listed: number;
-  refreshed: number;
-  cleared: number;
   removed: number;
+  cleared: number;
   total: number;
   errors: string[];
 }
 
 /**
- * Keeps exercise_catalogue current. Run daily (a slice at a time so it
- * fits in one function run) and from the admin page's "Sync now".
- * About 2,000 exercises -> ~20 calls for the list each week plus one per
- * exercise every 25 days: roughly 2,500 calls a month in total.
+ * Refreshes the shared name/equipment/muscle list when it's 25+ days old
+ * (or when forced), and always clears anything past the 30-day limit.
+ * List calls return 100 names each, so a refresh is about 90-110 calls:
+ * /statistics, then each equipment category and each muscle group page
+ * by page (which also tells us every exercise's equipment and muscles).
  */
-export async function syncCatalogue(opts: { maxDetail?: number; forceList?: boolean } = {}): Promise<SyncResult> {
+export async function syncCatalogue(opts: { force?: boolean } = {}): Promise<SyncResult> {
   const supabase = createServiceRoleClient();
-  const out: SyncResult = { listed: 0, refreshed: 0, cleared: 0, removed: 0, total: 0, errors: [] };
-  const maxDetail = opts.maxDetail ?? 150;
+  const out: SyncResult = { ran: false, calls: 0, listed: 0, removed: 0, cleared: 0, total: 0, errors: [] };
 
   const { data: settings } = await supabase.from("exercise_provider_settings").select("last_list_sync_at").eq("provider", PROVIDER).maybeSingle();
-  const { count: existing } = await supabase.from("exercise_catalogue").select("provider_id", { count: "exact", head: true }).eq("provider", PROVIDER);
-  const listDue = opts.forceList || !existing || !settings?.last_list_sync_at || settings.last_list_sync_at < daysAgo(LIST_EVERY_DAYS);
+  const due = opts.force || !settings?.last_list_sync_at || settings.last_list_sync_at < daysAgo(REFRESH_EVERY_DAYS);
 
-  if (musclewikiConfigured()) {
-    if (listDue) {
-      try {
-        const now = new Date().toISOString();
-        for (let offset = 0; offset < 10000; offset += 100) {
-          const page = await mwJson<{ total: number; results: { id: number | string; name: string }[] }>(`/exercises?limit=100&offset=${offset}`, PLATFORM_ORG);
-          const rows = (page.results ?? []).filter((r) => r.name).map((r) => ({ provider: PROVIDER, provider_id: String(r.id), name: r.name.trim(), listed_at: now }));
-          if (rows.length) {
-            const { error } = await supabase.from("exercise_catalogue").upsert(rows, { onConflict: "provider,provider_id" });
-            if (error) throw error;
-            out.listed += rows.length;
-          }
-          if (!page.results?.length || offset + 100 >= (page.total ?? 0)) break;
-        }
-        await supabase.from("exercise_provider_settings").update({ last_list_sync_at: now, updated_at: now }).eq("provider", PROVIDER);
-      } catch (e) {
-        out.errors.push(`list: ${e instanceof Error ? e.message : String(e)}`);
+  if (due && musclewikiConfigured() && !overQuota(await currentUsage())) {
+    out.ran = true;
+    const started = new Date().toISOString();
+    const rows = new Map<string, { name: string; category: string | null; muscles: Set<string> }>();
+    const call = async <T,>(path: string): Promise<T> => {
+      out.calls++;
+      return mwJson<T>(path, null, "catalogue");
+    };
+    const pages = async (filter: string, each: (r: { id: number | string; name: string }) => void) => {
+      for (let offset = 0; offset < 10000; offset += 100) {
+        const page = await call<{ total: number; results: { id: number | string; name: string }[] }>(`/exercises?limit=100&offset=${offset}${filter}`);
+        (page.results ?? []).forEach((r) => r?.name && each(r));
+        if (!page.results?.length || offset + 100 >= (page.total ?? 0)) break;
       }
-    }
-
-    const { data: due } = await supabase
-      .from("exercise_catalogue")
-      .select("provider_id")
-      .eq("provider", PROVIDER)
-      .or(`detail_synced_at.is.null,detail_synced_at.lt.${daysAgo(REFRESH_AFTER_DAYS)}`)
-      .order("detail_synced_at", { ascending: true, nullsFirst: true })
-      .limit(maxDetail);
-    const ids = (due ?? []).map((r) => r.provider_id);
-    for (let i = 0; i < ids.length; i += 6) {
-      if (overQuota()) {
-        out.errors.push("allowance used up - details not refreshed");
-        break;
+    };
+    try {
+      const stats = await call<Stats>("/statistics");
+      for (const c of stats.categories ?? []) {
+        await pages(`&category=${encodeURIComponent(c.name)}`, (r) => {
+          const id = String(r.id);
+          const cur = rows.get(id) ?? { name: r.name.trim(), category: null, muscles: new Set<string>() };
+          cur.category = c.display_name || c.name;
+          rows.set(id, cur);
+        });
       }
-      await Promise.all(ids.slice(i, i + 6).map(async (id) => {
-        try {
-          const ex = await mwJson<MwExercise>(`/exercises/${encodeURIComponent(id)}`, PLATFORM_ORG);
-          const { error } = await supabase.from("exercise_catalogue").update({
-            name: (ex.name || "").trim() || undefined,
-            category: ex.category ?? null,
-            primary_muscles: ex.primary_muscles ?? [],
-            secondary_muscles: ex.secondary_muscles ?? [],
-            difficulty: ex.difficulty ?? null,
-            force: ex.force ?? null,
-            mechanic: ex.mechanic ?? null,
-            steps: (ex.steps ?? []).filter((s) => typeof s === "string" && s.trim()),
-            video_count: ex.video_count ?? (Array.isArray(ex.videos) ? ex.videos.filter((v) => v?.url).length : null),
-            detail_synced_at: new Date().toISOString(),
-          }).eq("provider", PROVIDER).eq("provider_id", id);
-          if (error) throw error;
-          out.refreshed++;
-        } catch (e) {
-          if (e instanceof ProviderError && e.status === 404) {
-            await supabase.from("exercise_catalogue").delete().eq("provider", PROVIDER).eq("provider_id", id);
-            out.removed++;
-          } else {
-            out.errors.push(`${id}: ${e instanceof Error ? e.message : String(e)}`);
-          }
-        }
+      // Only if equipment lists missed some exercises (shouldn't happen).
+      if ((stats.total_exercises ?? 0) > rows.size || !stats.categories?.length) {
+        await pages("", (r) => {
+          const id = String(r.id);
+          if (!rows.has(id)) rows.set(id, { name: r.name.trim(), category: null, muscles: new Set() });
+        });
+      }
+      for (const m of stats.muscles ?? []) {
+        await pages(`&muscles=${encodeURIComponent(m.name)}`, (r) => rows.get(String(r.id))?.muscles.add(m.name));
+      }
+      const batch = [...rows].map(([id, r]) => ({
+        provider: PROVIDER,
+        provider_id: id,
+        name: r.name,
+        category: r.category,
+        primary_muscles: [...r.muscles],
+        listed_at: started,
       }));
+      for (let i = 0; i < batch.length; i += 500) {
+        const { error } = await supabase.from("exercise_catalogue").upsert(batch.slice(i, i + 500), { onConflict: "provider,provider_id" });
+        if (error) throw error;
+      }
+      out.listed = batch.length;
+      if (batch.length) await supabase.from("exercise_provider_settings").update({ last_list_sync_at: started, updated_at: started }).eq("provider", PROVIDER);
+    } catch (e) {
+      out.errors.push(e instanceof Error ? e.message : String(e));
     }
   }
 
-  // The 30-day rule applies whether or not we're still connected:
-  // exercises gone from the list are removed, and details not refreshed
-  // in time are cleared until the next refresh.
-  const { count: removedCount } = await supabase
+  // The 30-day rule applies whether or not we're still connected.
+  const { count: removed } = await supabase.from("exercise_catalogue").delete({ count: "exact" }).eq("provider", PROVIDER).lt("listed_at", daysAgo(KEEP_DAYS));
+  out.removed = removed ?? 0;
+  const { count: cleared } = await supabase
     .from("exercise_catalogue")
-    .delete({ count: "exact" })
-    .eq("provider", PROVIDER)
-    .lt("listed_at", daysAgo(KEEP_DAYS));
-  out.removed += removedCount ?? 0;
-  const { count: clearedCount } = await supabase
-    .from("exercise_catalogue")
-    .update({ steps: [], primary_muscles: [], secondary_muscles: [], category: null, difficulty: null, force: null, mechanic: null, video_count: null, detail_synced_at: null }, { count: "exact" })
+    .update({ steps: [], videos: null, videos_fetched_at: null, detail_synced_at: null }, { count: "exact" })
     .eq("provider", PROVIDER)
     .lt("detail_synced_at", daysAgo(KEEP_DAYS));
-  out.cleared = clearedCount ?? 0;
+  out.cleared = cleared ?? 0;
 
   const { count: total } = await supabase.from("exercise_catalogue").select("provider_id", { count: "exact", head: true }).eq("provider", PROVIDER);
   out.total = total ?? 0;
-  if (out.errors.length > 5) out.errors = [...out.errors.slice(0, 5), `…and ${out.errors.length - 5} more`];
   return out;
 }

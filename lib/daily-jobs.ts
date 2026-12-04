@@ -97,12 +97,12 @@ export async function runDailyCoachJobs(origin: string): Promise<Record<string, 
   } catch (e) {
     console.error("[daily-jobs] account clean-up failed", e);
   }
-  // Shared exercise library (0146): refresh a slice of the catalogue and
-  // clear anything past MuscleWiki's 30-day limit. No-op without its key
-  // apart from the clearing.
+  // Shared exercise library (0146/0147): refresh the shared exercise
+  // list when it's 25+ days old (~100 calls), and clear anything past
+  // MuscleWiki's 30-day limit. The clearing runs even without a key.
   try {
     const r = await syncCatalogue();
-    out.catalogueRefreshed = r.refreshed;
+    out.catalogueCalls = r.calls;
     out.catalogueTotal = r.total;
     if (r.errors.length) console.error("[daily-jobs] catalogue sync problems", r.errors);
   } catch (e) {
