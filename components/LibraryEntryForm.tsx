@@ -10,6 +10,7 @@ import { MetricToggles, DistanceUnitPills } from "@/components/MetricBoxes";
 import { METRIC_META, EQUIPMENT_ORDER, EQUIPMENT_META, metricsForEquipment, type MetricKey, type EquipmentType, type DistanceUnit } from "@/lib/cardio-metrics";
 import { PS_METRIC_META, PS_METRIC_ORDER, migrateMeasurementType, type PSMetricKey } from "@/lib/ps-metrics";
 import RepsTimeField from "@/components/RepsTimeField";
+import LibraryVideoField from "@/components/LibraryVideoField";
 
 const MAX_KEY_METRICS = 5;
 
@@ -223,8 +224,8 @@ export default function LibraryEntryForm({
           Determines which fields below apply - e.g. Cardio/Hybrid hide the strength-only fields
         </div>
       </FieldRow>
-      <FieldRow label="Video URL">
-        <input value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} placeholder="https://..." style={s.input} />
+      <FieldRow label="Video">
+        <LibraryVideoField value={videoUrl} onChange={setVideoUrl} catalogueRef={entry?.catalogue_ref} title={name} inputStyle={s.input} />
       </FieldRow>
       <FieldRow label="Notes">
         <textarea value={notes} onChange={(e) => setNotes(e.target.value)} style={{ ...s.input, minHeight: 70 }} />

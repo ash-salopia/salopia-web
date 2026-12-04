@@ -8,6 +8,10 @@ import VideoModal from "@/components/VideoModal";
 import LibraryEntryForm from "@/components/LibraryEntryForm";
 import type { LibraryEntry } from "@/types";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import ExerciseCatalogueBrowser from "@/components/ExerciseCatalogueBrowser";
+import OwnVideosDialog from "@/components/OwnVideosDialog";
+import { getMyVideoProvider } from "@/lib/data/exercise-catalogue";
+import type { VideoProvider } from "@/lib/exercise-video/refs";
 
 // entry.types stores "Hyrox" (see LibraryEntryForm's SESSION_TYPES) so
 // every existing library entry's data keeps matching - this only
@@ -25,6 +29,9 @@ export default function LibraryPage() {
   const [importing, setImporting] = useState(false);
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
   const [videoModal, setVideoModal] = useState<LibraryEntry | null>(null);
+  const [provider, setProvider] = useState<VideoProvider | null>(null);
+  const [catalogueOpen, setCatalogueOpen] = useState(false);
+  const [ownVideosOpen, setOwnVideosOpen] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -42,7 +49,14 @@ export default function LibraryPage() {
 
   useEffect(() => {
     load();
+    // Shared exercise library (0146) - new organisations only.
+    getMyVideoProvider().then(setProvider);
   }, []);
+
+  const showFlash = (text: string) => {
+    setFlash(text);
+    setTimeout(() => setFlash(""), 5000);
+  };
 
   const handleDelete = async (entry: LibraryEntry) => {
     if (!confirm(`Delete "${entry.name}" from the library?`)) return;
@@ -115,7 +129,15 @@ export default function LibraryPage() {
         <div style={styles.listPane}>
           <div style={styles.headerRow}>
             <h1 style={styles.title}>Exercise Library</h1>
-            <div style={{ display: "flex", gap: 8 }}>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
+              {provider && (
+                <button style={styles.ghostBtn} onClick={() => setCatalogueOpen(true)}>
+                  📚 Browse exercise library
+                </button>
+              )}
+              <button style={styles.ghostBtn} onClick={() => setOwnVideosOpen(true)} title="Replace demo videos on matching exercises with your own (YouTube playlist or uploads)">
+                🎬 Use my own videos
+              </button>
               <input
                 ref={fileRef}
                 type="file"
@@ -166,6 +188,13 @@ export default function LibraryPage() {
           ) : !library.length ? (
             <div style={styles.empty}>
               No exercises yet. Save one with the video link and presets you want to reuse.
+              {provider && (
+                <div style={{ marginTop: 14 }}>
+                  <button style={styles.primaryBtn} onClick={() => setCatalogueOpen(true)}>
+                    📚 Start from the exercise library
+                  </button>
+                </div>
+              )}
             </div>
           ) : !filtered.length ? (
             <div style={styles.empty}>No exercises match &quot;{query}&quot;.</div>
@@ -235,6 +264,32 @@ export default function LibraryPage() {
             await load();
             setFlash(`${count} exercise${count !== 1 ? "s" : ""} imported from YouTube`);
             setTimeout(() => setFlash(""), 4000);
+          }}
+        />
+      )}
+
+      {catalogueOpen && (
+        <ExerciseCatalogueBrowser
+          library={library}
+          onClose={() => setCatalogueOpen(false)}
+          onAdded={(r) => {
+            setLibrary((prev) => {
+              const linked = new Map(r.linked.map((e) => [e.id, e]));
+              return [...prev.map((e) => linked.get(e.id) ?? e), ...r.added].sort((a, b) => a.name.localeCompare(b.name));
+            });
+            const n = r.added.length + r.linked.length;
+            showFlash(`${n} exercise${n === 1 ? "" : "s"} added to your library${r.skipped ? ` (${r.skipped} already had your own video)` : ""}`);
+          }}
+        />
+      )}
+
+      {ownVideosOpen && (
+        <OwnVideosDialog
+          library={library}
+          onClose={() => setOwnVideosOpen(false)}
+          onDone={async (summary) => {
+            await load();
+            showFlash(summary);
           }}
         />
       )}

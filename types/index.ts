@@ -97,6 +97,7 @@ export interface LibraryEntry {
   default_completion_only: boolean; // 0095 — Power/Speed only: pre-set "completion only" (no metric, just a done tick) when loaded
   default_ps_metrics: import("@/lib/ps-metrics").PSMetricKey[]; // 0096 — Power/Speed only: which metrics the exercise tracks (load/reps/time/distance/height/…), applied on load. Supersedes default_measurement_type.
   default_sprint_kind?: import("@/lib/sprint").SprintKind | null; // 0143 — Power/Speed only: loads as a sprint-tracked exercise
+  catalogue_ref?: string | null; // 0146 — the shared-library exercise this came from ("musclewiki:123"), kept when the coach swaps in their own video so they can switch back
   default_count_contacts: boolean; // 0104 — Power/Speed only, plyometric quality: whether this exercise's reps should count toward a session's "Plyo contacts" total when loaded — true for a landing movement (jump/hop/bound), false for a plyometric movement with no ground contact (e.g. a med ball throw)
 }
 
