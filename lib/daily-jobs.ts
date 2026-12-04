@@ -5,6 +5,7 @@ import { sendPushToCoaches } from "@/lib/push/send";
 import { runStoreSeatReminders } from "@/lib/store/server";
 import { runAccountCleanup } from "@/lib/account-closure";
 import { runBetaReminders } from "@/lib/billing/beta-reminders";
+import { syncCatalogue } from "@/lib/exercise-video/musclewiki";
 
 // Once-a-day coach jobs, run from the existing morning cron (Vercel's
 // Hobby plan allows only two cron entries, both already used). Each job
@@ -95,6 +96,17 @@ export async function runDailyCoachJobs(origin: string): Promise<Record<string, 
     if (r.failed.length) console.error("[daily-jobs] account clean-up problems", r.failed);
   } catch (e) {
     console.error("[daily-jobs] account clean-up failed", e);
+  }
+  // Shared exercise library (0146): refresh a slice of the catalogue and
+  // clear anything past MuscleWiki's 30-day limit. No-op without its key
+  // apart from the clearing.
+  try {
+    const r = await syncCatalogue();
+    out.catalogueRefreshed = r.refreshed;
+    out.catalogueTotal = r.total;
+    if (r.errors.length) console.error("[daily-jobs] catalogue sync problems", r.errors);
+  } catch (e) {
+    console.error("[daily-jobs] catalogue sync failed", e);
   }
   return out;
 }
