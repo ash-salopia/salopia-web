@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import SprintTrainingPanel from "@/components/sprint/SprintTrainingPanel";
-import type { SprintAttempt, SprintKind, SprintPrescription, SprintSettings } from "@/lib/sprint";
+import type { ExternalBaseline, SprintAttempt, SprintGuideline, SprintKind, SprintPrescription, SprintSettings } from "@/lib/sprint";
 
 // The athlete's own sprint logger (0143), shown in place of the metric
 // grid for a Power/Speed exercise with sprint tracking. Everything goes
@@ -13,6 +13,8 @@ interface Ctx {
   exercise: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number; date: string };
   settings: SprintSettings;
   prescription: SprintPrescription | null;
+  guideline: SprintGuideline;
+  external: ExternalBaseline[];
   attempts: SprintAttempt[];
 }
 
@@ -26,7 +28,8 @@ export default function AthleteSprintLogger({ token, exerciseId, onCount }: { to
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Couldn't load");
       setCtx(data);
-      onCount?.((data as Ctx).attempts.filter((a) => a.session_exercise_id === exerciseId).length);
+      const mine = (data as Ctx).attempts.filter((a) => a.session_exercise_id === exerciseId);
+      onCount?.(new Set(mine.map((a) => a.rep_group ?? a.id)).size);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load");
     }
@@ -56,15 +59,17 @@ export default function AthleteSprintLogger({ token, exerciseId, onCount }: { to
       settings={ctx.settings}
       prescription={ctx.prescription}
       history={ctx.attempts}
+      external={ctx.external}
+      guideline={ctx.guideline}
       prescribedAttempts={ctx.exercise.sets}
       onSave={async (input) => {
-        const data = await call("POST", { exerciseId, time_s: input.time_s, added_kg: input.added_kg, sled_mass_kg: input.sled_mass_kg });
+        const data = await call("POST", { exerciseId, times: input.times, added_kg: input.added_kg, sled_mass_kg: input.sled_mass_kg });
         await load();
-        return data.attempt as SprintAttempt;
+        return data.attempts as SprintAttempt[];
       }}
-      onDelete={async (a) => {
-        if (!confirm(`Remove your ${a.time_s}s sprint?`)) return;
-        await call("DELETE", { attemptId: a.id });
+      onDelete={async (rep) => {
+        if (!confirm(`Remove this sprint (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")})?`)) return;
+        for (const a of rep) await call("DELETE", { attemptId: a.id });
         await load();
       }}
     />

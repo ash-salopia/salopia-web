@@ -4,10 +4,13 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import SprintTrainingPanel, { type SaveInput } from "@/components/sprint/SprintTrainingPanel";
 import {
-  getSprintSettings, listStationAthletes, listSprintAttempts, listCurrentPrescriptions, addSprintAttempt,
-  removeSprintAttempt, listUnverifiedAttempts, editSprintAttempt, type StationAthlete, type UnverifiedAttempt,
+  getSprintSettings, listStationAthletes, listSprintAttempts, listCurrentPrescriptions, addSprint,
+  removeSprintAttempt, listUnverifiedAttempts, editSprintAttempt, listSprintExternal, type StationAthlete, type UnverifiedAttempt,
 } from "@/lib/data/sprints";
-import { nextAttemptNo, loadLabel, SPRINT_KIND_LABEL, type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings } from "@/lib/sprint";
+import {
+  nextAttemptNo, conditionLabel, guidelineFor, SPRINT_KIND_LABEL,
+  type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings, type ExternalBaseline,
+} from "@/lib/sprint";
 import { todayISO } from "@/lib/date-utils";
 
 // Sprint Station (0143) - the shared-tablet screen for sprint sessions.
@@ -18,17 +21,32 @@ import { todayISO } from "@/lib/date-utils";
 
 type Condition = { kind: SprintKind; exerciseId: string | null; sessionId: string | null; label: string };
 
+// Athletes added by hand stay on this tablet's Station (this browser
+// only) until "Clear athletes", so tapping away and back keeps the group.
+const ROSTER_KEY = "visbuild.sprintStation.roster.v1";
+function readRoster(): { extra: string[]; selected: string | null } {
+  try {
+    const raw = JSON.parse(localStorage.getItem(ROSTER_KEY) ?? "null");
+    return { extra: Array.isArray(raw?.extra) ? raw.extra.map(String) : [], selected: typeof raw?.selected === "string" ? raw.selected : null };
+  } catch { return { extra: [], selected: null }; }
+}
+function writeRoster(v: { extra: string[]; selected: string | null }) {
+  try { localStorage.setItem(ROSTER_KEY, JSON.stringify(v)); } catch { /* private mode - just not remembered */ }
+}
+
 export default function SprintStationPage() {
   const [date, setDate] = useState(todayISO());
   const [tab, setTab] = useState<"station" | "check">("station");
   const [settings, setSettings] = useState<SprintSettings | null>(null);
   const [scheduled, setScheduled] = useState<StationAthlete[]>([]);
-  const [everyone, setEveryone] = useState<{ id: string; name: string; group: string }[]>([]);
+  const [everyone, setEveryone] = useState<Omit<StationAthlete, "exercises">[]>([]);
   const [extra, setExtra] = useState<string[]>([]); // athletes added by hand today
   const [presc, setPresc] = useState<Map<string, SprintPrescription>>(new Map());
   const [selected, setSelected] = useState<string | null>(null);
   const [condIdx, setCondIdx] = useState(0);
   const [history, setHistory] = useState<SprintAttempt[]>([]);
+  const [external, setExternal] = useState<ExternalBaseline[]>([]);
+  const [restored, setRestored] = useState(false);
   const [pending, setPending] = useState<UnverifiedAttempt[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -51,6 +69,29 @@ export default function SprintStationPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date]);
   useEffect(() => { load(); }, [load]);
+
+  // Restore the hand-added athletes (and who was selected) once.
+  useEffect(() => {
+    if (loading || restored) return;
+    const r = readRoster();
+    setExtra(r.extra);
+    setRestored(true);
+    if (r.selected) pick(r.selected);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, restored]);
+  useEffect(() => { if (restored) writeRoster({ extra, selected }); }, [extra, selected, restored]);
+  useEffect(() => {
+    if (!extra.length) return;
+    const missing = extra.filter((id) => !presc.has(id));
+    if (missing.length) listCurrentPrescriptions(missing).then((p) => setPresc((prev) => new Map([...prev, ...p]))).catch(() => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [extra]);
+
+  const clearRoster = () => {
+    if (extra.length && !confirm(`Clear the ${extra.length} athlete${extra.length === 1 ? "" : "s"} you added? Athletes with a sprint in today's programme stay.`)) return;
+    setExtra([]);
+    setSelected(null);
+  };
 
   const roster = useMemo(() => {
     const list = [...scheduled];
@@ -78,8 +119,11 @@ export default function SprintStationPage() {
     setSelected(id);
     setCondIdx(0);
     setHistory([]);
+    setExternal([]);
     try {
-      setHistory(await listSprintAttempts(id));
+      const [h, ext] = await Promise.all([listSprintAttempts(id), listSprintExternal(id)]);
+      setHistory(h);
+      setExternal(ext);
       if (!presc.has(id)) {
         const p = await listCurrentPrescriptions([id]);
         setPresc((prev) => new Map([...prev, ...p]));
@@ -91,32 +135,28 @@ export default function SprintStationPage() {
 
   const save = async (input: SaveInput) => {
     if (!athlete || !cond || !settings) throw new Error("Pick an athlete first");
-    const p = presc.get(athlete.id) ?? null;
-    const distance = p?.distance_m ?? settings.distance_m;
-    const like = { kind: cond.kind, distance_m: distance, total_kg: cond.kind === "unresisted" ? 0 : input.sled_mass_kg + input.added_kg };
-    const saved = await addSprintAttempt({
+    const like = { kind: cond.kind, total_kg: cond.kind === "unresisted" ? 0 : input.sled_mass_kg + input.added_kg };
+    const saved = await addSprint({
       athlete_id: athlete.id,
       date,
       session_id: cond.sessionId,
       session_exercise_id: cond.exerciseId,
       kind: cond.kind,
       context: cond.kind === "lv_assessment" ? "testing" : "training",
-      distance_m: distance,
       sled_mass_kg: input.sled_mass_kg,
       added_kg: input.added_kg,
-      time_s: input.time_s,
       attempt_no: nextAttemptNo(history, athlete.id, date, like),
       competent: input.competent,
       valid: input.valid,
       coach_comment: input.coach_comment,
-    }, settings);
+    }, input.times, settings);
     setHistory(await listSprintAttempts(athlete.id));
     return saved;
   };
 
-  const del = async (a: SprintAttempt) => {
-    if (!settings || !confirm(`Remove attempt #${a.attempt_no} (${a.time_s}s)?`)) return;
-    await removeSprintAttempt(a.id, settings);
+  const del = async (rep: SprintAttempt[]) => {
+    if (!settings || !confirm(`Remove attempt #${rep[0].attempt_no} (${rep.map((a) => `${a.distance_m}m ${a.time_s}s`).join(", ")})?`)) return;
+    for (const a of rep) await removeSprintAttempt(a.id, settings);
     if (athlete) setHistory(await listSprintAttempts(athlete.id));
   };
 
@@ -170,6 +210,7 @@ export default function SprintStationPage() {
               <option value="">+ Add athlete…</option>
               {notOnRoster.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
             </select>
+            {(extra.length > 0 || selected) && <button style={s.clearBtn} onClick={clearRoster}>Clear athletes</button>}
           </div>
 
           {athlete && cond && (
@@ -196,6 +237,8 @@ export default function SprintStationPage() {
                 settings={settings}
                 prescription={presc.get(athlete.id) ?? null}
                 history={history}
+                external={external}
+                guideline={guidelineFor(presc.get(athlete.id) ?? null, athlete.date_of_birth, settings, date)}
                 prescribedAttempts={athlete.exercises.find((e) => e.id === cond.exerciseId)?.sets}
                 onSave={save}
                 onDelete={del}
@@ -216,7 +259,7 @@ export default function SprintStationPage() {
             <div key={a.id} style={s.checkRow}>
               <div style={{ flex: "1 1 200px", minWidth: 0 }}>
                 <div style={{ fontWeight: 700 }}>{a.athlete_name}</div>
-                <div style={s.muted}>{a.date} · {loadLabel(a)} · attempt {a.attempt_no}</div>
+                <div style={s.muted}>{a.date} · {conditionLabel(a)} · attempt {a.attempt_no}</div>
               </div>
               <div style={{ fontSize: 20, fontWeight: 800 }}>{a.time_s.toFixed(2)}s</div>
               <div style={s.chips}>
@@ -255,5 +298,6 @@ const s: Record<string, React.CSSProperties> = {
   checkRow: { display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 10, padding: "10px 12px" },
   okBtn: { background: "#22C55E22", color: "#22C55E", border: "1px solid #22C55E66", borderRadius: 8, padding: "10px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44 },
   warnBtn: { background: "#F59E0B14", color: "#F59E0B", border: "1px solid #F59E0B55", borderRadius: 8, padding: "10px 12px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44 },
+  clearBtn: { background: "none", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 10, padding: "10px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer", minHeight: 44 },
   primary: { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "10px 14px", fontSize: 13, fontWeight: 700, cursor: "pointer" },
 };

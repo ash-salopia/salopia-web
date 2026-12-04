@@ -766,13 +766,13 @@ export default function AthleteReportPdf({
 
         {options.sprintProgress && sprint && (
           <View>
-            <Text style={titleStyle} minPresenceAhead={90}>RESISTED SPRINTS (10M)</Text>
-            {(sprint.unresisted || sprint.resisted.length > 0) && (
+            <Text style={titleStyle} minPresenceAhead={90}>RESISTED SPRINTS</Text>
+            {sprint.rows.length > 0 && (
               <View style={{ marginBottom: 8 }}>
                 <View style={s.tableHeadRow}>
                   {[["Condition", 2], ["Start", 2], ["Current", 2], ["Best", 1], ["Improvement", 1.3]].map(([h, f]) => <Text key={h as string} style={[s.th, { flex: f as number }]}>{h}</Text>)}
                 </View>
-                {[sprint.unresisted, ...sprint.resisted].filter(Boolean).map((r) => (
+                {sprint.rows.map((r) => (
                   <View key={r!.label} style={s.tr} wrap={false}>
                     <Text style={[s.td, { flex: 2 }]}>{r!.label}</Text>
                     <Text style={[s.td, { flex: 2 }]}>{r!.start.best.time_s.toFixed(2)}s ({fmtDate(r!.start.date)})</Text>
@@ -783,14 +783,14 @@ export default function AthleteReportPdf({
                 ))}
               </View>
             )}
-            {[sprint.unresisted, ...sprint.resisted].filter((r) => r && r.points.length >= 2).map((r) => (
+            {sprint.rows.filter((r) => r.points.length >= 2).map((r) => (
               <View key={`c-${r!.label}`} style={{ marginBottom: 8 }} wrap={false}>
                 <LineChart
                   series={[{ name: r!.label, points: r!.points }]}
                   unit="s"
                   height={90}
                   showLegend={false}
-                  title={`${r!.label} - 10m time (s, lower is better)`}
+                  title={`${r!.label} - time (s, lower is better)`}
                   titleStyle={[s.bold, { fontSize: 8, marginBottom: 2 }]}
                 />
               </View>

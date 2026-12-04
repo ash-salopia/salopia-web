@@ -1453,7 +1453,7 @@ export default function AthleteDetailPage() {
           onClick={() => router.push(`/athletes/${athleteId}/sprints`)}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...styles.linkCardTitle, color: "#F59E0B" }}>🛷 Resisted Sprints</div>
+            <div style={{ ...styles.linkCardTitle, color: "#F59E0B" }}>⏱️ Resisted Sprints</div>
             <div style={styles.linkCardSub}>Sled testing, load-velocity profile, sled load, PBs</div>
           </div>
           <span style={{ ...styles.linkCardArrow, color: "#F59E0B" }}>›</span>

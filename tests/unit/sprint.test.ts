@@ -40,7 +40,7 @@ test("baseline: latest qualifying unresisted day within the window, fastest that
     att({ kind: "unresisted", date: "2026-11-25", time_s: 1.8, competent: false }),
     att({ kind: "unresisted", date: "2026-11-26", time_s: 1.8, distance_m: 20 }),
   ];
-  assert.deepEqual(findBaseline(list, { date: "2026-12-01", distance_m: 10 }, 28), { time_s: 2.05, date: "2026-11-20" });
+  assert.deepEqual(findBaseline(list, { date: "2026-12-01", distance_m: 10 }, 28), { time_s: 2.05, date: "2026-11-20", source: "sprint" });
   assert.equal(findBaseline(list, { date: "2027-01-30", distance_m: 10 }, 28), null);
   assert.equal(findBaseline(list, { date: "2026-10-30", distance_m: 10 }, 28), null); // never from the future
 });
@@ -48,9 +48,9 @@ test("baseline: latest qualifying unresisted day within the window, fastest that
 test("baseline updates only list resisted attempts whose baseline changed", () => {
   const u = att({ kind: "unresisted", date: "2026-12-01", time_s: 2 });
   const r = att({ date: "2026-12-01", time_s: 2.5 });
-  const ok = att({ date: "2026-12-01", time_s: 2.6, baseline_time_s: 2, baseline_date: "2026-12-01" });
+  const ok = att({ date: "2026-12-01", time_s: 2.6, baseline_time_s: 2, baseline_date: "2026-12-01", baseline_source: "sprint" });
   const ups = baselineUpdates([u, r, ok], 28);
-  assert.deepEqual(ups, [{ id: r.id, baseline_time_s: 2, baseline_date: "2026-12-01" }]);
+  assert.deepEqual(ups, [{ id: r.id, baseline_time_s: 2, baseline_date: "2026-12-01", baseline_source: "sprint" }]);
   assert.equal(attemptReduction({ ...r, baseline_time_s: 2 }), 20);
   assert.equal(attemptReduction(r), null); // no baseline -> no reduction
 });
@@ -126,8 +126,39 @@ test("feedback after an attempt and the report summary", () => {
 
   const unverified = att({ date: "2026-12-02", added_kg: 10, time_s: 2.2, verified: false, entered_by: "athlete", created_at: "2026-12-02T10:00:00Z" });
   const rep = buildSprintReport([prev, now, unverified], [], "2026-11-01", "2026-12-31");
-  assert.equal(rep?.resisted.length, 1);
-  assert.equal(rep?.resisted[0].current.best.time_s, 2.5); // unverified attempt left out
-  assert.equal(rep?.resisted[0].improvementPct, 3.8);
+  assert.equal(rep?.rows.length, 1);
+  assert.equal(rep?.rows[0].label, "25kg sled · 10m");
+  assert.equal(rep?.rows[0].current.best.time_s, 2.5); // unverified attempt left out
+  assert.equal(rep?.rows[0].improvementPct, 3.8);
   assert.deepEqual(rep?.pbs.map((p) => p.time_s), [2.5]);
+});
+
+test("Testing results count as a baseline; flying sprints don't", async () => {
+  const { sprintDistanceFromName, findBaseline } = await import("@/lib/sprint");
+  assert.equal(sprintDistanceFromName("10m Sprint"), 10);
+  assert.equal(sprintDistanceFromName("20 m sprint"), 20);
+  assert.equal(sprintDistanceFromName("Flying 10m Sprint"), null);
+  assert.equal(sprintDistanceFromName("Countermovement Jump"), null);
+  const ext = [{ date: "2026-11-25", distance_m: 10, time_s: 1.95 }, { date: "2026-11-25", distance_m: 20, time_s: 3.4 }];
+  assert.deepEqual(findBaseline([], { date: "2026-12-01", distance_m: 10 }, 28, ext), { time_s: 1.95, date: "2026-11-25", source: "testing" });
+  assert.equal(findBaseline([], { date: "2026-12-01", distance_m: 20 }, 28, ext)?.time_s, 3.4);
+  // a more recent logged sprint wins over an older test
+  const logged = att({ kind: "unresisted", date: "2026-11-30", time_s: 2.0 });
+  assert.equal(findBaseline([logged], { date: "2026-12-01", distance_m: 10 }, 28, ext)?.source, "sprint");
+});
+
+test("split times share one attempt number; youth/adult guidelines", async () => {
+  const { nextAttemptNo, guidelineFor, defaultZone, cautionPct, DEFAULT_SPRINT_SETTINGS: S } = await import("@/lib/sprint");
+  const five = att({ distance_m: 5, added_kg: 10, attempt_no: 1 });
+  const ten = att({ distance_m: 10, added_kg: 10, attempt_no: 1 });
+  assert.equal(nextAttemptNo([five, ten], "ath", "2026-12-01", { kind: "resisted", total_kg: 25 }), 2);
+  assert.equal(nextAttemptNo([five, ten], "ath", "2026-12-01", { kind: "resisted", total_kg: 30 }), 1);
+  assert.equal(guidelineFor(null, "2012-05-01", S, "2026-12-01"), "youth");
+  assert.equal(guidelineFor(null, "2000-05-01", S, "2026-12-01"), "adult");
+  assert.equal(guidelineFor(null, null, S, "2026-12-01"), "youth"); // account default
+  assert.equal(guidelineFor({ guideline: "adult" }, "2012-05-01", S, "2026-12-01"), "adult"); // coach's choice wins
+  assert.deepEqual(defaultZone("youth", S), [10, 20]);
+  assert.deepEqual(defaultZone("adult", S), [20, 30]);
+  assert.equal(cautionPct("youth", S), 30);
+  assert.equal(cautionPct("adult", S), null);
 });

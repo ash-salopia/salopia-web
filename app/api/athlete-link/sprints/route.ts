@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAthleteByShareToken } from "@/lib/data/athlete-share-link";
-import { getSprintContext, addAthleteAttempt, editAthleteAttempt, deleteAthleteAttempt } from "@/lib/data/athlete-sprints";
+import { getSprintContext, addAthleteSprint, editAthleteAttempt, deleteAthleteAttempt } from "@/lib/data/athlete-sprints";
 
 // Athlete sprint logging (0143). The athlete always comes from the share
 // token, never the request body; lib/data/athlete-sprints.ts checks the
@@ -37,14 +37,17 @@ export async function POST(request: Request) {
   if (!b) return fail("Invalid request body", 400);
   const token = String(b.token ?? "");
   const exerciseId = String(b.exerciseId ?? "");
-  const time = num(b.time_s);
-  if (!token || !exerciseId || time === undefined) return fail("Missing required fields", 400);
+  // Several split distances from one sprint, or (older clients) one time.
+  const times = Array.isArray(b.times)
+    ? (b.times as { distance_m?: unknown; time_s?: unknown }[]).map((t) => ({ distance_m: Number(t?.distance_m), time_s: Number(t?.time_s) }))
+    : num(b.time_s) !== undefined ? [{ distance_m: Number(num(b.distance_m) ?? 10), time_s: Number(num(b.time_s)) }] : [];
+  if (!token || !exerciseId || !times.length) return fail("Missing required fields", 400);
   const athlete = await getAthleteByShareToken(token);
   if (!athlete) return fail("Invalid link", 404);
   try {
-    const saved = await addAthleteAttempt(athlete.id, exerciseId, { time_s: time, added_kg: num(b.added_kg), sled_mass_kg: num(b.sled_mass_kg) });
+    const saved = await addAthleteSprint(athlete.id, exerciseId, { times, added_kg: num(b.added_kg), sled_mass_kg: num(b.sled_mass_kg) });
     if (!saved) return fail("Not found", 404);
-    return NextResponse.json({ ok: true, attempt: saved });
+    return NextResponse.json({ ok: true, attempts: saved });
   } catch (e) {
     return fail(e instanceof Error ? e.message : "Could not save", 400);
   }
