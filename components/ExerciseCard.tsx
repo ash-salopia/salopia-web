@@ -209,6 +209,7 @@ export default function ExerciseCard({
   // (with its demo video) and fills the card, like picking their own.
   const pickCatalogueExercise = async (ex: CatalogueExercise) => {
     setNameDropdownOpen(false);
+    onEdit({ name: ex.name }); // straight away, like picking from the coach's own library
     try {
       const r = await addCatalogueToLibrary([ex], library);
       const entry = r.added[0] ?? r.linked[0];

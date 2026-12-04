@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
   let detail;
   try {
     // At the limit, only the shared copy is used (no new calls).
-    detail = await getExerciseDetail(ref.id, viewer.orgId, { refresh: !paused && req.nextUrl.searchParams.get("refresh") === "1" });
+    detail = await getExerciseDetail(ref.id, viewer.orgId, paused ? { cacheOnly: true } : { refresh: req.nextUrl.searchParams.get("refresh") === "1" });
   } catch (e) {
     if (e instanceof ProviderError && e.status === 429) return reply("limit");
     if (e instanceof ProviderError && e.status === 404) return reply("no_video");

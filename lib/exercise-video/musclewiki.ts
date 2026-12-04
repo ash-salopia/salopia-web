@@ -224,8 +224,9 @@ export function isAllowedStreamPath(p: string): boolean {
  * Steps and video links for one exercise. Shared across organisations
  * from our copy when it's under 25 days old; otherwise one API call
  * (counted to the organisation whose athlete or coach pressed play).
+ * cacheOnly (used at the allowance limit) never calls the API.
  */
-export async function getExerciseDetail(id: string, orgId: string, opts: { refresh?: boolean } = {}): Promise<ExerciseDetail> {
+export async function getExerciseDetail(id: string, orgId: string, opts: { refresh?: boolean; cacheOnly?: boolean } = {}): Promise<ExerciseDetail> {
   const supabase = createServiceRoleClient();
   const { data: row } = await supabase
     .from("exercise_catalogue")
@@ -236,6 +237,8 @@ export async function getExerciseDetail(id: string, orgId: string, opts: { refre
   if (!opts.refresh && row?.videos && row.videos_fetched_at && row.videos_fetched_at > daysAgo(DETAIL_KEEP_DAYS)) {
     return { name: row.name, steps: (row.steps as string[]) ?? [], videos: row.videos as ProviderVideo[] };
   }
+  // At the allowance limit: whatever we already have, and no new call.
+  if (opts.cacheOnly) return { name: row?.name ?? null, steps: (row?.steps as string[]) ?? [], videos: [] };
 
   const ex = await mwJson<MwExercise>(`/exercises/${encodeURIComponent(id)}`, orgId, "detail");
   const videos: ProviderVideo[] = [];
