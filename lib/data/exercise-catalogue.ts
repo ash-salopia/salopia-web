@@ -179,3 +179,15 @@ export function guessVideoType(name: string): string {
   const ext = name.toLowerCase().split(".").pop();
   return ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : ext === "m4v" ? "video/x-m4v" : "video/mp4";
 }
+
+/** Starter-library exercises this organisation doesn't have yet (Library page button). */
+export async function standardLibraryMissingCount(): Promise<number> {
+  const { missingStandardEntries } = await import("@/lib/standard-library-seed");
+  return (await missingStandardEntries(createClient(), await getMyOrganisationId())).length;
+}
+
+/** Adds the missing starter-library exercises; never changes existing entries. */
+export async function addStandardLibraryToMine(): Promise<{ added: number; alreadyHad: number }> {
+  const { addStandardLibrary } = await import("@/lib/standard-library-seed");
+  return addStandardLibrary(createClient(), await getMyOrganisationId(), { providerOn: !!(await getMyVideoProvider()) });
+}
