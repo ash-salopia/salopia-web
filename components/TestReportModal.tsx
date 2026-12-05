@@ -8,6 +8,8 @@ import { useCoachPermissions } from "@/lib/use-coach-permissions";
 import { EXPORT_BLOCKED_MESSAGE } from "@/lib/coach-permissions";
 import { buildTestReportView, testResultsToCSV, downloadCSV, RATING_SCOPE_LABEL, type CompareBasis, type RatingScope } from "@/lib/data/testing";
 import TestReportBody from "@/components/reports/TestReportBody";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import type { TestSession, TestMetric, TestBenchmark } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 
@@ -84,7 +86,10 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
   const [compareTo, setCompareTo] = useState<CompareBasis>(initialCompareTo ?? { kind: "previous" });
   const [ratingScope, setRatingScope] = useState<RatingScope>(initialRatingScope ?? "both");
 
-  const view = buildTestReportView(athlete, sessions, metrics, benchmarksByMetric, compareTo);
+  // Norm ratings are a Squad-and-up feature (lib/billing/features.ts).
+  const planAllows = usePlanAllows();
+  const normsOn = planAllows("norms");
+  const view = buildTestReportView(athlete, sessions, metrics, benchmarksByMetric, compareTo, { norms: normsOn });
   const [emailOpen, setEmailOpen] = useState(false);
   const [contact, setContact] = useState<AthleteContact | null>(null);
   const openEmail = () => {
@@ -120,12 +125,12 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
 
         <div style={s.modeBar} className="no-print">
           <div style={s.modeTabs}>
-            <button style={{ ...s.modeTab, ...(mode === "full" ? s.modeTabActive : {}) }} onClick={() => setMode("full")}>Full report + norms</button>
+            <button style={{ ...s.modeTab, ...(mode === "full" ? s.modeTabActive : {}) }} onClick={() => setMode("full")}>{normsOn ? "Full report + norms" : "Full report"}</button>
             <button style={{ ...s.modeTab, ...(mode === "progress" ? s.modeTabActive : {}) }} onClick={() => setMode("progress")}>Progress only</button>
             <button style={{ ...s.modeTab, ...(mode === "csv" ? s.modeTabActive : {}) }} onClick={() => setMode("csv")}>Raw data export</button>
           </div>
           <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-            {mode === "full" && (
+            {mode === "full" && normsOn && (
               <label style={s.compareWrap}>
                 <span style={s.compareLabel}>Ratings</span>
                 <select
@@ -159,7 +164,15 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
           </div>
         </div>
 
-        {mode === "full" && (!athlete.sex || view.athleteAge === null) && (
+        {/* Preview only - sits outside the report itself, so it never
+            appears on a printed, saved or emailed report. */}
+        {mode !== "csv" && !normsOn && (
+          <div style={{ margin: "10px 20px 0" }} className="no-print">
+            <PlanLock feature="norms" what="Rating every result against elite and general-population norms for the athlete's age and sex" />
+          </div>
+        )}
+
+        {mode === "full" && normsOn && (!athlete.sex || view.athleteAge === null) && (
           <div style={s.ratingWarn} className="no-print">
             Ratings show N/A because {athlete.name}&apos;s profile has no {[!athlete.sex && "sex", view.athleteAge === null && "date of birth"].filter(Boolean).join(" or ")}.
             The norms are set by sex and age, so add {!athlete.sex && view.athleteAge === null ? "them" : "it"} on their profile (or type an age on the test) to get ratings.

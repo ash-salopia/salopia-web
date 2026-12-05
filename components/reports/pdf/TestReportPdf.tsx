@@ -8,7 +8,7 @@
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import BrandHeader from "@/components/reports/pdf/pdf-brand-header";
 import CreditFooter from "@/components/reports/pdf/pdf-credit-footer";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 
@@ -32,8 +32,11 @@ export default function TestReportPdf({
 }: TestReportPdfProps) {
   const { athleteAge, latestSession, ratedRows, asymmetryRows, compare, sources = [] } = view;
   const accent = branding.primaryColor || "#1f6fd6";
-  const showElite = ratingScope !== "population";
-  const showPop = ratingScope !== "elite";
+  // Plans without norm ratings: no rating columns; results explained by progress.
+  const locked = !!view.normsLocked;
+  const showElite = !locked && ratingScope !== "population";
+  const showPop = !locked && ratingScope !== "elite";
+  const zoneCol = locked && ratedRows.some((r) => r.zone);
 
   return (
     <Document title={`${athleteName} - Physical Testing Report`}>
@@ -51,12 +54,14 @@ export default function TestReportPdf({
           <Meta label="TEST DATE" value={latestSession ? fmtDate(latestSession.date) : "—"} accent={accent} />
         </View>
 
-        <View style={s.legendBar}>
-          <Text style={[s.legendLabel, { color: accent }]}>RATING KEY</Text>
-          {RAG_ORDER.map((r) => (
-            <Text key={r} style={[s.legendBadge, { backgroundColor: RAG_COLOR[r] }]}>{RAG_LABEL[r].toUpperCase()}</Text>
-          ))}
-        </View>
+        {!locked && (
+          <View style={s.legendBar}>
+            <Text style={[s.legendLabel, { color: accent }]}>RATING KEY</Text>
+            {RAG_ORDER.map((r) => (
+              <Text key={r} style={[s.legendBadge, { backgroundColor: RAG_COLOR[r] }]}>{RAG_LABEL[r].toUpperCase()}</Text>
+            ))}
+          </View>
+        )}
 
         {compare && <Text style={s.compareNote}>{compare.shortLabel} = {compare.label.replace(/^vs /, "")}. Now = this test. Change in green = improvement.</Text>}
 
@@ -67,7 +72,7 @@ export default function TestReportPdf({
         </Text>
 
         {ratedRows.length === 0 ? (
-          <Text style={s.emptyNote}>No rated test results logged yet.</Text>
+          <Text style={s.emptyNote}>{locked ? "No test results logged yet." : "No rated test results logged yet."}</Text>
         ) : (
           <>
             {/* Wrapped in one View so the header row can repeat ("fixed")
@@ -86,6 +91,7 @@ export default function TestReportPdf({
               )}
               {showElite && <Text style={[s.tCell, s.tHead, s.colNum]}>{ratingScope === "elite" ? "Rating" : "Elite"}</Text>}
               {showPop && <Text style={[s.tCell, s.tHead, s.colNum]}>{ratingScope === "population" ? "Rating" : "Pop."}</Text>}
+              {zoneCol && <Text style={[s.tCell, s.tHead, s.colNum]}>Zone</Text>}
             </View>
             {ratedRows.map(({ metric, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
               const lower = metric.better_direction === "lower";
@@ -105,7 +111,9 @@ export default function TestReportPdf({
                   ) : (
                     <Text style={[s.tCell, s.colNum]}>{formatTestValue(latest, metric.unit)}</Text>
                   )}
-                  {zone ? (
+                  {zoneCol ? (
+                    <View style={[s.tCell, s.colNum]}>{zone ? <Text style={[s.ragBadge, { backgroundColor: zone.colour }]}>{zone.label.toUpperCase()}</Text> : null}</View>
+                  ) : locked ? null : zone ? (
                     // DSI: one zone badge across the rating columns.
                     <View style={[s.tCell, { width: 62 * ((showElite ? 1 : 0) + (showPop ? 1 : 0)) }]}>
                       <Text style={[s.ragBadge, { backgroundColor: zone.colour }]}>{zone.label.toUpperCase()}</Text>
@@ -138,9 +146,11 @@ export default function TestReportPdf({
             ))}
 
             <Text style={[s.sectionHeader, { backgroundColor: accent }]} minPresenceAhead={90}>Test Explanations &amp; Personalised Commentary</Text>
-            {ratedRows.map(({ metric, eliteRag, popRag, zone }) => {
+            {ratedRows.map(({ metric, latest, prev, eliteRag, popRag, zone }) => {
               const rag = ratingScope === "population" ? popRag : eliteRag;
-              const commentary = zone ? zone.commentary : ragCommentary(metric, rag);
+              const commentary = zone ? zone.commentary
+                : locked ? progressCommentary(metric, latest, prev, compare?.label ?? null)
+                : ragCommentary(metric, rag);
               if (!metric.what_it_measures && !commentary) return null;
               return (
                 <View key={metric.id} style={s.explainBlock} wrap={false}>
@@ -154,8 +164,9 @@ export default function TestReportPdf({
             <Text style={s.sourceNote}>
               {showElite ? "Elite ratings compare against trained youth athletes of the same age and sex. " : ""}
               {showPop ? "Population ratings compare against general school-age children of the same age and sex. " : ""}
-              All benchmarks are indicative and should be interpreted alongside physical maturity, training age, and
-              sport context.
+              {locked
+                ? "Results are compared against this athlete's own previous tests. Interpret them alongside physical maturity, training age, and sport context."
+                : "All benchmarks are indicative and should be interpreted alongside physical maturity, training age, and sport context."}
               {sources.length > 0 ? `\nSources: ${sources.join("; ")}.` : ""}
             </Text>
           </>

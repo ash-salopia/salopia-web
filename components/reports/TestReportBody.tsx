@@ -10,7 +10,7 @@
 // file only lays the numbers out.
 
 import { logoBacking } from "@/lib/logo-tone";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
@@ -41,8 +41,12 @@ export default function TestReportBody({
   const { athleteAge, latestSession, ratedRows, asymmetryRows, compare, sources = [] } = view;
   const accent = branding.primaryColor || "#1f6fd6";
   const full = mode === "full";
-  const showElite = ratingScope !== "population";
-  const showPop = ratingScope !== "elite";
+  // Plans without norm ratings (view.normsLocked): no rating columns or
+  // key; each result is explained by its progress instead. DSI zones stay.
+  const locked = !!view.normsLocked;
+  const showElite = !locked && ratingScope !== "population";
+  const showPop = !locked && ratingScope !== "elite";
+  const zoneCol = locked && ratedRows.some((r) => r.zone);
   // commentary keys off whichever rating is shown (elite when both)
   const scopeRag = (r: { eliteRag: unknown; popRag: unknown }) => (ratingScope === "population" ? r.popRag : r.eliteRag);
 
@@ -71,7 +75,7 @@ export default function TestReportBody({
         </div>
       )}
 
-      {full && (
+      {full && !locked && (
         <div style={s.legendBar}>
           <span style={{ ...s.legendLabel, color: accent }}>RATING KEY</span>
           {RAG_ORDER.map((r) => (
@@ -89,7 +93,7 @@ export default function TestReportBody({
       </div>
 
       {ratedRows.length === 0 ? (
-        <div style={s.emptyNote}>No rated test results logged yet.</div>
+        <div style={s.emptyNote}>{locked ? "No test results logged yet." : "No rated test results logged yet."}</div>
       ) : (
         <>
           <table style={s.table}>
@@ -105,6 +109,7 @@ export default function TestReportBody({
                   : <th style={s.th}>Result</th>}
                 {full && showElite && <th style={s.th}>{ratingScope === "elite" ? "Rating" : "Elite Rating"}</th>}
                 {full && showPop && <th style={s.th}>{ratingScope === "population" ? "Rating" : "Pop. Rating"}</th>}
+                {full && zoneCol && <th style={s.th}>Zone</th>}
               </tr>
             </thead>
             <tbody>
@@ -127,7 +132,9 @@ export default function TestReportBody({
                           </td>
                         </>
                       : <td style={s.td}>{formatTestValue(latest, metric.unit)}</td>}
-                    {full && zone ? (
+                    {full && zoneCol ? (
+                      <td style={s.td}>{zone ? <span style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span> : null}</td>
+                    ) : full && zone && !locked ? (
                       // DSI: one zone badge across the rating columns.
                       <td style={s.td} colSpan={(showElite ? 1 : 0) + (showPop ? 1 : 0)}>
                         <span style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span>
@@ -176,7 +183,9 @@ export default function TestReportBody({
               {ratedRows.map((row) => {
                 const { metric } = row;
                 const rag = scopeRag(row) as RagStatus | null;
-                const commentary = row.zone ? row.zone.commentary : ragCommentary(metric, rag);
+                const commentary = row.zone ? row.zone.commentary
+                  : locked ? progressCommentary(metric, row.latest, row.prev, compare?.label ?? null)
+                  : ragCommentary(metric, rag);
                 const tint = row.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null;
                 if (!metric.what_it_measures && !commentary) return null;
                 return (
@@ -199,8 +208,9 @@ export default function TestReportBody({
               <div style={s.sourceNote}>
                 {showElite && "Elite ratings compare against trained youth athletes of the same age and sex. "}
                 {showPop && "Population ratings compare against general school-age children of the same age and sex. "}
-                All benchmarks are indicative and should be interpreted alongside physical maturity, training age, and
-                sport context.
+                {locked
+                  ? "Results are compared against this athlete's own previous tests. Interpret them alongside physical maturity, training age, and sport context."
+                  : "All benchmarks are indicative and should be interpreted alongside physical maturity, training age, and sport context."}
                 {sources.length > 0 && (
                   <>
                     <br />
