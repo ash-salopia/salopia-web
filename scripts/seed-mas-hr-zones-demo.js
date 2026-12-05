@@ -37,7 +37,7 @@ const RESTING_HR = 48;
 const MAS_KMH = 17.5;
 
 const HISTORY_WEEKS = 6; // weeks of logged history before today
-const END_DATE = "2026-12-31"; // planned sessions run through here
+const END_DATE = "2027-01-31"; // planned sessions run through here
 
 function todayISO() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });

@@ -34,7 +34,7 @@ const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
 
 const DEMO_ORG_NAME = "VIS BUILD Demo";
 const ATHLETE_NAME = "Priya Anand (RIR)";
-const END_DATE = "2026-12-31"; // calendar coverage runs through here
+const END_DATE = "2027-01-31"; // calendar coverage runs through here
 
 const SQUAT_1RM = 140; // kg — fixed manual 1RM, so the RIR suggestion has
 const BENCH_1RM = 92.5; // an immediate, deterministic source (no reliance

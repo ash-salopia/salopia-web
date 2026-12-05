@@ -53,7 +53,7 @@ const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_
 
 const DEMO_ORG_NAME = "VIS BUILD Demo";
 const ATHLETE_NAME = "Rico Alvarez (RTP)";
-const END_DATE = "2026-12-31"; // planned (unlogged) sessions run through here
+const END_DATE = "2027-01-31"; // planned (unlogged) sessions run through here
 
 // ── date helpers ────────────────────────────────────────────────────────────
 function todayISO() {

@@ -43,7 +43,7 @@ each athlete's last session, plus any gap longer than 7 days), for the 7 base
 athletes + Marcus Webb (VBT) + Ryan Foster (continues each athlete's actual
 last logged weight per exercise). Run this any time the demo's calendar has
 gone stale (nothing scheduled past whenever it was last seeded) to restore
-continuous no-gaps coverage through `END_DATE` (currently 2026-12-31 — bump
+continuous no-gaps coverage through `END_DATE` (currently 2027-01-31 — bump
 this constant in the file as time passes). Safe to re-run.
 
 Marcus Vale (MAS) and Rico Alvarez (RTP) aren't covered by this script —

@@ -46,7 +46,7 @@ let VIDEO_LINKS = new Map(); // exercise name -> demo video (loaded in main)
 const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
 
 const DEMO_ORG_NAME = "VIS BUILD Demo";
-const END_DATE = "2026-12-31";
+const END_DATE = "2027-01-31";
 // An existing gap longer than this (days) between two sessions gets
 // filled too, not just the tail after the last session.
 const MAX_GAP_DAYS = 7;
