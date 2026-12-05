@@ -1,4 +1,5 @@
 import { createServiceRoleClient } from "@/lib/supabase-service";
+import { addStandardLibrary } from "@/lib/standard-library-seed";
 
 // Shared by both auth entry points — app/auth/callback/route.ts (magic-link
 // login, PKCE ?code= flow) and app/auth/confirm/route.ts (invite links,
@@ -64,4 +65,12 @@ export async function ensureCoachProvisioned(
     accepted_at: new Date().toISOString(),
   });
   if (coachError) throw coachError;
+
+  // New organisations start with the VIS BUILD Standard Library. A failure
+  // here never blocks sign-up - the coach can add it from the Library page.
+  try {
+    await addStandardLibrary(supabase, org.id, { providerOn: !!org.exercise_video_provider });
+  } catch (e) {
+    console.error("Standard library seed failed for new organisation", org.id, e);
+  }
 }

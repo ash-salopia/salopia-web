@@ -10,7 +10,7 @@ import type { LibraryEntry } from "@/types";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import ExerciseCatalogueBrowser from "@/components/ExerciseCatalogueBrowser";
 import OwnVideosDialog from "@/components/OwnVideosDialog";
-import { getMyVideoProvider } from "@/lib/data/exercise-catalogue";
+import { getMyVideoProvider, standardLibraryMissingCount, addStandardLibraryToMine } from "@/lib/data/exercise-catalogue";
 import type { VideoProvider } from "@/lib/exercise-video/refs";
 
 // entry.types stores "Hyrox" (see LibraryEntryForm's SESSION_TYPES) so
@@ -32,6 +32,8 @@ export default function LibraryPage() {
   const [provider, setProvider] = useState<VideoProvider | null>(null);
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [ownVideosOpen, setOwnVideosOpen] = useState(false);
+  const [starterMissing, setStarterMissing] = useState(0);
+  const [addingStarter, setAddingStarter] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const load = async () => {
@@ -40,6 +42,7 @@ export default function LibraryPage() {
     try {
       const data = await listLibrary();
       setLibrary(data);
+      standardLibraryMissingCount().then(setStarterMissing).catch(() => setStarterMissing(0));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not load library");
     } finally {
@@ -52,6 +55,23 @@ export default function LibraryPage() {
     // Shared exercise library (0146) - new organisations only.
     getMyVideoProvider().then(setProvider);
   }, []);
+
+  // VIS BUILD Standard Library - adds only the exercises this library
+  // doesn't already have; nothing existing is changed.
+  const handleAddStarter = async () => {
+    if (!confirm(`Add ${starterMissing} exercises from the VIS BUILD starter library?\n\nExercises you already have (by name) are left exactly as they are.`)) return;
+    setAddingStarter(true);
+    setError("");
+    try {
+      const { added } = await addStandardLibraryToMine();
+      await load();
+      showFlash(`${added} starter exercises added`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not add the starter library");
+    } finally {
+      setAddingStarter(false);
+    }
+  };
 
   const showFlash = (text: string) => {
     setFlash(text);
@@ -133,6 +153,11 @@ export default function LibraryPage() {
               {provider && (
                 <button style={styles.ghostBtn} onClick={() => setCatalogueOpen(true)}>
                   📚 Browse exercise library
+                </button>
+              )}
+              {starterMissing > 0 && (
+                <button style={styles.ghostBtn} disabled={addingStarter} onClick={handleAddStarter} title="Add the VIS BUILD starter exercises you don't have yet - existing exercises aren't changed">
+                  {addingStarter ? "Adding…" : `⭐ Add starter library (${starterMissing})`}
                 </button>
               )}
               <button style={styles.ghostBtn} onClick={() => setOwnVideosOpen(true)} title="Replace demo videos on matching exercises with your own (YouTube playlist or uploads)">
