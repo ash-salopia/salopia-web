@@ -226,6 +226,11 @@ Next.js 16 (App Router, built with webpack via `next build --webpack`), React 19
   comparisons (side-by-side, likely on the Reporting tab) — explicitly
   deferred by Ash on 2026-08-14 while building the Reporting tab/Squad
   Report, logged here rather than built then.
+  Standard Library admin editor (requested by Ash 2026-12-05): a page
+  under /admin to add, edit and remove starter-library exercises and
+  watch/swap their stock videos, instead of editing
+  `lib/standard-library.ts` by hand - would move the list into a
+  database table, keeping the same "only add what's missing" copy rules.
 - **Security: Next.js upgraded 14.2.35 → 16.4.6** (2026-11-22, with
   React 19.3.1, @sentry/nextjs 10.78, @supabase/ssr 0.12) - clears the
   critical/high `next` + `postcss` advisories found 2026-08-17. Request
