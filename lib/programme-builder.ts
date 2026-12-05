@@ -42,6 +42,7 @@ export function copySessionDraft(s: ProgrammeSession | SessionDraft, dayOffset: 
     recovery_format: s.recovery_format ?? null,
     recovery_config: s.recovery_config ? structuredClone(s.recovery_config) : ({} as ProgrammeSession["recovery_config"]),
     notes: s.notes ?? "",
+    notes_template_id: s.notes_template_id ?? null,
     sort_order: sortOrder,
     day_offset: dayOffset,
   };
@@ -61,6 +62,7 @@ export function draftFromTemplateDef(def: TemplateDef, dayOffset: number, sortOr
       recovery_format: def.recovery_format ?? null,
       recovery_config: def.recovery_config ?? ({} as ProgrammeSession["recovery_config"]),
       notes: def.notes ?? "",
+      notes_template_id: def.notes_template_id ?? null,
       sort_order: 0,
       day_offset: 0,
     },
@@ -82,6 +84,7 @@ export function blankSessionDraft(dayOffset: number, sortOrder: number, name = "
     recovery_format: null,
     recovery_config: {} as ProgrammeSession["recovery_config"],
     notes: "",
+    notes_template_id: null,
     sort_order: sortOrder,
     day_offset: dayOffset,
   };

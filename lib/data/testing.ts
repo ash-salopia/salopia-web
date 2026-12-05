@@ -814,6 +814,10 @@ export interface TestReportView {
   // Research behind the norms used on this report (0130), for the
   // report's references.
   sources: string[];
+  // True when the organisation's plan doesn't include norm ratings
+  // (lib/billing/features.ts "norms") - rows carry no elite/population
+  // rating, and reports explain each result by its progress instead.
+  normsLocked?: boolean;
 }
 
 function fmtTestDate(iso: string): string {
@@ -825,8 +829,10 @@ export function buildTestReportView(
   sessions: TestSession[],
   metrics: TestMetric[],
   benchmarksByMetric: Record<string, TestBenchmark[]>,
-  compareTo: CompareBasis = { kind: "previous" }
+  compareTo: CompareBasis = { kind: "previous" },
+  opts: { norms?: boolean } = {}
 ): TestReportView {
+  const normsLocked = opts.norms === false;
   const latestSession = sessions[0] ?? null;
   const priors = sessions.slice(1); // everything before the latest, newest-first
   const athleteAge = latestSession ? sessionAge(athlete.date_of_birth, latestSession) : null;
@@ -876,14 +882,16 @@ export function buildTestReportView(
       if (isDsi(metric)) {
         return { metric, latest, prev, elite: null, population: null, eliteRag: null, popRag: null, zone: dsiZone(latest) };
       }
-      const { elite, population } = matchBothBenchmarks(benchmarksByMetric[metric.id] ?? [], athlete.sex, athleteAge);
+      const { elite, population } = normsLocked
+        ? { elite: null, population: null }
+        : matchBothBenchmarks(benchmarksByMetric[metric.id] ?? [], athlete.sex, athleteAge);
       return {
         metric, latest, prev, elite, population,
         eliteRag: elite ? ragStatus(latest, metric, elite) : null,
         popRag: population ? ragStatus(latest, metric, population) : null,
         sparse: elite?.quality === "sparse" || population?.quality === "sparse",
         // CMJ peak force has no norms - it's there for DSI.
-        unratedNote: isCmjForce(metric) && !elite && !population ? "Used for DSI" : undefined,
+        unratedNote: !normsLocked && isCmjForce(metric) && !elite && !population ? "Used for DSI" : undefined,
       };
     })
     .filter(Boolean) as TestReportRatedRow[];
@@ -892,7 +900,7 @@ export function buildTestReportView(
   // reads as merely "Good". Once there's an N/kg value, that row carries
   // the rating and the kg row is shown as a number only (the original
   // engine's "kg ratings are indicative, only without bodyweight" rule).
-  if (ratedRows.some((r) => isImtpRel(r.metric))) {
+  if (!normsLocked && ratedRows.some((r) => isImtpRel(r.metric))) {
     for (const r of ratedRows) {
       if (!isImtpKg(r.metric)) continue;
       r.elite = r.population = r.eliteRag = r.popRag = null;
@@ -933,7 +941,34 @@ export function buildTestReportView(
   ));
   if (ratedRows.some((r) => r.zone)) sources.push("DSI zones: Suchomel et al. (2015); Balsalobre-Fernandez et al. (2019)");
 
-  return { athleteAge, latestSession, hasBodyweight, visibleMetrics, ratedRows, asymmetryRows, compare, priorSessions, sources };
+  return { athleteAge, latestSession, hasBodyweight, visibleMetrics, ratedRows, asymmetryRows, compare, priorSessions, sources, normsLocked };
+}
+
+// Plans without norm ratings explain a result by how it has moved
+// instead. Changes under 2% are treated as day-to-day variation rather
+// than a real change, in line with the report's "single testing day"
+// disclaimer.
+export function progressCommentary(
+  metric: TestMetric,
+  latest: number,
+  prev: number | null,
+  compareLabel: string | null
+): string {
+  if (prev === null || prev === 0) {
+    return "First recorded result - this is the baseline future tests will be compared against.";
+  }
+  const pct = ((latest - prev) / Math.abs(prev)) * 100;
+  const better = metric.better_direction === "lower" ? pct < 0 : pct > 0;
+  const size = Math.abs(pct);
+  const against = compareLabel ? ` ${compareLabel}` : "";
+  const amount = `${size < 10 ? size.toFixed(1) : Math.round(size)}%`;
+  if (size < 2) {
+    return `About the same${against} (${pct >= 0 ? "+" : "-"}${amount}) - within normal day-to-day variation, so performance is holding steady.`;
+  }
+  if (better) {
+    return `Improved by ${amount}${against}${size >= 5 ? " - a clear improvement" : " - a small but positive change"}. Keep building on the current training.`;
+  }
+  return `Dropped off by ${amount}${against}. ${size >= 5 ? "Worth looking at" : "This may simply be"} ${size >= 5 ? "fatigue, sleep, recent training load or technique on the day before reading too much into it" : "day-to-day variation (fatigue, sleep, time of day)"}.`;
 }
 
 // ── CSV export ────────────────────────────────────────────────────────────────

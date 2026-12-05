@@ -29,6 +29,17 @@ interface Props {
   // hide the field completely rather than show an always-empty one.
   videoUrl?: string;
   onVideoUrlChange?: (url: string) => void;
+  // Reports which note template (if any) `value` now equals verbatim
+  // (0111) - called from applyTemplate below when loading one into an
+  // EMPTY field (the only case where "this field = this template" is
+  // unambiguous, so an "update everywhere this template is used" push
+  // later can find this row), and with null the moment the coach types
+  // anything (the field no longer reliably matches the template, so
+  // tracking is dropped rather than risk clobbering a customization
+  // later). Omit it (as every read-only/athlete-view caller does) to
+  // skip tracking entirely - this component never reads the current
+  // tracked id back, only reports changes to it.
+  onTemplateIdChange?: (id: string | null) => void;
   // Which block this is, for template filtering (0106) - "general" is
   // the default so every existing caller (the main Session Notes box,
   // athlete_notes, VoiceSessionModal) keeps its current behaviour
@@ -53,6 +64,7 @@ export default function SessionNotesBlock({
   videoUrl,
   onVideoUrlChange,
   noteKind = "general",
+  onTemplateIdChange,
 }: Props) {
   const hasVideo = videoUrl !== undefined;
   // Starts collapsed: the header shows a brief one-line preview and the
@@ -91,7 +103,14 @@ export default function SessionNotesBlock({
   }, [readOnly, enableTemplates]);
 
   function applyTemplate(t: NoteTemplate) {
+    // Only an EMPTY field becomes unambiguously "this template,
+    // verbatim" - appending onto existing text (or a previous
+    // template) produces mixed content a later propagate push can't
+    // safely match against, so that case is left untracked (null)
+    // rather than risk overwriting something it shouldn't.
+    const wasEmpty = !value.trim();
     onChange(value ? `${value}\n\n${t.content}` : t.content);
+    onTemplateIdChange?.(wasEmpty ? t.id : null);
     if (t.video_url && onVideoUrlChange) onVideoUrlChange(t.video_url);
     setShowTemplates(false);
     setTimeout(() => textareaRef.current?.focus(), 50);
@@ -109,6 +128,10 @@ export default function SessionNotesBlock({
         video_url: videoUrl ?? "",
       });
       setTemplates((prev) => [...prev, saved]);
+      // The field's current text IS the new template's content verbatim
+      // (that's what was just saved) - start tracking it the same as
+      // loading an existing template into an empty field would (0111).
+      onTemplateIdChange?.(saved.id);
       setSavingAsTemplate(false);
       setTemplateNameDraft("");
       setTemplateSavedFlash(true);
@@ -254,7 +277,7 @@ export default function SessionNotesBlock({
               <textarea
                 ref={textareaRef}
                 value={value}
-                onChange={e => onChange(e.target.value)}
+                onChange={e => { onChange(e.target.value); onTemplateIdChange?.(null); }}
                 onBlur={onBlur}
                 placeholder={placeholder}
                 rows={6}

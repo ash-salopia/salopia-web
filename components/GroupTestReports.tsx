@@ -20,6 +20,7 @@ import {
 import TestReportModal from "@/components/TestReportModal";
 import { useCoachPermissions } from "@/lib/use-coach-permissions";
 import TestReportBody from "@/components/reports/TestReportBody";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 import { CAPABILITY_MIN_PLAN, type ReportCapability } from "@/lib/billing/entitlements";
 import type { GroupTestSession, TestBenchmark, TestMetric, TestSession } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
@@ -89,6 +90,8 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [compareTo, setCompareTo] = useState<"previous" | "best" | "first">("previous");
   const [ratingScope, setRatingScope] = useState<RatingScope>("both");
+  // Norm ratings are Squad and up (lib/billing/features.ts).
+  const normsOn = usePlanAllows()("norms");
 
   const openMenu = async () => {
     setMenuOpen((v) => !v);
@@ -179,7 +182,7 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
       const JSZip = JSZipMod.default;
       const zip = new JSZip();
       for (const a of gsAthletes) {
-        const view = buildTestReportView(a, orderedHistory(a.id), data.metrics, data.benchmarksByMetric, { kind: compareTo });
+        const view = buildTestReportView(a, orderedHistory(a.id), data.metrics, data.benchmarksByMetric, { kind: compareTo }, { norms: normsOn });
         const blob = await pdf(
           <TestReportPdf athleteName={a.name} athleteGroup={a.group} athleteSex={a.sex} view={view} ratingScope={ratingScope} branding={branding} />
         ).toBlob();
@@ -227,14 +230,14 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
               ))}
             </select>
           </label>
-          <label style={st.compareRow}>
+          {normsOn && <label style={st.compareRow}>
             <span style={st.compareRowLabel}>Ratings</span>
             <select style={st.compareRowSelect} value={ratingScope} onChange={(e) => setRatingScope(e.target.value as RatingScope)}>
               {(Object.keys(RATING_SCOPE_LABEL) as RatingScope[]).map((k) => (
                 <option key={k} value={k}>{RATING_SCOPE_LABEL[k]}</option>
               ))}
             </select>
-          </label>
+          </label>}
           {items.map((it) => {
             const locked = !capabilities.has(it.cap);
             return (
@@ -281,6 +284,7 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
           branding={branding}
           compareTo={compareTo}
           ratingScope={ratingScope}
+          normsOn={normsOn}
           onClose={() => setOpen(null)}
         />
       )}
@@ -293,6 +297,7 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
           branding={branding}
           compareTo={{ kind: compareTo }}
           ratingScope={ratingScope}
+          normsOn={normsOn}
           onClose={() => setOpen(null)}
         />
       )}
@@ -337,7 +342,7 @@ function SequentialViewer({ athletes, historyFor, metrics, benchmarksByMetric, b
 }
 
 // ── 3 · Squad summary ────────────────────────────────────────────────────────
-function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchmarksByMetric, branding, compareTo, ratingScope, onClose }: {
+function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchmarksByMetric, branding, compareTo, ratingScope, normsOn, onClose }: {
   groupSession: GroupTestSession;
   athletes: GroupTestAthlete[];
   historyFor: (athleteId: string) => TestSession[];
@@ -346,6 +351,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
   branding: ResolvedBranding;
   compareTo: "previous" | "best" | "first";
   ratingScope: RatingScope;
+  normsOn: boolean;
   onClose: () => void;
 }) {
   const scopeRag = (r: TestReportRatedRow | undefined) =>
@@ -356,9 +362,9 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
   const views = useMemo(
     () => new Map(athletes.map((a) => [
       a.id,
-      buildTestReportView(a, historyFor(a.id), metrics, benchmarksByMetric, { kind: compareTo }),
+      buildTestReportView(a, historyFor(a.id), metrics, benchmarksByMetric, { kind: compareTo }, { norms: normsOn }),
     ])),
-    [athletes, historyFor, metrics, benchmarksByMetric, compareTo]
+    [athletes, historyFor, metrics, benchmarksByMetric, compareTo, normsOn]
   );
 
   const ratedRow = (athleteId: string, metricId: string): TestReportRatedRow | undefined =>
@@ -559,7 +565,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
           )}
 
           <div style={st.summaryFoot}>
-            &ldquo;Now&rdquo; cell colour = {ratingScope === "population" ? "general-population" : "elite-youth"} rating (green excellent → red needs work) where age/sex norms exist. Best trial shown.
+            {normsOn && <>&ldquo;Now&rdquo; cell colour = {ratingScope === "population" ? "general-population" : "elite-youth"} rating (green excellent → red needs work) where age/sex norms exist. </>}Best trial shown.
             {anyComparison ? ` Change is vs ${COMPARE_LABEL[compareTo].toLowerCase()}.` : ""} Snapshot on a single day — interpret with training load and wellbeing.
           </div>
         </div>
@@ -571,7 +577,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
 const ASYM_COLOR: Record<string, string> = { normal: "#2E9E5B", monitor: "#FB8C00", concern: "#E53935" };
 
 // ── 2 · Combined batch print ─────────────────────────────────────────────────
-function BatchPrint({ athletes, historyFor, metrics, benchmarksByMetric, branding, compareTo, ratingScope, onClose }: {
+function BatchPrint({ athletes, historyFor, metrics, benchmarksByMetric, branding, compareTo, ratingScope, normsOn, onClose }: {
   athletes: GroupTestAthlete[];
   historyFor: (athleteId: string) => TestSession[];
   metrics: TestMetric[];
@@ -579,6 +585,7 @@ function BatchPrint({ athletes, historyFor, metrics, benchmarksByMetric, brandin
   branding: ResolvedBranding;
   compareTo: CompareBasis;
   ratingScope: RatingScope;
+  normsOn: boolean;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -594,7 +601,7 @@ function BatchPrint({ athletes, historyFor, metrics, benchmarksByMetric, brandin
       @media print { .batch-print-close { display: none !important; } ${PRINT_FLOW_CSS} }`}</style>
       <button className="batch-print-close" style={st.btn} onClick={onClose}>Close</button>
       {athletes.map((a, i) => {
-          const view = buildTestReportView(a, historyFor(a.id), metrics, benchmarksByMetric, compareTo);
+          const view = buildTestReportView(a, historyFor(a.id), metrics, benchmarksByMetric, compareTo, { norms: normsOn });
           return (
             <TestReportBody
               key={a.id}

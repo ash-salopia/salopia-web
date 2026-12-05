@@ -185,6 +185,13 @@ export async function saveSessionAsTemplate(session: Session, templateName: stri
       recovery_format: session.recovery_format,
       recovery_config: session.recovery_config,
       notes: session.session_notes ?? "",
+      // 0111 — carries the Session Notes template link forward so
+      // "update everywhere this template is used" can still find this
+      // def after it's snapshotted into a reusable Template. Only
+      // session_notes is tracked here (warmup_notes/cooldown_notes
+      // aren't even copied above — template_defs has no split fields
+      // for them, see 0103/0105).
+      notes_template_id: (session as any).session_notes_template_id ?? null,
     })
     .select()
     .single();
@@ -228,6 +235,7 @@ export async function loadTemplateForAthlete(
     recovery_format: string | null;
     recovery_config: unknown;
     notes: string;
+    notes_template_id: string | null; // 0111
   }
   const pending: PendingSession[] = [];
 
@@ -251,6 +259,7 @@ export async function loadTemplateForAthlete(
         recovery_format: def.recovery_format,
         recovery_config: def.recovery_config,
         notes: def.notes ?? "",
+        notes_template_id: (def as any).notes_template_id ?? null,
       });
     }
   }
@@ -274,6 +283,7 @@ export async function loadTemplateForAthlete(
     recovery_format: p.recovery_format,
     recovery_config: p.recovery_config,
     session_notes: p.notes,
+    session_notes_template_id: p.notes_template_id, // 0111
   }));
   const { data: createdSessions, error: sessErr } = await supabase
     .from("sessions")

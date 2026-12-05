@@ -14,8 +14,8 @@ export type Feature =
   | "custom_batteries"   // building your own test batteries
   | "bulk_testing"       // group testing sessions
   | "leaderboards"       // community leaderboards
-  | "norms"              // RESERVED for Performance extras still to build: percentiles, positional benchmarks,
-                         // change scores. Standard norm ratings + change since last time stay on every plan (Ash, 2 Dec 2026).
+  | "norms"              // elite + general-population norm ratings on test reports (Ash, 5 Dec 2026: Squad and up).
+                         // Every plan keeps test-vs-test progress, "what it measures / why it matters", DSI and asymmetry.
   | "vbt"                // VBT load-velocity profiles
   | "batch_reports"      // batch report downloads
   | "coach_permissions"  // per-coach roles / permissions
@@ -26,7 +26,7 @@ export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   custom_batteries: "squad",
   bulk_testing: "squad",
   leaderboards: "squad",
-  norms: "performance",
+  norms: "squad",
   vbt: "performance",
   batch_reports: "performance",
   coach_permissions: "organisation",
