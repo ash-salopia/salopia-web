@@ -121,7 +121,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "**Add your athletes** — Athletes → **+ Add athlete** (name, group, bodyweight).",
           "**Fill the profiles** that matter — date of birth and sex if you'll use testing; a starting 1RM per key lift if you'll prescribe %1RM.",
-          "**Build your Exercise Library** — add your common exercises with videos and default sets/reps, or **Import CSV** / **Import from YouTube**.",
+          "**Build your Exercise Library** — new accounts start with 190+ starter exercises; add your own with videos and default sets/reps, or **Import CSV** / **Import from YouTube**.",
           "**Send each athlete their link** — athlete page → **Manage** → **Copy share link**.",
           "**Programme** — build sessions on the calendar, or save a template / programme and load it.",
           "**Check Settings** — 1RM formula, units, and which features (check-in, Hybrid, PBs, challenges) you want on.",
@@ -1076,6 +1076,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "p", text: "These then appear under **Load template ▾** inside the Session Notes block on any session." },
+      { type: "p", text: "**Changed a template?** After you save an edit to its text, you're offered **Update everywhere**. It puts the new text into every upcoming session, saved Template and saved Programme that still has the template's old text, then tells you how many were updated and skipped. Notes you've edited by hand since loading the template, and past sessions, are never changed." },
+      { type: "tip", text: "Only a template loaded into an **empty** notes box is linked for updates - loading one on top of existing notes adds the text but doesn't link it." },
+    ],
+  },
+  {
+    id: "starter-exercise-library",
+    category: "sessions",
+    title: "The starter exercise library",
+    summary: "190+ ready-made exercises with sets, reps, tracking and most with a demo video.",
+    keywords: ["starter library", "standard library", "exercise library", "exercises", "demo videos", "videos", "add starter library", "library"],
+    body: [
+      { type: "p", text: "New accounts start with the **VIS BUILD starter library**: over 190 exercises across squat and lunge, hinge, upper push and pull, Olympic lifts, jumps, sprints and agility, medicine ball, core, arms, shoulder and knee health, mobility and conditioning. Each has a starting dose (sets, reps, rest) and the right tracking - jump height, box height, sprint times, machine metrics - and most come with a demo video." },
+      { type: "p", text: "Accounts made before the starter library see **⭐ Add starter library** on the **Library** page. It adds only the exercises you don't already have (matched by name, so \"DB Bench Press\" counts as Dumbbell Bench Press) and never changes your existing exercises." },
+      { type: "p", text: "Everything in it is yours to edit: rename an exercise, change its defaults, swap its video for your own with **🎬 Use my own videos**, or delete what you don't use." },
     ],
   },
   {
@@ -1447,6 +1461,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["norms", "rag", "red amber green", "elite youth", "general population", "rating", "percentile", "elite", "dsi", "dynamic strength index", "sparse"],
     body: [
       { type: "p", text: "A benchmark has up to five bands: below **Average** = Needs Work, then **Average**, **Good**, **Excellent** and **Elite**. A result is placed in a band and coloured red / amber / green, or purple for Elite. The built-in norms for 10m sprint, CMJ, RSI (10-5), drop jump RSI (30 cm and 45 cm, sharing one set of norms), IMTP N/kg, single-leg CMJ (better leg), standing broad jump, 505, anterior hold, side plank, prone hold, press-up and the bleep test (entered as level.shuttle, e.g. 8.2) have an Elite band, from 9-10 up to adults (19+). Squat jump, grip and IMTP kg top out at Excellent." },
+      { type: "note", text: "Norm ratings are included on the **Squad** plan and above (and on every account during the beta). Student and Coach plans get progress-based reports instead - see **Individual test reports**." },
       { type: "p", text: "Where the research behind a norm is thin (estimated or extrapolated for that age group), the report marks the test with * and a note to treat the rating as a guide. The studies behind the norms are listed at the end of the report." },
       { type: "p", text: "**DSI (Dynamic Strength Index)** is CMJ peak force ÷ IMTP peak force (both in kg from the force plate). Log **CMJ Peak Force (kg)** and **IMTP Peak Force (kg)** and the app works it out. It isn't rated - it's placed in a zone: below 0.60 **Strength Focus** (more maximum strength work), 0.60-0.80 **Balanced**, above 0.80 **Power Focus** (more power and plyometric work)." },
       { type: "p", text: "Benchmarks are split into **General population** and **Elite youth**, and each is matched to the athlete's **sex** and **age at the test date**. So the same jump height can be \"Good\" for a 14-year-old and \"Average\" for an 18-year-old." },
@@ -1606,11 +1621,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       { type: "p", text: "On the athlete's **🧪 Testing** page, click **📄 View Report**." },
       { type: "steps", items: [
-        "Pick a mode: **Full report + norms**, **Progress only**, or **Raw data export**.",
-        "**Ratings** — show **Elite + Population** (default), **Elite youth only**, or **General population only**. This also picks which norm drives the personalised commentary.",
+        "Pick a mode: **Full report + norms** (**Full report** on Student and Coach plans), **Progress only**, or **Raw data export**.",
+        "**Ratings** (Squad plan and above) — show **Elite + Population** (default), **Elite youth only**, or **General population only**. This also picks which norm drives the personalised commentary.",
         "With two or more sessions, set **Compare to** — **Previous test**, **Best previous result**, **First test**, or a specific earlier date.",
         "Full/Progress: click **🖨 Print / Save PDF**. Raw: click **⬇ Download CSV**.",
       ] },
+      { type: "note", text: "On **Student** and **Coach** plans the report has no norm ratings. Each test still shows the progress table, what it measures and why it matters, and **Your result** explains the change since the previous test (changes under 2% count as normal day-to-day variation). The upgrade note above the report only shows on screen - it's never on a printed, saved or emailed report." },
     ],
   },
   {
@@ -2562,12 +2578,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "**Student** — £8/month or £80/year · 5 athletes · 1 coach (verified students, checked yearly)",
           "**Coach** — £24/month or £240/year · 20 athletes · 2 coaches",
-          "**Squad** — £66/month or £660/year · 75 athletes · 5 coaches · adds Live Group, custom test batteries and bulk testing, squad dashboards, leaderboards and AI highlights",
-          "**Performance** — £129/month or £1,290/year · 250 athletes · unlimited coaches · adds norms, percentiles and benchmarks, VBT load-velocity profiles, advanced and batch reports",
+          "**Squad** — £66/month or £660/year · 75 athletes · 5 coaches · adds elite and population norm ratings on test reports, Live Group, custom test batteries and bulk testing, squad dashboards, leaderboards and AI highlights",
+          "**Performance** — £129/month or £1,290/year · 250 athletes · unlimited coaches · adds VBT load-velocity profiles, advanced and batch reports (percentiles and change scores coming soon)",
           "**Organisation** — £179/month or £1,790/year · 500 athletes · unlimited coaches · adds cross-squad analytics, scheduled reports, advanced permissions, full white-label, priority support",
           "**Network** — £219/month or £2,190/year · 1,000 athletes · unlimited coaches · adds multi-site governance and a named support contact",
         ],
       },
+      { type: "p", text: "Every plan includes testing with progress reports: each result compared with the athlete's previous tests, with what the test measures, why it matters and what the change means. Squad and above add elite and general-population norm ratings." },
       { type: "p", text: "Annual billing is 10 months' price (2 months free). Only active athletes use a seat — archived ones don't — and there are no overage charges: move up a plan when you hit a limit. Prices are in GBP; any VAT is shown before you pay." },
       { type: "tip", text: "**Founding 20:** the first 20 beta accounts actively using VIS BUILD that subscribe to an annual Student, Coach or Squad plan get their first year at half price (£40 / £120 / £330). Active means your athletes logged at least 10 sessions across 4 different weeks in the 8 weeks before you subscribe, on an account at least 28 days old — Settings → Billing shows your progress. Take it up any time during the beta (your paid 12 months start then) or up to 14 days after it ends; it then renews at the standard annual price unless cancelled. Been using VIS BUILD all beta and missed out? Email " + SUPPORT + "." },
       { type: "p", text: "**When the beta ends** you get 14 more days free to choose a plan. After that an account without a plan becomes read-only (you can still see and export everything). We don't keep accounts that aren't on a plan: 30 days after we email you about it, the account is closed, and its data is deleted 14 days later." },
@@ -3323,6 +3340,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "The athlete needs a **Date of birth** on their Profile, or an **Age at test date** typed on the session.",
         "There must be a benchmark covering that age band and sex for the metric, in the population you're viewing (elite youth vs general).",
         "**Screening** metrics are never rated — that's by design.",
+        "Norm ratings are on the **Squad** plan and above. On Student and Coach plans no test shows a rating - the report explains each result by its progress instead.",
       ] },
     ],
   },
