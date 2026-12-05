@@ -381,7 +381,7 @@ export async function addExercisesToSession(
 
 export async function updateSession(
   sessionId: string,
-  patch: Partial<Pick<Session, "name" | "date" | "type" | "hyrox_type" | "hyrox_config" | "cardio_type" | "cardio_config" | "recovery_category" | "recovery_format" | "recovery_config" | "is_primer" | "session_notes" | "warmup_notes" | "cooldown_notes" | "session_notes_video_url" | "warmup_video_url" | "cooldown_video_url" | "duration_min" | "rpe" | "sport_config" | "time_of_day">>
+  patch: Partial<Pick<Session, "name" | "date" | "type" | "hyrox_type" | "hyrox_config" | "cardio_type" | "cardio_config" | "recovery_category" | "recovery_format" | "recovery_config" | "is_primer" | "session_notes" | "warmup_notes" | "cooldown_notes" | "session_notes_video_url" | "warmup_video_url" | "cooldown_video_url" | "session_notes_template_id" | "warmup_notes_template_id" | "cooldown_notes_template_id" | "duration_min" | "rpe" | "sport_config" | "time_of_day">>
 ): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("sessions").update(patch).eq("id", sessionId);
@@ -646,21 +646,21 @@ export async function propagateFutureOccurrences(
     if (!(target as any).session_notes?.trim()) {
       const { error: notesError } = await supabase
         .from("sessions")
-        .update({ session_notes: session.session_notes ?? "" })
+        .update({ session_notes: session.session_notes ?? "", session_notes_template_id: (session as any).session_notes_template_id ?? null })
         .eq("id", target.id);
       if (notesError) throw notesError;
     }
     if (!(target as any).warmup_notes?.trim()) {
       const { error: warmupError } = await supabase
         .from("sessions")
-        .update({ warmup_notes: (session as any).warmup_notes ?? "" })
+        .update({ warmup_notes: (session as any).warmup_notes ?? "", warmup_notes_template_id: (session as any).warmup_notes_template_id ?? null })
         .eq("id", target.id);
       if (warmupError) throw warmupError;
     }
     if (!(target as any).cooldown_notes?.trim()) {
       const { error: cooldownError } = await supabase
         .from("sessions")
-        .update({ cooldown_notes: (session as any).cooldown_notes ?? "" })
+        .update({ cooldown_notes: (session as any).cooldown_notes ?? "", cooldown_notes_template_id: (session as any).cooldown_notes_template_id ?? null })
         .eq("id", target.id);
       if (cooldownError) throw cooldownError;
     }
@@ -858,6 +858,9 @@ export async function copySessionToDates(
         session_notes: source.session_notes ?? null,
         warmup_notes: (source as any).warmup_notes ?? null,
         cooldown_notes: (source as any).cooldown_notes ?? null,
+        session_notes_template_id: (source as any).session_notes_template_id ?? null, // 0111
+        warmup_notes_template_id: (source as any).warmup_notes_template_id ?? null,
+        cooldown_notes_template_id: (source as any).cooldown_notes_template_id ?? null,
         session_notes_video_url: (source as any).session_notes_video_url ?? null,
         warmup_video_url: (source as any).warmup_video_url ?? null,
         cooldown_video_url: (source as any).cooldown_video_url ?? null,

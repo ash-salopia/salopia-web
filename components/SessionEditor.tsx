@@ -375,31 +375,59 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
     }
   };
 
+  // Notes save on every keystroke. Sent independently, those saves can
+  // land out of order and leave an older version in the database (the
+  // last letters typed went missing). One save per field at a time, and
+  // only the newest text is sent next, so the final save is always the
+  // latest text.
+  const notesSaves = useRef<Record<string, { busy: boolean; next: Record<string, unknown> | null }>>({});
+  const saveLatest = (key: string, patch: Record<string, unknown>) => {
+    const q = (notesSaves.current[key] ??= { busy: false, next: null });
+    q.next = patch;
+    if (q.busy) return;
+    q.busy = true;
+    (async () => {
+      while (q.next) {
+        const next = q.next;
+        q.next = null;
+        try {
+          await updateSession(sessionId, next as any);
+        } catch (e) {
+          console.error(`Could not save ${key}:`, e);
+        }
+      }
+      q.busy = false;
+    })();
+  };
+
   const handleSessionNotesChange = async (session_notes: string) => {
     setSession((prev) => (prev ? { ...prev, session_notes } : prev));
+    saveLatest("session_notes", { session_notes });
+  };
+
+  // Tracks which note template (if any) each notes field currently equals
+  // verbatim (0111), so editing that template later can offer to push the
+  // update here. SessionNotesBlock reports null on every keystroke, so only
+  // a real change is saved.
+  type NoteTemplateField = "session_notes_template_id" | "warmup_notes_template_id" | "cooldown_notes_template_id";
+  const handleNoteTemplateIdChange = (field: NoteTemplateField) => async (id: string | null) => {
+    if (((session as any)?.[field] ?? null) === id) return;
+    setSession((prev) => (prev ? { ...prev, [field]: id } : prev));
     try {
-      await updateSession(sessionId, { session_notes } as any);
+      await updateSession(sessionId, { [field]: id } as any);
     } catch (e) {
-      console.error("Could not save session notes:", e);
+      console.error("Could not save note template link:", e);
     }
   };
 
   const handleWarmupNotesChange = async (warmup_notes: string) => {
     setSession((prev) => (prev ? { ...prev, warmup_notes } : prev));
-    try {
-      await updateSession(sessionId, { warmup_notes } as any);
-    } catch (e) {
-      console.error("Could not save warm-up notes:", e);
-    }
+    saveLatest("warmup_notes", { warmup_notes });
   };
 
   const handleCooldownNotesChange = async (cooldown_notes: string) => {
     setSession((prev) => (prev ? { ...prev, cooldown_notes } : prev));
-    try {
-      await updateSession(sessionId, { cooldown_notes } as any);
-    } catch (e) {
-      console.error("Could not save cool-down notes:", e);
-    }
+    saveLatest("cooldown_notes", { cooldown_notes });
   };
 
   const handleSessionNotesVideoUrlChange = async (session_notes_video_url: string) => {
@@ -1091,6 +1119,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
       <SessionNotesBlock
         value={(session as any).session_notes ?? ""}
         onChange={handleSessionNotesChange}
+        onTemplateIdChange={handleNoteTemplateIdChange("session_notes_template_id")}
         sessionType={session.type}
         videoUrl={(session as any).session_notes_video_url ?? ""}
         onVideoUrlChange={handleSessionNotesVideoUrlChange}
@@ -1100,6 +1129,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
         <SessionNotesBlock
           value={(session as any).warmup_notes ?? ""}
           onChange={handleWarmupNotesChange}
+          onTemplateIdChange={handleNoteTemplateIdChange("warmup_notes_template_id")}
           sessionType={session.type}
           label="Warm-up"
           icon="🔥"
@@ -1253,6 +1283,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
         <SessionNotesBlock
           value={(session as any).cooldown_notes ?? ""}
           onChange={handleCooldownNotesChange}
+          onTemplateIdChange={handleNoteTemplateIdChange("cooldown_notes_template_id")}
           sessionType={session.type}
           label="Cool-down"
           icon="🧊"
