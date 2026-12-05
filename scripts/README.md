@@ -35,6 +35,19 @@ node scripts/seed-rir-demo.js            # "Priya Anand (RIR)" — fixed 1RMs + 
                                          #   placeholder shows live
 ```
 
+## `seed-demo-vbt.js`
+
+Keeps "Marcus Webb (VBT)" showing bar-speed data: from 1 Sep 2026 on it
+turns velocity tracking on for his squat, bench and overhead press and
+writes a bar speed for every logged set (carrying on from his August
+numbers along his load-velocity profile). The top-up scripts add plain
+strength sessions with tracking off, so run this after
+`seed-demo-fill-gaps.js` / `seed-demo-log-past.js`. Safe to re-run.
+
+```bash
+node scripts/seed-demo-vbt.js
+```
+
 ## `seed-demo-fill-gaps.js`
 
 Non-destructive top-up, NOT part of the full-rebuild chain above — only
