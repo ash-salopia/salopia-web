@@ -1,7 +1,9 @@
 // Gym Screen (0149) content for the two demo accounts: the screen link,
-// four notices and two countdowns, so the TV loop looks finished in a demo.
+// four notices, two countdowns, three upcoming competitions and a fresh
+// "Wall balls" challenge, so every part of the TV loop shows in a demo.
 // Needs migration 0149. Safe to re-run: replaces only the slides it made
-// (matched by title) and keeps the existing screen link and settings.
+// (slides matched by title, competitions by their notes tag, the challenge
+// by name) and keeps the existing screen link and settings.
 //
 //   node scripts/seed-demo-gym-screen.js
 
@@ -15,6 +17,16 @@ const inDays = (n, hour = 15) => {
   d.setUTCHours(hour, 0, 0, 0);
   return d.toISOString();
 };
+
+const TAG = "Gym Screen demo";
+const isoIn = (n) => new Date(Date.now() + n * 864e5).toISOString().slice(0, 10);
+const COMPS = [
+  { title: "County Championships", days: 9, location: "Shrewsbury Sports Village" },
+  { title: "Regional League Round 5", days: 16, location: "Birmingham" },
+  { title: "Indoor Open", days: 30, location: "Manchester Regional Arena" },
+];
+const CHALLENGE = { name: "Wall balls - max reps in 60s", metric_key: "reps", direction: "higher" };
+const REPS = [41, 38, 37, 35, 33, 31, 29, 27];
 
 const SLIDES = [
   { kind: "countdown", title: "County Cup Final", body: "Kick-off 3pm · all squads welcome", event_at: inDays(19) },
@@ -43,7 +55,34 @@ async function seed(email) {
   const rows = SLIDES.map((s, i) => ({ organisation_id: orgId, sort_order: i, body: "", ...s }));
   const { error: insErr } = await sb.from("gym_screen_slides").insert(rows);
   if (insErr) throw insErr;
-  console.log(`${email}: ${rows.length} slides · /screen/${screen.token}`);
+
+  // Athletes to hang competitions and challenge results on (not hidden from the feed).
+  const { data: athletes } = await sb.from("athletes").select("id").eq("organisation_id", orgId).eq("archived", false).eq("hide_pbs_from_feed", false).order("created_at").limit(REPS.length);
+  const ids = (athletes ?? []).map((a) => a.id);
+
+  await sb.from("competitions").delete().eq("organisation_id", orgId).eq("notes", TAG);
+  if (ids.length) {
+    const { error: cErr } = await sb.from("competitions").insert(COMPS.map((c, i) => ({
+      organisation_id: orgId, athlete_id: ids[i % ids.length], title: c.title, competition_date: isoIn(c.days), location: c.location, notes: TAG,
+    })));
+    if (cErr) throw cErr;
+  }
+
+  const { data: coachRow } = await sb.from("coaches").select("id").eq("organisation_id", orgId).eq("email", email).single();
+  let { data: ch } = await sb.from("challenges").select("id").eq("organisation_id", orgId).eq("name", CHALLENGE.name).maybeSingle();
+  if (!ch) {
+    ({ data: ch, error } = await sb.from("challenges").insert({ organisation_id: orgId, created_by: coachRow.id, ...CHALLENGE }).select("id").single());
+    if (error) throw error;
+  }
+  await sb.from("challenge_results").delete().eq("challenge_id", ch.id);
+  if (ids.length) {
+    const { error: rErr } = await sb.from("challenge_results").insert(ids.map((id, i) => ({
+      challenge_id: ch.id, athlete_id: id, organisation_id: orgId, value: REPS[i], logged_by: "coach", logged_at: new Date(Date.now() - (i + 1) * 3600e3).toISOString(),
+    })));
+    if (rErr) throw rErr;
+  }
+
+  console.log(`${email}: ${rows.length} slides, ${COMPS.length} competitions, challenge with ${ids.length} results · /screen/${screen.token}`);
 }
 
 (async () => {

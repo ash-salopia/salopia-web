@@ -167,3 +167,10 @@ so run it just before screenshots (best Wed-Sun). Only touches its own org.
 Sign in at `/demo2` (needs `DEMO2_COACH_EMAIL` / `DEMO2_COACH_PASSWORD`,
 which the first run adds to `.env.local` - copy both into Vercel for the
 live site).
+
+## Gym Screen demo content
+
+`node scripts/seed-demo-gym-screen.js` (needs migration 0149) gives both demo
+accounts a Gym Screen link, four notices, a County Cup Final and an LA 2028
+Olympics countdown, three upcoming competitions and a fresh "Wall balls"
+challenge. Re-run before a demo so the competitions and challenge stay current.
