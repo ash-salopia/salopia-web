@@ -316,7 +316,7 @@ const TEST_VALUES: Record<string, { male: number[]; female: number[]; trials: nu
 };
 
 async function seedTesting(orgId: string, athleteId: string, sex: "male" | "female", bw: number, dates: string[]) {
-  const battery = await must(sb.from("test_batteries").select("id").eq("organisation_id", orgId).order("created_at").limit(1).maybeSingle(), "battery") as { id: string } | null;
+  const battery = await must(sb.from("test_batteries").select("id").eq("organisation_id", orgId).not("name", "ilike", "%FMS%").order("created_at").limit(1).maybeSingle(), "battery") as { id: string } | null;
   const metrics = await must(sb.from("test_metrics").select("id, name").eq("organisation_id", orgId).in("name", Object.keys(TEST_VALUES)), "metrics") as { id: string; name: string }[];
   if (!battery || !metrics.length) { console.log("  (no testing battery in this org - skipped tests)"); return; }
   for (let d = 0; d < dates.length; d++) {
