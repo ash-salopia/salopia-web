@@ -19,6 +19,7 @@ import { createClient } from "@/lib/supabase-browser";
 import { getOrgSettings, type PowerSpeedBenchmarkDef } from "@/lib/data/settings";
 import { resolveTrackedMetrics, normalizePSLog, bestPSValue, type PSMetricKey } from "@/lib/ps-metrics";
 import { sprintDistanceFromName } from "@/lib/sprint";
+import Icon from "@/components/ui/Icon";
 
 // Sled / resisted sprints are a different test - "10m Resisted Sled
 // Sprint" contains "10m" but must never count as a 10m sprint time.
@@ -216,7 +217,7 @@ export default function PowerSpeedDashboard() {
           ← Back
         </button>
         <div>
-          <div style={s.title}>⚡ Power / Speed</div>
+          <div style={{ ...s.title, display: "flex", alignItems: "center", gap: 8 }}><Icon name="zap" size={22} style={{ color: "#A855F7" }} />Power / Speed</div>
           {athleteName && <div style={s.subtitle}>{athleteName}</div>}
         </div>
       </div>
@@ -227,7 +228,7 @@ export default function PowerSpeedDashboard() {
         <div style={s.loading}>Loading benchmarks…</div>
       ) : !hasData && !error ? (
         <div style={s.empty}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>📊</div>
+          <div style={{ marginBottom: 12, color: "var(--mute)" }}><Icon name="bar-chart" size={40} strokeWidth={1.4} /></div>
           <div style={{ fontSize: 16, fontWeight: 700, marginBottom: 6 }}>No data yet</div>
           <div style={{ fontSize: 13, color: "var(--mute)", maxWidth: 300 }}>
             Log results in Power/Speed sessions and they'll appear here automatically.

@@ -24,6 +24,7 @@ import type { CheckInRules } from "@/lib/checkin";
 import type { CheckIn, DirectMessage, MessageReaction, Session } from "@/types";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
+import Icon from "@/components/ui/Icon";
 interface Props {
   athleteId: string;
   athleteName: string;
@@ -210,7 +211,7 @@ export default function AthleteDashboard({
         {/* Messages */}
         <div style={st.col}>
           <div style={st.colHead}>
-            <span style={st.colTitle}>💬 Messages</span>
+            <span style={{ ...st.colTitle, display: "flex", alignItems: "center", gap: 7 }}><Icon name="chat" size={15} style={{ color: "var(--mute)" }} />Messages</span>
             <button style={st.colAction} onClick={onOpenMessages}>Open thread →</button>
           </div>
           <div style={st.list}>
@@ -225,7 +226,7 @@ export default function AthleteDashboard({
                     </span>
                     <span>· {relTime(m.created_at)}</span>
                   </div>
-                  <div style={st.rowText}>{m.audio_path ? "🎤 Voice note" : m.body}</div>
+                  <div style={st.rowText}>{m.audio_path ? <><Icon name="mic" size={13} style={{ marginRight: 4 }} />Voice note</> : m.body}</div>
                 </button>
               );
             })}
@@ -235,7 +236,7 @@ export default function AthleteDashboard({
         {/* Session notes */}
         <div style={st.col}>
           <div style={st.colHead}>
-            <span style={st.colTitle}>📝 Session notes</span>
+            <span style={{ ...st.colTitle, display: "flex", alignItems: "center", gap: 7 }}><Icon name="note" size={15} style={{ color: "var(--mute)" }} />Session notes</span>
             {sessionNotes.length > 0 && <span style={st.colCount}>{sessionNotes.length}</span>}
           </div>
           <div style={st.list}>
@@ -256,7 +257,7 @@ export default function AthleteDashboard({
                     )}
                     {onMessageAboutNote && (
                       <button style={st.noteMsgBtn} onClick={() => onMessageAboutNote(s)} title={`Message ${athleteName} about this comment`}>
-                        💬 Message
+                        <Icon name="chat" size={13} style={{ marginRight: 4 }} />Message
                       </button>
                     )}
                   </div>
@@ -269,7 +270,7 @@ export default function AthleteDashboard({
         {/* Check-ins */}
         <div style={st.col}>
           <div style={st.colHead}>
-            <span style={st.colTitle}>✅ Check-ins</span>
+            <span style={{ ...st.colTitle, display: "flex", alignItems: "center", gap: 7 }}><Icon name="check-circle" size={15} style={{ color: "var(--mute)" }} />Check-ins</span>
             {checkIns.length > 0 && <span style={st.colCount}>{checkIns.length}</span>}
           </div>
           <div style={st.list}>
@@ -297,7 +298,7 @@ export default function AthleteDashboard({
                           ? { borderColor: "#E53935", color: "#E53935" }
                           : { borderColor: "#2E9E5B", color: "#2E9E5B" }),
                       }}>
-                        🩹 Pain {c.pain_score}/10{c.pain_location ? ` · ${c.pain_location}` : ""}
+                        Pain {c.pain_score}/10{c.pain_location ? ` · ${c.pain_location}` : ""}
                       </span>
                     )}
                     {CHECKIN_QUESTIONS.map((q) => {

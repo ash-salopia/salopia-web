@@ -378,7 +378,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "**Build · Voice**, **Build · Notes**, **Modify** — build or change sessions.",
-          "**💬 Message** — open your direct message thread with the athlete.",
+          "**Message** — open your direct message thread with the athlete.",
           "**Copy range**, **Delete range** — bulk calendar operations over a date range.",
           "**Load template**, **Assign programme**, **Save as programme** — templates and programmes.",
           "**Session Library**, **Reports**, **Copy share link**, **Profile**, **Goals**.",
@@ -388,7 +388,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "The toggle above the calendar switches between three views. **Dashboard** is an at-a-glance summary — key metrics across the top (this week's sessions, 7-day completion, last trained, average RPE, recent PBs, next test) and three columns below: recent **messages**, the athlete's **session notes**, and recent **check-ins**. **Month** / **Week** are the programming calendar." },
       { type: "p", text: "In Month/Week: drag a session between days to move it. Each session chip has a **⧉** button to copy it to other dates, and small arrows to reorder sessions within the same day." },
       { type: "subhead", text: "Cards below the calendar" },
-      { type: "p", text: "**⚡ Power / Speed Benchmarks** and **🧪 Testing** open those sections. **🔬 Testing schedule** sets how often they should retest — it feeds the Dashboard \"Test week due\" panel." },
+      { type: "p", text: "**Power / Speed Benchmarks** and **Testing** open those sections. **Testing schedule** sets how often they should retest — it feeds the Dashboard \"Test week due\" panel." },
     ],
   },
   {
@@ -441,7 +441,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "subhead", text: "Athlete details" },
       { type: "p", text: "**Date of birth** and **Sex** drive age- and sex-matched norms in the testing reports. **Bodyweight (kg)** pre-fills test sessions and is needed for relative-strength scores (e.g. force per kg)." },
       { type: "subhead", text: "Also on the Profile" },
-      { type: "p", text: "Lifetime stats, the **🏋️ 1RM Tracker**, **📈 Velocity profile (VBT)**, and **Personal bests** (marked with a gold **PB** badge, with progression charts and manual entry)." },
+      { type: "p", text: "Lifetime stats, the **1RM Tracker**, **Velocity profile (VBT)**, and **Personal bests** (marked with a gold **PB** badge, with progression charts and manual entry)." },
     ],
   },
   {
@@ -451,7 +451,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Set a fixed 1RM per exercise so %1RM prescriptions turn into real kg targets.",
     keywords: ["1rm", "one rep max", "percentage", "%1rm", "targets", "loads"],
     body: [
-      { type: "p", text: "On the athlete **Profile**, the **🏋️ 1RM Tracker** holds a one-rep-max per exercise." },
+      { type: "p", text: "On the athlete **Profile**, the **1RM Tracker** holds a one-rep-max per exercise." },
       {
         type: "steps",
         items: [
@@ -471,7 +471,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Calibrate a load–velocity line per exercise so reports can estimate 1RM from bar speed.",
     keywords: ["vbt", "velocity based training", "bar speed", "load velocity", "profile"],
     body: [
-      { type: "p", text: "On the athlete **Profile**, **📈 Velocity profile (VBT)** stores a load–velocity relationship for an exercise." },
+      { type: "p", text: "On the athlete **Profile**, **Velocity profile (VBT)** stores a load–velocity relationship for an exercise." },
       {
         type: "steps",
         items: [
@@ -555,7 +555,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Export all (whole roster) or per athlete from the Profile.",
     keywords: ["export", "csv", "download data", "backup", "spreadsheet"],
     body: [
-      { type: "p", text: "**Athletes** → **Export all** exports data for every athlete. On a single athlete, **Manage** → **Profile** → **📥 Export** does just that one." },
+      { type: "p", text: "**Athletes** → **Export all** exports data for every athlete. On a single athlete, **Manage** → **Profile** → **Export** does just that one." },
       { type: "p", text: "Reports and testing also have their own exports (Reporting → Raw data export, and a test report's **⬇ Download CSV**)." },
     ],
   },
@@ -1429,7 +1429,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "**Batteries** — group metrics into a named test (e.g. \"Pre-season screen\").",
         "**Group Testing** — run a whole squad through a battery in one scrollable grid.",
       ] },
-      { type: "p", text: "You log individual test sessions from an athlete's **🧪 Testing** page, and generate reports from there or from a group session." },
+      { type: "p", text: "You log individual test sessions from an athlete's **Testing** page, and generate reports from there or from a group session." },
       { type: "p", text: "Every organisation starts with two built-in batteries: a **youth physical testing** battery (sprint / jump / strength / agility, with dual elite-youth + general-population norms) and the **FMS (Functional Movement Screen)**." },
       { type: "tip", text: "The testing system is VIS BUILD's core differentiator — dual elite-youth and general-population norms, age- and sex-matched." },
     ],
@@ -1491,13 +1491,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "log-test-session",
     category: "testing",
     title: "Log a test session for an athlete",
-    summary: "Athlete → 🧪 Testing → + Log Session: battery, date, bodyweight, trials.",
+    summary: "Athlete → Testing → + Log Session: battery, date, bodyweight, trials.",
     keywords: ["log test", "test session", "record results", "trials"],
     body: [
       {
         type: "steps",
         items: [
-          "Open the athlete and click the **🧪 Testing** card.",
+          "Open the athlete and click the **Testing** card.",
           "Click **+ Log Session** (or **Log First Session**).",
           "Choose the **Battery** and **Date**. Enter **Bodyweight (kg)** and check the **Age at test date** (auto from DOB, or type it).",
           "Enter results per metric. Add trials with **+ trial**; bilateral metrics have **Left** / **Right** columns.",
@@ -1606,10 +1606,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "edit-delete-test-session",
     category: "testing",
     title: "Editing or deleting a test session",
-    summary: "On the athlete's 🧪 Testing page, each session card has ✎ edit and 🗑 delete.",
+    summary: "On the athlete's Testing page, each session card has ✎ edit and a bin icon to delete.",
     keywords: ["edit test", "delete test", "fix test", "wrong result"],
     body: [
-      { type: "p", text: "Open the athlete → **🧪 Testing**. Each logged session shows **✎** to edit values and **🗑** to delete it (with a confirm). Editing recomputes ratings and progress comparisons." },
+      { type: "p", text: "Open the athlete → **Testing**. Each logged session shows **✎** to edit values and the **bin** icon to delete it (with a confirm). Editing recomputes ratings and progress comparisons." },
     ],
   },
   {
@@ -1636,10 +1636,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "test-report-individual",
     category: "testing",
     title: "Individual test reports",
-    summary: "📄 View Report: Full / Progress / Raw, with a Compare-to control.",
+    summary: "View Report: Full / Progress / Raw, with a Compare-to control.",
     keywords: ["test report", "view report", "compare", "norms", "print", "pdf", "csv", "elite", "population", "ratings"],
     body: [
-      { type: "p", text: "On the athlete's **🧪 Testing** page, click **📄 View Report**." },
+      { type: "p", text: "On the athlete's **Testing** page, click **View Report**." },
       { type: "steps", items: [
         "Pick a mode: **Full report + norms** (**Full report** on Student and Coach plans), **Progress only**, or **Raw data export**.",
         "**Ratings** (Squad plan and above) — show **Elite + Population** (default), **Elite youth only**, or **General population only**. This also picks which norm drives the personalised commentary.",
@@ -1700,10 +1700,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "testing-schedule",
     category: "testing",
     title: "Retest reminders",
-    summary: "The 🔬 Testing schedule card on the athlete page feeds the Dashboard.",
+    summary: "The Testing schedule card on the athlete page feeds the Dashboard.",
     keywords: ["retest", "test schedule", "test due", "reminder"],
     body: [
-      { type: "p", text: "On the athlete page, the **🔬 Testing schedule** card takes a **Last test date** and a **Retest every N weeks**. It computes a **Next test due** date, and any athlete due within 14 days (or overdue) shows in the Dashboard's **Test week due** panel." },
+      { type: "p", text: "On the athlete page, the **Testing schedule** card takes a **Last test date** and a **Retest every N weeks**. It computes a **Next test due** date, and any athlete due within 14 days (or overdue) shows in the Dashboard's **Test week due** panel." },
     ],
   },
   {
@@ -1713,7 +1713,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "A built-in default battery on every organisation — the 7 FMS patterns, total score and clearing tests.",
     keywords: ["fms", "functional movement screen", "movement screen", "deep squat", "hurdle step", "clearing test", "cook", "21"],
     body: [
-      { type: "p", text: "Every organisation has a ready-made **FMS (Functional Movement Screen)** battery under **Testing → Batteries** — no setup needed. Log it against an athlete like any other test (**🧪 Testing → + Log Session → FMS (Functional Movement Screen)**)." },
+      { type: "p", text: "Every organisation has a ready-made **FMS (Functional Movement Screen)** battery under **Testing → Batteries** — no setup needed. Log it against an athlete like any other test (**Testing → + Log Session → FMS (Functional Movement Screen)**)." },
       { type: "subhead", text: "What's in it" },
       { type: "steps", items: [
         "The **7 movement patterns** — Deep Squat, Hurdle Step, In-Line Lunge, Shoulder Mobility, Active Straight-Leg Raise, Trunk Stability Push-Up, Rotary Stability. Each scored **0–3**. Hurdle Step, In-Line Lunge, Shoulder Mobility, ASLR and Rotary Stability are **bilateral** (Left / Right).",
@@ -1742,7 +1742,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "10m / 20m / CMJ / RSI / broad jump / 505 — with RAG cards from your Settings benchmarks.",
     keywords: ["power speed", "sprint", "jump", "cmj", "rsi", "505", "benchmarks"],
     body: [
-      { type: "p", text: "Open an athlete → **⚡ Power / Speed Benchmarks** card. It pulls together sprint, jump and change-of-direction results and colours each against the thresholds you set in **Settings → Power/Speed Benchmarks**." },
+      { type: "p", text: "Open an athlete → **Power / Speed Benchmarks** card. It pulls together sprint, jump and change-of-direction results and colours each against the thresholds you set in **Settings → Power/Speed Benchmarks**." },
       { type: "p", text: "Results come from Power/Speed sessions and any matching logged exercises (matched by the benchmark's match phrases)." },
     ],
   },
@@ -2144,10 +2144,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "messaging",
     category: "community",
     title: "Direct messages with an athlete",
-    summary: "Manage → 💬 Message, or the Dashboard's Athlete messages panel. Text and voice notes.",
+    summary: "Manage → Message, or the Dashboard's Athlete messages panel. Text and voice notes.",
     keywords: ["message", "dm", "direct message", "voice note", "chat with athlete"],
     body: [
-      { type: "p", text: "Open a thread from the athlete page (**Manage** → **💬 Message**) or from the Dashboard's **Athlete messages** panel — on the Dashboard it opens as a pop-up so you can read and reply without leaving the page. Tick **✓** on a message to clear it off the Dashboard. The **Session comments** panel has a **💬** button to message the athlete about their note." },
+      { type: "p", text: "Open a thread from the athlete page (**Manage** → **Message**) or from the Dashboard's **Athlete messages** panel — on the Dashboard it opens as a pop-up so you can read and reply without leaving the page. Tick **✓** on a message to clear it off the Dashboard. The **Session comments** panel has a **💬** button to message the athlete about their note." },
       { type: "p", text: "There's one thread per athlete, and every coach in your org can see it. Send text or record a voice note. The athlete gets a push notification (if they've enabled it)." },
       { type: "p", text: "On your own messages, **Edit** (text messages) and **Delete** appear under the message. Editing marks it \"edited\"; deleting removes it for everyone, including the athlete." },
     ],
@@ -3010,7 +3010,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "There's no 1RM to work from yet.",
     keywords: ["no target", "%1rm blank", "1rm missing", "suggested weight"],
     body: [
-      { type: "p", text: "The suggested kg needs either a fixed 1RM (athlete **Profile → 🏋️ 1RM Tracker**) or enough logged history to estimate one. Add a 1RM for that exercise and the targets appear." },
+      { type: "p", text: "The suggested kg needs either a fixed 1RM (athlete **Profile → 1RM Tracker**) or enough logged history to estimate one. Add a 1RM for that exercise and the targets appear." },
       { type: "p", text: "Also check **Settings → Calculations → 1RM source** — if it's **Fixed** and there's no fixed value, it falls back to the rolling estimate, which needs history." },
     ],
   },

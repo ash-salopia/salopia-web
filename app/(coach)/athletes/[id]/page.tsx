@@ -62,6 +62,7 @@ import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import { listGoalMilestones, type GoalMilestone } from "@/lib/data/goals";
 import { DEFAULT_CHECKIN_RULES, type CheckInRules } from "@/lib/checkin";
 import { getAthleteContact, type AthleteContact } from "@/lib/data/athlete-contact";
+import Icon from "@/components/ui/Icon";
 
 // "4×5 @ 80kg" - compact prescription for the Week / By day cards.
 // A bare number in the time field is seconds ("45" -> "45s"); anything
@@ -845,7 +846,7 @@ export default function AthleteDetailPage() {
               { key: "voice", label: "Build · Voice", onClick: () => setVoiceOpen(true) },
               { key: "notes", label: "Build · Notes", onClick: () => setNotesOpen(true) },
               { key: "modify", label: "Modify", onClick: () => setModifyOpen(true) },
-              { key: "message", label: "💬 Message", onClick: () => setMessageOpen(true) },
+              { key: "message", label: "Message", onClick: () => setMessageOpen(true) },
 
               // Bulk calendar operations
               {
@@ -1120,8 +1121,8 @@ export default function AthleteDetailPage() {
                     }}
                   >
                     {(milestonesByDate.get(iso) ?? []).map((ms) => (
-                      <div key={ms.id} style={styles.milestoneCard} title={`🎯 ${ms.label}`}>
-                        🎯 {ms.label}
+                      <div key={ms.id} style={styles.milestoneCard} title={ms.label}>
+                        <Icon name="target" size={12} style={{ marginRight: 4 }} />{ms.label}
                       </div>
                     ))}
                     {daySess.map((session, si) => {
@@ -1201,7 +1202,7 @@ export default function AthleteDetailPage() {
                     {day.getDate()}
                   </div>
                   {(milestonesByDate.get(iso) ?? []).map((ms) => (
-                    <div key={ms.id} style={styles.milestoneChip} title={`🎯 ${ms.label}`}>🎯 {ms.label}</div>
+                    <div key={ms.id} style={styles.milestoneChip} title={ms.label}><Icon name="target" size={11} style={{ marginRight: 3 }} />{ms.label}</div>
                   ))}
                   {daySess.map((session, si) => {
                     const meta = TYPE_META[session.type] ?? TYPE_META.strength;
@@ -1470,7 +1471,7 @@ export default function AthleteDetailPage() {
           onClick={() => router.push(`/athletes/${athleteId}/power-speed`)}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...styles.linkCardTitle, color: "#A855F7" }}>⚡ Power / Speed Benchmarks</div>
+            <div style={{ ...styles.linkCardTitle, color: "#A855F7", display: "flex", alignItems: "center", gap: 8 }}><Icon name="zap" size={17} />Power / Speed Benchmarks</div>
             <div style={styles.linkCardSub}>10m, 20m, CMJ, RSI, Broad Jump, 505</div>
           </div>
           <span style={{ ...styles.linkCardArrow, color: "#A855F7" }}>›</span>
@@ -1480,7 +1481,7 @@ export default function AthleteDetailPage() {
           onClick={() => router.push(`/athletes/${athleteId}/sprints`)}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...styles.linkCardTitle, color: "#F59E0B" }}>⏱️ Resisted Sprints</div>
+            <div style={{ ...styles.linkCardTitle, color: "#F59E0B", display: "flex", alignItems: "center", gap: 8 }}><Icon name="timer" size={17} />Resisted Sprints</div>
             <div style={styles.linkCardSub}>Sled testing, load-velocity profile, sled load, PBs</div>
           </div>
           <span style={{ ...styles.linkCardArrow, color: "#F59E0B" }}>›</span>
@@ -1490,7 +1491,7 @@ export default function AthleteDetailPage() {
           onClick={() => router.push(`/athletes/${athleteId}/testing`)}
         >
           <div style={{ minWidth: 0 }}>
-            <div style={{ ...styles.linkCardTitle, color: "#4DC3FF" }}>🧪 Testing</div>
+            <div style={{ ...styles.linkCardTitle, color: "#4DC3FF", display: "flex", alignItems: "center", gap: 8 }}><Icon name="activity" size={17} />Testing</div>
             <div style={styles.linkCardSub}>Log test sessions, track progress, generate reports</div>
           </div>
           <span style={{ ...styles.linkCardArrow, color: "#4DC3FF" }}>›</span>
@@ -1499,7 +1500,7 @@ export default function AthleteDetailPage() {
 
       {/* Testing schedule card */}
       <div style={styles.testingCard}>
-        <div style={styles.testingTitle}>🔬 Testing schedule</div>
+        <div style={{ ...styles.testingTitle, display: "flex", alignItems: "center", gap: 8 }}><Icon name="calendar" size={16} style={{ color: "var(--mute)" }} />Testing schedule</div>
         <div style={styles.testingRow}>
           <div>
             <div style={styles.testingLabel}>Last test date</div>

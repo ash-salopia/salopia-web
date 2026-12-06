@@ -11,6 +11,7 @@ import {
 import TestReportModal from "@/components/TestReportModal";
 import type { Athlete, TestBattery, TestMetric, TestBenchmark, TestSession, TestResult } from "@/types";
 import { todayISO } from "@/lib/date-utils";
+import Icon from "@/components/ui/Icon";
 
 function fmtDate(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -235,17 +236,17 @@ export default function AthleteTestingPage() {
 
       <div style={s.headRow}>
         <div>
-          <h1 style={s.title}>🧪 Testing</h1>
+          <h1 style={{ ...s.title, display: "flex", alignItems: "center", gap: 10 }}><Icon name="activity" size={24} style={{ color: "#4DC3FF" }} />Testing</h1>
           {athlete && <div style={s.subtitle}>{athlete.name}</div>}
         </div>
         <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
           {sessions.length > 0 && (
             <button style={s.ghostBtn} onClick={() => setShowReport(true)}>
-              📄 View Report
+              <Icon name="file" size={14} style={{ marginRight: 6 }} />View Report
             </button>
           )}
           <button style={s.ghostBtn} onClick={() => router.push(`/testing/import?athlete=${athleteId}`)}>
-            ⬆ Import
+            <Icon name="upload" size={14} style={{ marginRight: 6 }} />Import
           </button>
           <button style={s.primaryBtn} onClick={openLogModal}>
             + Log Session
@@ -259,7 +260,7 @@ export default function AthleteTestingPage() {
         <div style={s.empty}>Loading…</div>
       ) : sessions.length === 0 ? (
         <div style={s.emptyState}>
-          <div style={{ fontSize: 40, marginBottom: 12 }}>🧪</div>
+          <div style={{ marginBottom: 12, color: "var(--mute)" }}><Icon name="activity" size={40} strokeWidth={1.4} /></div>
           <div style={{ fontSize: 16, fontWeight: 700, color: "var(--text)", marginBottom: 6 }}>No test sessions yet</div>
           <div style={{ fontSize: 14, color: "var(--mute)" }}>Log the first session to start tracking progress and generating reports.</div>
           <button style={{ ...s.primaryBtn, marginTop: 16 }} onClick={openLogModal}>Log First Session</button>
@@ -278,10 +279,10 @@ export default function AthleteTestingPage() {
                     <div style={s.sessionDate}>{fmtDate(session.date)}</div>
                     {battery && <div style={s.sessionBattery}>{battery.name}</div>}
                     {session.bodyweight_kg && (
-                      <div style={s.sessionMeta}>⚖️ {session.bodyweight_kg}kg bodyweight</div>
+                      <div style={s.sessionMeta}>Bodyweight {session.bodyweight_kg}kg</div>
                     )}
                     {sessionAge(athlete?.date_of_birth ?? null, session) != null && (
-                      <div style={s.sessionMeta}>🎂 Age at test: {sessionAge(athlete?.date_of_birth ?? null, session)}</div>
+                      <div style={s.sessionMeta}>Age at test: {sessionAge(athlete?.date_of_birth ?? null, session)}</div>
                     )}
                     {session.notes && <div style={s.sessionMeta}>{session.notes}</div>}
                   </div>
@@ -294,7 +295,7 @@ export default function AthleteTestingPage() {
                     ) : (
                       <>
                         <button style={s.ghostBtn} onClick={() => handleEditSession(session)}>✎</button>
-                        <button style={s.ghostBtn} onClick={() => setDeleteConfirm(session.id)}>🗑</button>
+                        <button style={s.ghostBtn} onClick={() => setDeleteConfirm(session.id)} title="Delete" aria-label="Delete"><Icon name="trash" size={14} /></button>
                       </>
                     )}
                   </div>

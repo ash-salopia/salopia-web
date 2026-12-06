@@ -27,6 +27,7 @@ import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
 import PBBadge from "@/components/ui/PBBadge";
+import Icon from "@/components/ui/Icon";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PBRecord {
@@ -461,7 +462,7 @@ export default function AthleteProfilePage() {
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {canExport && (
             <button style={p.ghostBtn} onClick={() => setExportOpen(true)}>
-              📥 Export
+              <Icon name="download" size={14} style={{ marginRight: 6 }} />Export
             </button>
           )}
           {canDelete && (
@@ -477,7 +478,7 @@ export default function AthleteProfilePage() {
               router.push("/athletes");
             } catch { setError("Could not archive athlete"); }
           }}>
-            📦 Archive
+            <Icon name="archive" size={14} style={{ marginRight: 6 }} />Archive
           </button>
         </div>
       </div>
@@ -792,7 +793,7 @@ export default function AthleteProfilePage() {
             <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 3 }}>
               {(athlete as any).direct_messages_enabled !== false
                 ? "This athlete can message their coaches (unless it's off in Settings or for one of their groups)."
-                : "Coach messages are off for this athlete - the 💬 Coach tab is hidden and nobody can send new messages. Past messages are kept."}
+                : "Coach messages are off for this athlete - the Coach tab is hidden and nobody can send new messages. Past messages are kept."}
             </div>
           </div>
           <button
@@ -954,7 +955,7 @@ export default function AthleteProfilePage() {
               <label style={{ fontSize: 11, fontWeight: 700, color: "var(--mute)", textTransform: "uppercase" as const }}>Email (for reports)</label>
               {contact && !contact.visible ? (
                 <div style={{ fontSize: 13, color: "var(--mute)", padding: "7px 0" }}>
-                  {contact.hasEmail ? "🔒 Saved - hidden." : "🔒 Hidden."} Only the account owner can see or change contact details.
+                  <Icon name="lock" size={13} style={{ marginRight: 4 }} />{contact.hasEmail ? "Saved - hidden." : "Hidden."} Only the account owner can see or change contact details.
                 </div>
               ) : (
                 <input
@@ -1000,7 +1001,7 @@ export default function AthleteProfilePage() {
 
       {/* 1RM Tracker */}
       <div style={p.section}>
-        <div style={p.sectionTitle}>🏋️ 1RM Tracker</div>
+        <div style={{ ...p.sectionTitle, display: "flex", alignItems: "center", gap: 8 }}><Icon name="dumbbell" size={16} style={{ color: "var(--mute)" }} />1RM Tracker</div>
         <p style={p.sectionHint}>
           These values are used to turn %1RM prescriptions into kg targets in the athlete app. Exercises without a value here fall back to an estimate from training logs.
         </p>
@@ -1125,7 +1126,7 @@ export default function AthleteProfilePage() {
           Separate from the 1RM Tracker above (a manual fixed value) -
           this is derived from test points the coach enters. */}
       <div style={p.section}>
-        <div style={p.sectionTitle}>📈 Velocity profile (VBT)</div>
+        <div style={{ ...p.sectionTitle, display: "flex", alignItems: "center", gap: 8 }}><Icon name="trending-up" size={16} style={{ color: "var(--mute)" }} />Velocity profile (VBT)</div>
         <p style={p.sectionHint}>
           Enter a few test reps at different loads for an exercise (at least 2 different loads) to fit a
           load-velocity line. Reports then estimate that exercise&apos;s 1RM from ordinary logged bar-speed data,
