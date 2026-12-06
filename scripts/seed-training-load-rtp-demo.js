@@ -11,6 +11,9 @@
 //   Week  13    SPIKE     — last full week: match + heavy conditioning
 //                           => current ACWR jumps into the spike band and
 //                           the weekly-load spike flag fires.
+//   Week  14    MAINTAIN  — the current week: days before today are logged
+//                           as normal training, so the 7-day (acute) load
+//                           never reads as zero later in the week.
 //   Week  14+   PLANNED   — today through END_DATE: unlogged programme
 //                           sessions (no RPE, so no load counted).
 //
@@ -244,7 +247,9 @@ async function main() {
   // Week 13 (the spike) is always the last COMPLETE calendar week,
   // whatever weekday the script runs on: the weekly-spike flag reads the
   // latest week with any logged load, so a half-logged current week
-  // would mask it. Week 14 onward (incl. today) is planned, unlogged.
+  // would mask it. The current week's days before today are logged as
+  // normal training (without them the acute load reads as zero by the
+  // weekend); from today onward is planned, unlogged.
   const start = addDaysISO(mondayOnOrBefore(todayISO()), -13 * 7);
   const rtpSince = addDaysISO(start, 9 * 7); // start of week 10 (RTP build)
 
@@ -292,8 +297,7 @@ async function main() {
     for (let di = 0; di < dows.length; di++) {
       const date = addDaysISO(weekStart, dows[di]);
       if (date > END_DATE) continue;
-      if (w >= 14) {
-        if (date < today) continue;
+      if (w >= 14 && date >= today) {
         // Planned, not yet done: no RPE/duration, programme-sourced.
         const tpl = MENUS.maintain[di % MENUS.maintain.length];
         const base = { athlete_id: athlete.id, name: tpl.name, date };
