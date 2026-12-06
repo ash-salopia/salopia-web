@@ -156,3 +156,14 @@ and any day that already has a session. Deterministic numbers per athlete.
 node scripts/seed-demo-weekly-bulk.js
 DRY_RUN=1 node scripts/seed-demo-weekly-bulk.js
 ```
+
+## Demo 2 (website screenshots)
+
+`npx tsx scripts/seed-demo2-org.ts` builds/refreshes "VIS BUILD Demo 2": six
+athletes, each giving one clean example of a dashboard panel (programme
+expired, session comment, athlete message, two below 70%, poor check-in,
+test due, report due, three PBs). "This week" is built from the day it runs,
+so run it just before screenshots (best Wed-Sun). Only touches its own org.
+Sign in at `/demo2` (needs `DEMO2_COACH_EMAIL` / `DEMO2_COACH_PASSWORD`,
+which the first run adds to `.env.local` - copy both into Vercel for the
+live site).
