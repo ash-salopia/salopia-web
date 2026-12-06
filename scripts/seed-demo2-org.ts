@@ -366,11 +366,11 @@ async function main() {
       }).eq("id", latestDone.id), "session comment");
     }
     if (spec.role === "message") {
-      // One note (his latest Upper A) for his own athlete dashboard -
+      // One note (his latest Lower A) for his own athlete dashboard -
       // already read, so the coach Dashboard keeps just Ellie's comment.
       const recent = await must(sb.from("sessions").select("id, name").eq("athlete_id", athlete.id).lte("date", today).order("date", { ascending: false }).limit(3), "recent sessions") as { id: string; name: string }[];
       const notes: Record<string, { text: string; reaction: string | null }> = {
-        "Upper A": { text: "Bench felt strong today - last set of 5 moved really well. Ready to go up next week 💪", reaction: "up" },
+        "Lower A": { text: "Squats felt smooth, RDLs a bit tight in the hamstrings but fine once warm.", reaction: "up" },
       };
       for (let i = 0; i < recent.length; i++) {
         const note = notes[recent[i].name];
