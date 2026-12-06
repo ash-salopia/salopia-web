@@ -1,0 +1,446 @@
+"use client";
+
+// The Gym Screen TV display (0149). A 1920x1080 stage scaled to fit any
+// screen, looping the slides from lib/gym-screen.ts. Built for a TV left
+// running all day: refreshes its data every few minutes, keeps showing the
+// last data if the Wi-Fi drops, keeps the screen awake, hides the cursor
+// and reloads itself every few hours to pick up app updates.
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Icon, { type IconName } from "@/components/ui/Icon";
+import PBBadge from "@/components/ui/PBBadge";
+import {
+  buildScreenSlides, countdownParts, NOTICE_ICONS,
+  type ScreenData, type ScreenSlide, type ScreenNotice,
+} from "@/lib/gym-screen";
+
+const W = 1920;
+const H = 1080;
+const REFRESH_MS = 3 * 60 * 1000;
+const RELOAD_MS = 6 * 60 * 60 * 1000;
+
+export default function GymScreenDisplay({ token, preview = false }: { token: string; preview?: boolean }) {
+  const [data, setData] = useState<ScreenData | null>(null);
+  const [error, setError] = useState("");
+  const [index, setIndex] = useState(0);
+  const [loop, setLoop] = useState(0);
+  const [now, setNow] = useState(() => new Date());
+  const [scale, setScale] = useState(0.5);
+  const [cursorHidden, setCursorHidden] = useState(false);
+  const [showHint, setShowHint] = useState(!preview);
+  const cacheKey = `vb:screen:${token}`;
+
+  // ── Data: fetch, refresh, offline fallback ────────────────────────────────
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/screen/${token}`, { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok) { setError(json.error ?? "Screen not found"); return; }
+      setData(json);
+      setError("");
+      try { localStorage.setItem(cacheKey, JSON.stringify(json)); } catch { /* storage off - fine */ }
+    } catch {
+      // Offline: keep whatever is showing; on a cold start use the cache.
+      setData((cur) => {
+        if (cur) return cur;
+        try { const c = localStorage.getItem(cacheKey); return c ? (JSON.parse(c) as ScreenData) : null; } catch { return null; }
+      });
+    }
+  }, [token, cacheKey]);
+
+  useEffect(() => {
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    const r = preview ? null : setTimeout(() => location.reload(), RELOAD_MS);
+    return () => { clearInterval(t); if (r) clearTimeout(r); };
+  }, [load, preview]);
+
+  // ── Clock (also drives the countdowns) ────────────────────────────────────
+  useEffect(() => {
+    const t = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  // ── Fit the stage to the window ───────────────────────────────────────────
+  useEffect(() => {
+    const fit = () => setScale(Math.min(window.innerWidth / W, window.innerHeight / H));
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
+
+  // ── Keep the screen awake ─────────────────────────────────────────────────
+  useEffect(() => {
+    if (preview) return;
+    let lock: { release: () => Promise<void> } | null = null;
+    const ask = async () => {
+      try {
+        const wl = (navigator as unknown as { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } }).wakeLock;
+        if (wl && document.visibilityState === "visible") lock = await wl.request("screen");
+      } catch { /* not supported / refused - the TV's own settings decide */ }
+    };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => { document.removeEventListener("visibilitychange", ask); lock?.release().catch(() => {}); };
+  }, [preview]);
+
+  // ── Hide the cursor when idle ─────────────────────────────────────────────
+  useEffect(() => {
+    if (preview) return;
+    let t: ReturnType<typeof setTimeout>;
+    const move = () => { setCursorHidden(false); clearTimeout(t); t = setTimeout(() => setCursorHidden(true), 3000); };
+    move();
+    window.addEventListener("mousemove", move);
+    return () => { window.removeEventListener("mousemove", move); clearTimeout(t); };
+  }, [preview]);
+
+  useEffect(() => {
+    if (!showHint) return;
+    const t = setTimeout(() => setShowHint(false), 10000);
+    return () => clearTimeout(t);
+  }, [showHint]);
+
+  // ── The loop ──────────────────────────────────────────────────────────────
+  const slides = useMemo<ScreenSlide[]>(
+    () => (data && !data.locked ? buildScreenSlides(data, new Date(), loop) : []),
+    // Rebuild when the data or loop changes, not every clock tick.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [data, loop],
+  );
+  const seconds = data?.settings.secondsPerSlide ?? 12;
+  const slide = slides.length ? slides[Math.min(index, slides.length - 1)] : null;
+
+  const advance = useCallback((dir = 1) => {
+    setIndex((i) => {
+      const next = i + dir;
+      if (next >= slides.length) { setLoop((l) => l + 1); return 0; }
+      if (next < 0) return Math.max(0, slides.length - 1);
+      return next;
+    });
+  }, [slides.length]);
+
+  useEffect(() => {
+    if (slides.length <= 1) return;
+    const t = setTimeout(() => advance(1), seconds * 1000);
+    return () => clearTimeout(t);
+  }, [index, loop, slides.length, seconds, advance]);
+
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") advance(1);
+      if (e.key === "ArrowLeft" || e.key === "PageUp") advance(-1);
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [advance]);
+
+  const goFullScreen = () => {
+    setShowHint(false);
+    if (!preview && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  };
+
+  const accent = data?.branding.primaryColor || "#1CCFF2";
+
+  return (
+    <div
+      onClick={goFullScreen}
+      style={{ position: "fixed", inset: 0, background: "#070C10", overflow: "hidden", cursor: cursorHidden ? "none" : "default" }}
+    >
+      <div
+        style={{
+          position: "absolute", left: "50%", top: "50%", width: W, height: H,
+          transform: `translate(-50%, -50%) scale(${scale})`, transformOrigin: "center",
+          background: `radial-gradient(1200px 700px at 85% -10%, ${accent}22, transparent 60%), linear-gradient(160deg, #0E161C, #0A1015)`,
+          color: "#EEF3F6", fontFamily: "Inter, -apple-system, sans-serif", display: "flex", flexDirection: "column",
+        }}
+      >
+        {/* Header */}
+        <div style={st.header}>
+          <div style={{ display: "flex", alignItems: "center", gap: 22, minWidth: 0 }}>
+            {data?.branding.logoUrl
+              ? <img src={data.branding.logoUrl} alt="" style={{ height: 64, maxWidth: 360, objectFit: "contain" }} />
+              : null}
+            <div style={{ ...st.clubName, color: data?.branding.logoUrl ? "#EEF3F6" : accent }}>{data?.branding.displayName ?? ""}</div>
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={st.clock}>{now.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</div>
+            <div style={st.date}>{now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</div>
+          </div>
+        </div>
+
+        {/* Slide */}
+        <div style={{ flex: 1, position: "relative", padding: "0 90px" }}>
+          {error ? (
+            <Centered title="Screen not found" body="This screen link isn't valid any more. Open Community → Gym Screen in VIS BUILD to get the current link." />
+          ) : !data ? (
+            <Centered title="Loading…" body="" />
+          ) : data.locked ? (
+            <Centered title="Gym Screen is on the Squad plan" body="Upgrade in Settings → Billing to switch this screen back on." />
+          ) : slide ? (
+            <div key={`${slide.key}:${loop}`} className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
+              <SlideView slide={slide} now={now} accent={accent} pbDays={data.settings.pbDays} />
+            </div>
+          ) : null}
+        </div>
+
+        {/* Footer: progress + credit */}
+        <div style={st.footer}>
+          <div style={st.dots}>
+            {slides.length > 1 && slides.length <= 24 && slides.map((s, i) => (
+              <span key={s.key} style={{ ...st.dot, background: i === index ? accent : "#2A3640" }} />
+            ))}
+          </div>
+          {data?.branding.showCredit && <div style={st.credit}>Powered by VIS BUILD</div>}
+        </div>
+        {slides.length > 1 && (
+          <div style={st.progressTrack}>
+            <div key={`${index}:${loop}`} className="vb-screen-progress" style={{ ...st.progressBar, background: accent, animationDuration: `${seconds}s` }} />
+          </div>
+        )}
+
+        {showHint && (
+          <div style={st.hint}>Click anywhere for full screen · ← → to move between slides</div>
+        )}
+      </div>
+      <style>{`
+        @keyframes vbScreenFade { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .vb-screen-fade { animation: vbScreenFade 0.7s ease-out both; }
+        @keyframes vbScreenProgress { from { width: 0; } to { width: 100%; } }
+        .vb-screen-progress { animation-name: vbScreenProgress; animation-timing-function: linear; animation-fill-mode: both; }
+        @media (prefers-reduced-motion: reduce) { .vb-screen-fade { animation: none; } }
+      `}</style>
+    </div>
+  );
+}
+
+// ── Slides ─────────────────────────────────────────────────────────────────────
+
+function SlideView({ slide, now, accent, pbDays }: { slide: ScreenSlide; now: Date; accent: string; pbDays: number }) {
+  switch (slide.kind) {
+    case "board": {
+      const b = slide.board;
+      return (
+        <>
+          <Eyebrow accent={accent} icon="medal">Leaderboard</Eyebrow>
+          <div style={st.title}>{b.title}</div>
+          <div style={st.subtitle}>{b.subtitle}</div>
+          <div style={{ display: "grid", gridTemplateColumns: `repeat(${b.columns.length}, 1fr)`, gap: 48, marginTop: 36 }}>
+            {b.columns.map((c) => (
+              <div key={c.label} style={st.panel}>
+                <div style={st.panelLabel}>{c.label}</div>
+                {c.rows.map((r) => (
+                  <div key={`${r.rank}-${r.name}`} style={st.rankRow}>
+                    <Medal rank={r.rank} />
+                    <span style={st.rankName}>{r.name}</span>
+                    <span style={{ ...st.rankValue, color: r.rank === 1 ? "#F2B84B" : "#EEF3F6" }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    }
+    case "pbs":
+      return (
+        <>
+          <Eyebrow accent={accent} badge>Personal bests · last {pbDays} days{slide.pages > 1 ? ` · ${slide.page}/${slide.pages}` : ""}</Eyebrow>
+          <div style={st.title}>New PBs</div>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 28, marginTop: 40 }}>
+            {slide.pbs.map((p, i) => (
+              <div key={i} style={st.pbCard}>
+                <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                  <PBBadge size="lg" style={{ fontSize: 20, padding: "6px 10px 5px" }} />
+                  <span style={st.pbName}>{p.name}</span>
+                  <span style={st.pbWhen}>{daysAgo(p.date, now)}</span>
+                </div>
+                <div style={st.pbExercise}>{p.exercise}</div>
+                <div style={st.pbValue}>{p.value}</div>
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    case "challenge": {
+      const rows = slide.challenge.rows;
+      const half = Math.ceil(rows.length / 2);
+      return (
+        <>
+          <Eyebrow accent={accent} icon="flag">Current challenge</Eyebrow>
+          <div style={st.title}>{slide.challenge.name}</div>
+          <div style={{ display: "grid", gridTemplateColumns: rows.length > 4 ? "1fr 1fr" : "1fr", gap: 48, marginTop: 40, maxWidth: rows.length > 4 ? "none" : 900 }}>
+            {[rows.slice(0, half), rows.slice(half)].filter((c) => c.length).map((col, ci) => (
+              <div key={ci} style={st.panel}>
+                {col.map((r) => (
+                  <div key={r.rank} style={st.rankRow}>
+                    <Medal rank={r.rank} />
+                    <span style={st.rankName}>{r.name}</span>
+                    <span style={{ ...st.rankValue, color: r.rank === 1 ? "#F2B84B" : "#EEF3F6" }}>{r.value}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      );
+    }
+    case "competitions":
+      return (
+        <>
+          <Eyebrow accent={accent} icon="calendar">Good luck</Eyebrow>
+          <div style={st.title}>Upcoming competitions</div>
+          <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 36 }}>
+            {slide.competitions.map((c, i) => {
+              const d = new Date(c.date + "T12:00:00Z");
+              return (
+                <div key={i} style={st.compRow}>
+                  <div style={{ ...st.dateTile, borderColor: accent }}>
+                    <div style={st.dateDay}>{d.getUTCDate()}</div>
+                    <div style={st.dateMon}>{d.toLocaleDateString("en-GB", { month: "short", timeZone: "UTC" })}</div>
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={st.compTitle}><b>{c.name}</b> · {c.title}</div>
+                    {c.location && <div style={st.compMeta}><Icon name="map-pin" size={24} style={{ marginRight: 8 }} />{c.location}</div>}
+                  </div>
+                  <div style={{ ...st.compWhen, color: accent }}>{inDays(c.date, now)}</div>
+                </div>
+              );
+            })}
+          </div>
+        </>
+      );
+    case "countdown":
+      return <CountdownSlide notice={slide.notice} now={now} accent={accent} />;
+    case "notice":
+      return <NoticeSlide notice={slide.notice} accent={accent} />;
+    case "announcement":
+      return (
+        <>
+          <Eyebrow accent={accent} icon="megaphone">Announcement</Eyebrow>
+          <div style={{ ...st.title, fontSize: 104 }}>{slide.announcement.title}</div>
+          {slide.announcement.body && <div style={st.body}>{slide.announcement.body}</div>}
+        </>
+      );
+    case "empty":
+      return <Centered title="Nothing to show yet" body="Turn on some slides or add a notice in Community → Gym Screen." />;
+  }
+}
+
+function CountdownSlide({ notice, now, accent }: { notice: ScreenNotice; now: Date; accent: string }) {
+  const c = countdownParts(notice.event_at!, now);
+  const when = new Date(notice.event_at!);
+  return (
+    <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", alignItems: "center", textAlign: "center", paddingBottom: 40 }}>
+      <Eyebrow accent={accent} icon="clock" center>Countdown</Eyebrow>
+      <div style={{ ...st.title, fontSize: 120, textAlign: "center" }}>{notice.title}</div>
+      {c.done ? (
+        <div style={{ ...st.title, color: accent, fontSize: 150, marginTop: 30 }}>It&apos;s here - good luck!</div>
+      ) : (
+        <div style={{ display: "flex", gap: 34, marginTop: 44 }}>
+          {([["days", c.days], ["hours", c.hours], ["mins", c.minutes], ["secs", c.seconds]] as const).map(([label, v]) => (
+            <div key={label} style={{ ...st.countTile, borderColor: label === "days" ? accent : "#2A3640" }}>
+              <div style={{ ...st.countNum, color: label === "days" ? accent : "#EEF3F6" }}>{String(v).padStart(label === "days" ? 1 : 2, "0")}</div>
+              <div style={st.countLabel}>{label}</div>
+            </div>
+          ))}
+        </div>
+      )}
+      <div style={{ ...st.subtitle, marginTop: 34 }}>
+        {when.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+        {notice.body ? ` · ${notice.body}` : ""}
+      </div>
+    </div>
+  );
+}
+
+function NoticeSlide({ notice, accent }: { notice: ScreenNotice; accent: string }) {
+  const icon = (NOTICE_ICONS as string[]).includes(notice.icon ?? "") ? (notice.icon as IconName) : "megaphone";
+  return (
+    <div style={{ flex: 1, display: "flex", alignItems: "center", gap: 80, paddingBottom: 40 }}>
+      <div style={{ ...st.noticeIcon, background: `${accent}1F`, color: accent }}>
+        <Icon name={icon} size={190} strokeWidth={1.4} />
+      </div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ ...st.title, fontSize: 116 }}>{notice.title}</div>
+        {notice.body && <div style={st.body}>{notice.body}</div>}
+      </div>
+    </div>
+  );
+}
+
+function Eyebrow({ children, accent, icon, badge, center }: { children: React.ReactNode; accent: string; icon?: IconName; badge?: boolean; center?: boolean }) {
+  return (
+    <div style={{ ...st.eyebrow, color: accent, justifyContent: center ? "center" : "flex-start" }}>
+      {badge ? <PBBadge size="lg" style={{ fontSize: 18, padding: "5px 9px 4px" }} /> : icon ? <Icon name={icon} size={34} strokeWidth={2} /> : null}
+      <span>{children}</span>
+    </div>
+  );
+}
+
+function Medal({ rank }: { rank: number }) {
+  const bg = rank === 1 ? "#F2B84B" : rank === 2 ? "#C3CBD3" : rank === 3 ? "#CD8B54" : "transparent";
+  return (
+    <span style={{ ...st.medal, background: bg, color: rank <= 3 ? "#16100A" : "#8796A3", border: rank <= 3 ? "none" : "2px solid #2A3640" }}>{rank}</span>
+  );
+}
+
+function Centered({ title, body }: { title: string; body: string }) {
+  return (
+    <div style={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", gap: 20, padding: "0 140px" }}>
+      <div style={{ ...st.title, fontSize: 84 }}>{title}</div>
+      {body && <div style={{ ...st.subtitle, maxWidth: 1200 }}>{body}</div>}
+    </div>
+  );
+}
+
+function daysAgo(date: string, now: Date): string {
+  const d = Math.round((Date.parse(now.toISOString().slice(0, 10)) - Date.parse(date)) / 864e5);
+  return d <= 0 ? "Today" : d === 1 ? "Yesterday" : `${d} days ago`;
+}
+
+function inDays(date: string, now: Date): string {
+  const d = Math.round((Date.parse(date) - Date.parse(now.toISOString().slice(0, 10))) / 864e5);
+  return d <= 0 ? "Today" : d === 1 ? "Tomorrow" : `in ${d} days`;
+}
+
+const DISPLAY = "'Barlow Condensed', 'Arial Narrow', sans-serif";
+
+const st: Record<string, React.CSSProperties> = {
+  header: { height: 150, padding: "0 90px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 40 },
+  clubName: { fontFamily: DISPLAY, fontSize: 48, fontWeight: 700, letterSpacing: "0.04em", textTransform: "uppercase", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  clock: { fontFamily: DISPLAY, fontSize: 72, fontWeight: 700, lineHeight: 1, fontVariantNumeric: "tabular-nums" },
+  date: { fontSize: 24, color: "#8796A3", marginTop: 6 },
+  eyebrow: { display: "flex", alignItems: "center", gap: 14, fontSize: 28, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase" },
+  title: { fontFamily: DISPLAY, fontSize: 96, fontWeight: 700, lineHeight: 1.02, marginTop: 14, textWrap: "balance" } as React.CSSProperties,
+  subtitle: { fontSize: 32, color: "#8796A3", marginTop: 10 },
+  body: { fontSize: 44, lineHeight: 1.4, color: "#C9D3DA", marginTop: 30, maxWidth: 1300 },
+  panel: { background: "#121B22", border: "1px solid #22303A", borderRadius: 24, padding: "26px 34px", display: "flex", flexDirection: "column", gap: 6 },
+  panelLabel: { fontSize: 24, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#8796A3", marginBottom: 8 },
+  rankRow: { display: "flex", alignItems: "center", gap: 24, padding: "14px 0", borderTop: "1px solid #1D2830" },
+  medal: { width: 56, height: 56, borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 26, flexShrink: 0 },
+  rankName: { flex: 1, fontSize: 42, fontWeight: 700, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  rankValue: { fontFamily: DISPLAY, fontSize: 52, fontWeight: 700, fontVariantNumeric: "tabular-nums" },
+  pbCard: { background: "#121B22", border: "1px solid #22303A", borderTop: "4px solid #F2B84B", borderRadius: 22, padding: "24px 28px" },
+  pbName: { fontSize: 34, fontWeight: 800, flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  pbWhen: { fontSize: 22, color: "#8796A3", whiteSpace: "nowrap" },
+  pbExercise: { fontSize: 28, color: "#C9D3DA", marginTop: 14, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  pbValue: { fontFamily: DISPLAY, fontSize: 56, fontWeight: 700, marginTop: 4, fontVariantNumeric: "tabular-nums" },
+  compRow: { display: "flex", alignItems: "center", gap: 34, background: "#121B22", border: "1px solid #22303A", borderRadius: 22, padding: "18px 30px" },
+  dateTile: { width: 110, borderRadius: 16, border: "3px solid", textAlign: "center", padding: "8px 0", flexShrink: 0 },
+  dateDay: { fontFamily: DISPLAY, fontSize: 52, fontWeight: 700, lineHeight: 1 },
+  dateMon: { fontSize: 22, fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.1em", color: "#8796A3" },
+  compTitle: { fontSize: 38, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" },
+  compMeta: { fontSize: 26, color: "#8796A3", marginTop: 6, display: "flex", alignItems: "center" },
+  compWhen: { fontFamily: DISPLAY, fontSize: 44, fontWeight: 700, whiteSpace: "nowrap" },
+  countTile: { width: 250, borderRadius: 28, border: "3px solid", background: "#121B22", padding: "26px 0 20px" },
+  countNum: { fontFamily: DISPLAY, fontSize: 150, fontWeight: 700, lineHeight: 1, fontVariantNumeric: "tabular-nums" },
+  countLabel: { fontSize: 26, fontWeight: 800, letterSpacing: "0.16em", textTransform: "uppercase", color: "#8796A3", marginTop: 6 },
+  noticeIcon: { width: 380, height: 380, borderRadius: 999, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 },
+  footer: { height: 80, padding: "0 90px", display: "flex", alignItems: "center", justifyContent: "space-between" },
+  dots: { display: "flex", gap: 10, alignItems: "center" },
+  dot: { width: 14, height: 14, borderRadius: 999 },
+  credit: { fontSize: 20, color: "#5D6B76", letterSpacing: "0.08em" },
+  progressTrack: { position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "#141E25" },
+  progressBar: { height: "100%" },
+  hint: { position: "absolute", left: "50%", top: 170, transform: "translateX(-50%)", background: "#000000B3", color: "#EEF3F6", fontSize: 26, padding: "14px 28px", borderRadius: 999, pointerEvents: "none" },
+};

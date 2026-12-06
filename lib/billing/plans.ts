@@ -64,7 +64,7 @@ export const PLAN_TIERS: PlanTier[] = [
     coachLimit: 5,
     priceGBP: { month: 66, year: 660 },
     bestFor: "Single squads and growing coaching teams",
-    highlights: ["Live Group with no athlete limit", "Elite and population norm ratings on test reports", "Custom test batteries and bulk testing", "Squad Report, squad presentations, leaderboards and AI highlights", "Resisted-sprint load-velocity profiles"],
+    highlights: ["Live Group with no athlete limit", "Elite and population norm ratings on test reports", "Custom test batteries and bulk testing", "Squad Report, squad presentations, leaderboards and AI highlights", "Gym Screen TV display", "Resisted-sprint load-velocity profiles"],
     priceIds: { month: process.env.STRIPE_PRICE_SQUAD_MONTHLY, year: process.env.STRIPE_PRICE_SQUAD_YEARLY },
     foundingEligible: true,
   },

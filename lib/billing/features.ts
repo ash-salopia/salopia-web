@@ -22,7 +22,8 @@ export type Feature =
   | "white_label"        // no "Produced using visbuild.co.uk" credit
   | "force_plate_import" // importing test results from force plates / CSV / PDF (Ash, 6 Dec 2026: Performance and up)
   | "sprint_lv_profile"  // resisted-sprint load-velocity graph + sled-mass estimate (Squad and up). Sled logging, testing and zones stay on every plan.
-  | "scheduled_reports"; // repeating report reminders per athlete (Performance and up)
+  | "scheduled_reports"  // repeating report reminders per athlete (Performance and up)
+  | "gym_screen";        // Gym Screen TV display (0149; Ash 6 Dec 2026: Squad and up)
 
 export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   squad_reports: "squad",
@@ -37,6 +38,7 @@ export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   force_plate_import: "performance",
   sprint_lv_profile: "squad",
   scheduled_reports: "performance",
+  gym_screen: "squad",
 };
 
 export function planAllows(plan: string | null | undefined, feature: Feature): boolean {

@@ -36,6 +36,8 @@ export async function proxy(request: NextRequest) {
     path.startsWith("/start") ||            // public marketing/signup landing page — no session implications either way, unlike /login it doesn't need to redirect an already-signed-in visitor away
     path.startsWith("/r/") ||               // shared Training Report links (0122) — uuid-keyed, served read-only by app/r/[id]/route.ts
     path.startsWith("/store/") ||           // public Programme Store pages (0124) — no login for buyers
+    path.startsWith("/screen/") ||          // Gym Screen TV display (0149) — private token in the URL, checked by /api/screen/[token]
+    path.startsWith("/api/screen/") ||      // its data API — token-validated in the handler, read-only
     path.startsWith("/api/store/");         // store APIs — public checkout/confirm; the coach-only Connect route checks auth.getUser() itself
 
   if (skipsAuthCheck) {

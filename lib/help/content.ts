@@ -2039,6 +2039,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
 
   // ═══════════════════════ Community & messaging ═══════════════════════
   {
+    id: "gym-screen",
+    category: "community",
+    title: "Gym Screen (TV display)",
+    summary: "Community → Gym Screen: a private link for the gym TV that loops leaderboards, PBs, challenges, competitions, countdowns and your notices.",
+    keywords: ["gym screen", "tv", "screen", "display", "screensaver", "monitor", "countdown", "notice", "fuelling", "reminder", "big screen", "leaderboard tv"],
+    body: [
+      { type: "p", text: "**Community → Gym Screen** gives you a private link to open on the gym TV. It loops full-screen slides: **leaderboards**, the **PB wall**, the **current challenge**, **upcoming competitions**, **countdowns**, your **notices** and **pinned announcements**. Squad plan and above." },
+      {
+        type: "steps",
+        items: [
+          "Open **Community → Gym Screen** and press **Copy link**.",
+          "Open the link on the TV's browser (or a Fire Stick, Chromecast or laptop plugged into the screen). No login is needed.",
+          "Click once for full screen. Use ← and → to move between slides by hand.",
+        ],
+      },
+      { type: "p", text: "Under **What's on the screen**, tick the sections you want, put them in order and choose the seconds per slide, which group's athletes to show and how many days of PBs. **Countdowns** show a live timer to an event (a cup final, a competition). **Notices** are your own slides - start from a template (refuel, hydration, sleep, warm-up, log your session, workshop) and set **From / Until** dates to show one for a while." },
+      { type: "note", text: "The screen shows first names only by default and never anything an athlete has hidden from the PB feed. **Reset link** makes a new link and stops the old one straight away - use it if the link has been shared somewhere it shouldn't be." },
+      { type: "tip", text: "The screen refreshes itself every few minutes, keeps showing the last slides if the Wi-Fi drops, and keeps the TV awake while it's open." },
+    ],
+  },
+  {
     id: "community-overview",
     category: "community",
     title: "Community: the tabs",
@@ -2599,7 +2620,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "**Student** — £8/month or £80/year · 5 athletes · 1 coach (verified students, checked yearly) · the full core product, including Live Group for up to 6 athletes and athlete review presentations",
           "**Coach** — £24/month or £240/year · 20 athletes · 2 coaches · everything in Student, plus coach roles and permissions",
-          "**Squad** — £66/month or £660/year · 75 athletes · 5 coaches · adds Live Group with no athlete limit, elite and population norm ratings on test reports, custom test batteries and bulk testing, the Squad Report (with squad-meeting presentations), leaderboards and AI highlights, and resisted-sprint load-velocity profiles",
+          "**Squad** — £66/month or £660/year · 75 athletes · 5 coaches · adds Live Group with no athlete limit, elite and population norm ratings on test reports, custom test batteries and bulk testing, the Squad Report (with squad-meeting presentations), leaderboards and AI highlights, the Gym Screen TV display, and resisted-sprint load-velocity profiles",
           "**Performance** — £129/month or £1,290/year · 250 athletes · unlimited coaches · adds force plate and CSV/PDF test import, VBT load-velocity profiles, batch and scheduled reports (enhanced branded reports, percentiles, positional benchmarks and change scores coming soon)",
           "**Organisation** — £179/month or £1,790/year · 500 athletes · unlimited coaches · adds full white-label and priority support (cross-squad analytics and departments coming soon)",
           "**Network** — £219/month or £2,190/year · 1,000 athletes · unlimited coaches · adds a named support contact (network-wide benchmarks and consolidated reporting coming soon)",

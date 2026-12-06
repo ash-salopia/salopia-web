@@ -23,8 +23,9 @@ import LeaderboardsView from "@/components/LeaderboardsView";
 import GroupChat from "@/components/GroupChat";
 import PBBadge from "@/components/ui/PBBadge";
 import Icon from "@/components/ui/Icon";
+import GymScreenSettings from "@/components/gym-screen/GymScreenSettings";
 
-type Tab = "groups" | "announcements" | "feed" | "chat" | "comps" | "leaderboards";
+type Tab = "groups" | "announcements" | "feed" | "chat" | "comps" | "leaderboards" | "screen";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -44,7 +45,7 @@ const GROUP_COLOURS = [
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
-const VALID_TABS: Tab[] = ["groups", "announcements", "feed", "chat", "comps", "leaderboards"];
+const VALID_TABS: Tab[] = ["groups", "announcements", "feed", "chat", "comps", "leaderboards", "screen"];
 
 export default function CommunityPage() {
   const searchParams = useSearchParams();
@@ -127,7 +128,7 @@ export default function CommunityPage() {
 
       {/* Tabs */}
       <div style={s.tabs} className="vb-tab-strip">
-        {(["groups", "announcements", "feed", "chat", "comps", "leaderboards"] as Tab[])
+        {(["groups", "announcements", "feed", "chat", "comps", "leaderboards", "screen"] as Tab[])
           .filter((t) => (t !== "feed" || pbEnabled) && (t !== "leaderboards" || leaderboardsEnabled))
           .map((t) => (
           <button
@@ -136,7 +137,7 @@ export default function CommunityPage() {
             onClick={() => setTab(t)}
           >
             <Icon
-              name={t === "groups" ? "users" : t === "announcements" ? "megaphone" : t === "feed" ? "trending-up" : t === "comps" ? "flag" : t === "leaderboards" ? "medal" : "chat"}
+              name={t === "groups" ? "users" : t === "announcements" ? "megaphone" : t === "feed" ? "trending-up" : t === "comps" ? "flag" : t === "leaderboards" ? "medal" : t === "screen" ? "tv" : "chat"}
               size={14}
               style={{ marginRight: 6 }}
             />
@@ -145,6 +146,7 @@ export default function CommunityPage() {
              t === "feed" ? "PB Feed" :
              t === "comps" ? "Competitions" :
              t === "leaderboards" ? "Leaderboards" :
+             t === "screen" ? "Gym Screen" :
              "Chat"}
           </button>
         ))}
@@ -194,6 +196,7 @@ export default function CommunityPage() {
               athletes={orgAthletes}
             />
           )}
+          {tab === "screen" && <GymScreenSettings />}
           {tab === "leaderboards" && (
             <LeaderboardsView
               boards={leaderboards?.boards ?? []}
