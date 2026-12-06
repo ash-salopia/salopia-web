@@ -27,10 +27,11 @@ export default function StoreView({
   store,
   branding,
 }: {
-  store: { slug: string; name: string; description: string; canSell: boolean; seller: StoreSeller; products: StoreProductView[] };
+  store: { slug: string; name: string; description: string; canSell: boolean; isDemo?: boolean; seller: StoreSeller; products: StoreProductView[] };
   branding: ResolvedBranding;
 }) {
   const [buying, setBuying] = useState<string | null>(null);
+  const [demoNote, setDemoNote] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -118,11 +119,20 @@ export default function StoreView({
         <div style={s.buyRow}>
           <div style={s.price}>{p.price}</div>
           {!open && (
-            <button style={{ ...s.buyBtn, opacity: store.canSell ? 1 : 0.5 }} disabled={!store.canSell} onClick={() => { setBuying(p.id); setError(""); }}>
+            <button
+              style={{ ...s.buyBtn, opacity: store.canSell || store.isDemo ? 1 : 0.5 }}
+              disabled={!store.canSell && !store.isDemo}
+              onClick={() => {
+                if (!store.canSell) { setDemoNote(p.id); return; }
+                setBuying(p.id);
+                setError("");
+              }}
+            >
               Buy now
             </button>
           )}
         </div>
+        {demoNote === p.id && <div style={s.small}>This is a demo store, so checkout is switched off. In a live store, Buy now takes the athlete to secure Stripe checkout.</div>}
         {open && (
           <form
             style={s.form}
@@ -169,7 +179,7 @@ export default function StoreView({
           {store.description && <p style={s.desc}>{store.description}</p>}
         </header>
 
-        {!store.canSell && <div style={s.notice}>This store isn&apos;t taking orders right now. Please check back soon.</div>}
+        {!store.canSell && !store.isDemo && <div style={s.notice}>This store isn&apos;t taking orders right now. Please check back soon.</div>}
 
         {products.length === 0 ? (
           <div style={s.empty}>No programmes listed yet.</div>

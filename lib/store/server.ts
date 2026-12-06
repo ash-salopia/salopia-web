@@ -72,6 +72,10 @@ export interface PublicStore {
   accountId: string | null;
   canSell: boolean; // Stripe can take payments AND the seller details below are complete
   paymentsReady: boolean; // Stripe connected and able to take payments
+  /** One of the demo accounts (/demo, /demo2): the store page shows as a
+   *  working store - no "not taking orders" notice - but Buy now only
+   *  explains it's a demo. Checkout itself still refuses (canSell). */
+  isDemo: boolean;
   seller: StoreSeller;
   products: PublicProduct[];
 }
@@ -140,6 +144,12 @@ async function buildStore(service: Service, org: Record<string, any>): Promise<P
   for (const s of sessions ?? []) (byProgramme[s.programme_id] ??= []).push(s);
 
   const paymentsReady = !!org.stripe_connect_account_id && !!org.stripe_connect_charges_enabled;
+  const demoEmails = [process.env.DEMO_COACH_EMAIL, process.env.DEMO2_COACH_EMAIL]
+    .filter((e): e is string => !!e)
+    .map((e) => e.toLowerCase());
+  const { count: demoCoaches } = demoEmails.length
+    ? await service.from("coaches").select("id", { count: "exact", head: true }).eq("organisation_id", org.id).in("email", demoEmails)
+    : { count: 0 };
   const seller: StoreSeller = {
     tradingName: org.store_trading_name ?? "",
     email: org.store_contact_email ?? "",
@@ -155,6 +165,7 @@ async function buildStore(service: Service, org: Record<string, any>): Promise<P
     accountId: org.stripe_connect_account_id ?? null,
     canSell: paymentsReady && sellerDetailsMissing(seller).length === 0,
     paymentsReady,
+    isDemo: (demoCoaches ?? 0) > 0,
     seller,
     products: (products ?? []).map((p) => ({
       id: p.id,
