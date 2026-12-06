@@ -51,7 +51,18 @@ export default function TestReportBody({
   const scopeRag = (r: { eliteRag: unknown; popRag: unknown }) => (ratingScope === "population" ? r.popRag : r.eliteRag);
 
   return (
-    <div style={{ ...s.wrap, ...(pageBreak ? s.pageBreak : null) }}>
+    <div className="trb-wrap" style={{ ...s.wrap, ...(pageBreak ? s.pageBreak : null) }}>
+      {/* Phones: tighter padding and badges so the results table fits; if it
+          still doesn't, it scrolls inside the white page instead of spilling
+          past it. Print is unaffected. */}
+      <style>{`@media screen and (max-width: 600px) {
+        .trb-wrap { padding: 14px 10px !important; }
+        .trb-wrap table { font-size: 10.5px !important; }
+        .trb-wrap th, .trb-wrap td { padding-left: 2px !important; padding-right: 2px !important; }
+        .trb-wrap th { font-size: 8px !important; white-space: normal !important; }
+        .trb-wrap .trb-badge { padding: 2px 4px !important; font-size: 7px !important; letter-spacing: 0 !important; }
+      }
+      @media print { .trb-scroll { overflow: visible !important; } }`}</style>
       <div style={s.brandRow}>
         {branding.logoUrl
           ? <img src={branding.logoUrl} alt={branding.displayName} style={{ ...s.logo, ...(logoBacking(branding, "light") ? { background: logoBacking(branding, "light")!, borderRadius: 8, padding: "5px 9px", WebkitPrintColorAdjust: "exact", printColorAdjust: "exact" } : {}) }} />
@@ -96,6 +107,7 @@ export default function TestReportBody({
         <div style={s.emptyNote}>{locked ? "No test results logged yet." : "No rated test results logged yet."}</div>
       ) : (
         <>
+          <div className="trb-scroll" style={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
           <table style={s.table}>
             <thead>
               <tr style={s.theadRow}>
@@ -133,11 +145,11 @@ export default function TestReportBody({
                         </>
                       : <td style={s.td}>{formatTestValue(latest, metric.unit)}</td>}
                     {full && zoneCol ? (
-                      <td style={s.td}>{zone ? <span style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span> : null}</td>
+                      <td style={s.td}>{zone ? <span className="trb-badge" style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span> : null}</td>
                     ) : full && zone && !locked ? (
                       // DSI: one zone badge across the rating columns.
                       <td style={s.td} colSpan={(showElite ? 1 : 0) + (showPop ? 1 : 0)}>
-                        <span style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span>
+                        <span className="trb-badge" style={{ ...s.ragBadge, background: zone.colour }}>{zone.label.toUpperCase()}</span>
                       </td>
                     ) : (
                       <>
@@ -150,6 +162,7 @@ export default function TestReportBody({
               })}
             </tbody>
           </table>
+          </div>
           {full && ratedRows.some((r) => r.sparse) && (
             <div style={s.sparseNote}>
               * Limited research data for this age group - the rating is estimated from the nearest available studies, so
@@ -243,7 +256,7 @@ function Meta({ label, value, accent }: { label: string; value: string; accent: 
 }
 
 function RagBadge({ rag }: { rag: RagStatus }) {
-  return <span style={{ ...s.ragBadge, background: RAG_COLOR[rag] }}>{RAG_LABEL[rag].toUpperCase()}</span>;
+  return <span className="trb-badge" style={{ ...s.ragBadge, background: RAG_COLOR[rag] }}>{RAG_LABEL[rag].toUpperCase()}</span>;
 }
 
 const s: Record<string, React.CSSProperties> = {

@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import AthletePageHeading from "@/components/AthletePageHeading";
 import { MetricBoxes } from "@/components/MetricBoxes";
 import ChallengeLeaderboard, { type ChallengeLeaderboardGroup } from "@/components/ChallengeLeaderboard";
-import { METRIC_META, parseMetricNumber, type MetricValues } from "@/lib/cardio-metrics";
+import { METRIC_META, parseMetricNumber, CHALLENGE_DISTANCE_UNIT, type MetricValues } from "@/lib/cardio-metrics";
 import type { ChallengeResultRow } from "@/lib/challenges";
 import type { Challenge } from "@/lib/data/challenges";
 
@@ -43,8 +43,12 @@ export default function AthleteChallengesPage() {
   const handleSubmit = async (challenge: Challenge) => {
     const values = entryValues[challenge.id] ?? {};
     const raw = values[challenge.metric_key];
-    const value = parseMetricNumber(raw);
-    if (value == null) return;
+    const parsed = parseMetricNumber(raw);
+    if (parsed == null) return;
+    // Challenge distances are stored in metres - convert if the athlete
+    // switched the box to km or miles.
+    const unit = challenge.metric_key === "distance" ? (values as MetricValues & { distance_unit?: string }).distance_unit ?? CHALLENGE_DISTANCE_UNIT : null;
+    const value = unit === "km" ? Math.round(parsed * 100000) / 100 : unit === "mi" ? Math.round(parsed * 160934.4) / 100 : parsed;
     setSaving(challenge.id);
     setError("");
     try {
@@ -122,6 +126,7 @@ export default function AthleteChallengesPage() {
                       <div style={{ flex: 1 }}>
                         <MetricBoxes
                           tracked={[c.metric_key]}
+                          defaultDistanceUnit={CHALLENGE_DISTANCE_UNIT}
                           values={entryValues[c.id] ?? {}}
                           onChange={(next) => setEntryValues((prev) => ({ ...prev, [c.id]: next }))}
                         />

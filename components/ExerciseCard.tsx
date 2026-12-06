@@ -294,8 +294,13 @@ export default function ExerciseCard({
             ⠿
           </span>
           <span style={styles.orderBadge}>{exercise.order || "—"}</span>
-          <span style={styles.collapsedName}>{exercise.name || "Untitled exercise"}</span>
-          {prescSummary && <span style={styles.collapsedPresc}>{prescSummary}</span>}
+          {/* Name and prescription share one line when they fit; on a phone a
+              long prescription (5/3/1's "5 @ 58.5% · 5 @ 67.5% · ...") wraps
+              onto its own line instead of pushing the buttons off the card. */}
+          <span style={styles.collapsedText}>
+            <span style={styles.collapsedName}>{exercise.name || "Untitled exercise"}</span>
+            {prescSummary && <span style={styles.collapsedPresc}>{prescSummary}</span>}
+          </span>
           <button
             style={styles.removeBtn}
             onClick={(e) => { e.stopPropagation(); confirmRemove(); }}
@@ -1058,9 +1063,11 @@ const styles: Record<string, React.CSSProperties> = {
     borderRadius: 6,
     padding: "3px 6px",
   },
+  collapsedText: { flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap" as const, alignItems: "baseline", columnGap: 10, rowGap: 2 },
   collapsedName: {
-    flex: 1,
+    flex: "1 1 auto",
     minWidth: 0,
+    maxWidth: "100%",
     fontSize: 14,
     fontWeight: 700,
     color: "var(--text)",
@@ -1071,8 +1078,8 @@ const styles: Record<string, React.CSSProperties> = {
   collapsedPresc: {
     fontSize: 12,
     color: "var(--mute)",
-    flexShrink: 0,
-    whiteSpace: "nowrap" as const,
+    minWidth: 0,
+    overflowWrap: "anywhere" as const,
   },
   expandChevron: { color: "var(--accent)", fontSize: 22, flexShrink: 0 },
   expandChevronBtn: {

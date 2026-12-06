@@ -11,7 +11,7 @@
 
 import { useState } from "react";
 import { rankChallengeResults, type ChallengeResultRow } from "@/lib/challenges";
-import { METRIC_META, type MetricKey } from "@/lib/cardio-metrics";
+import { challengeMetricUnit, type MetricKey } from "@/lib/cardio-metrics";
 
 export interface ChallengeLeaderboardGroup {
   id: string;
@@ -41,7 +41,7 @@ export default function ChallengeLeaderboard({
   const memberIds = new Set((selectedGroup?.members ?? []).map((m) => m.athleteId));
   const filtered = results.filter((r) => memberIds.has(r.athlete_id));
   const ranked = rankChallengeResults(filtered, athleteNames, direction);
-  const unit = METRIC_META[metricKey].unit;
+  const unit = challengeMetricUnit(metricKey);
 
   return (
     <div>

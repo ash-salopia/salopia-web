@@ -35,6 +35,17 @@ node scripts/seed-rir-demo.js            # "Priya Anand (RIR)" — fixed 1RMs + 
                                          #   placeholder shows live
 ```
 
+## `seed-demo-leaderboard-tests.js`
+
+Two test days each for the six programme showcase athletes (Tom, Daniel,
+Oliver, Chloe, Hannah, Mia), scaled from a same-sex squad athlete's latest
+test, so the Community leaderboards have several names per age band.
+Replaces only the test days it made. Safe to re-run.
+
+```bash
+node scripts/seed-demo-leaderboard-tests.js
+```
+
 ## `seed-demo-report-presets.mjs`
 
 Saved report presets on the demo account so a demo is "athlete -> Reports

@@ -28,8 +28,13 @@ export function leaderboardAgeBands(
       { label: "", min: 12, max: 13 }, { label: "", min: 14, max: 15 },
     ];
   }
+  // Close any gap below 16, so every youth age has a band. The built-in
+  // norms run 13-14 then 15-16 (skipped above, as it reaches past 15), which
+  // used to leave 15-year-olds on no leaderboard at all.
+  const lastMax = bands.length ? Math.max(...bands.map((b) => b.max ?? 0)) : null;
+  if (lastMax != null && lastMax < 15) bands.push({ label: "", min: lastMax + 1, max: 15 });
   return [
-    ...bands.map((b) => ({ ...b, label: `${b.min}–${b.max}` })),
+    ...bands.map((b) => ({ ...b, label: b.min === b.max ? `${b.min}` : `${b.min}–${b.max}` })),
     { label: "16–17", min: 16, max: 17 },
     { label: "18+", min: 18, max: null },
   ];

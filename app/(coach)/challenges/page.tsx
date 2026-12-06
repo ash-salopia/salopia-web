@@ -9,7 +9,7 @@ import { listGroups, listGroupMembers } from "@/lib/data/groups";
 import type { ChallengeResultRow } from "@/lib/challenges";
 import ChallengeForm from "@/components/ChallengeForm";
 import ChallengeLeaderboard, { type ChallengeLeaderboardGroup } from "@/components/ChallengeLeaderboard";
-import { EQUIPMENT_META, METRIC_META } from "@/lib/cardio-metrics";
+import { EQUIPMENT_META, METRIC_META, challengeMetricPlaceholder, challengeMetricUnit } from "@/lib/cardio-metrics";
 
 export default function ChallengesPage() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
@@ -221,7 +221,7 @@ export default function ChallengesPage() {
                     <input
                       value={logValues[m.athleteId] ?? ""}
                       onChange={(e) => setLogValues((prev) => ({ ...prev, [m.athleteId]: e.target.value.replace(/[^0-9.]/g, "") }))}
-                      placeholder={METRIC_META[selected.metric_key].placeholder}
+                      placeholder={`${challengeMetricPlaceholder(selected.metric_key)}${challengeMetricUnit(selected.metric_key) ? ` ${challengeMetricUnit(selected.metric_key)}` : ""}`}
                       style={styles.logInput}
                       inputMode="decimal"
                     />

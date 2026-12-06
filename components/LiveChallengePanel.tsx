@@ -19,7 +19,7 @@ import {
 import { listGroups, listGroupMembers } from "@/lib/data/groups";
 import ChallengeForm from "@/components/ChallengeForm";
 import ChallengeLeaderboard, { type ChallengeLeaderboardGroup } from "@/components/ChallengeLeaderboard";
-import { METRIC_META } from "@/lib/cardio-metrics";
+import { METRIC_META, challengeMetricPlaceholder, challengeMetricUnit } from "@/lib/cardio-metrics";
 import type { ChallengeResultRow } from "@/lib/challenges";
 
 export default function LiveChallengePanel({
@@ -142,7 +142,7 @@ export default function LiveChallengePanel({
                     <input
                       value={values[m.athleteId] ?? ""}
                       onChange={(e) => setValues((prev) => ({ ...prev, [m.athleteId]: e.target.value.replace(/[^0-9.]/g, "") }))}
-                      placeholder={METRIC_META[selected.metric_key].placeholder}
+                      placeholder={`${challengeMetricPlaceholder(selected.metric_key)}${challengeMetricUnit(selected.metric_key) ? ` ${challengeMetricUnit(selected.metric_key)}` : ""}`}
                       style={s.logInput}
                       inputMode="decimal"
                     />

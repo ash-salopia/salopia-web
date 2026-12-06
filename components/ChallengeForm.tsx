@@ -97,7 +97,7 @@ export default function ChallengeForm({
         <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
           {availableMetrics.map((key) => (
             <button key={key} type="button" onClick={() => handleMetricChange(key)} style={pillStyle(metricKey === key)}>
-              {METRIC_META[key].label}
+              {METRIC_META[key].label}{key === "distance" ? " (m)" : ""}
             </button>
           ))}
         </div>

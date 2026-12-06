@@ -182,3 +182,14 @@ export function metricsForEquipment(equipment: EquipmentType | undefined): Metri
 // exercise board (lib/squad-report.ts) and the Challenges feature
 // (lib/challenges.ts) rather than each keeping its own copy (0074).
 export const LOWER_IS_BETTER_METRICS: MetricKey[] = ["duration", "pace", "avg_hr", "max_hr"];
+
+// Challenges (leaderboards for one short effort - a 30s row, a broad jump,
+// a carry) always record distance in metres; METRIC_META's km default is
+// for conditioning sessions. Values are stored as plain metres.
+export const CHALLENGE_DISTANCE_UNIT = "m";
+export function challengeMetricUnit(key: MetricKey): string {
+  return key === "distance" ? CHALLENGE_DISTANCE_UNIT : METRIC_META[key].unit;
+}
+export function challengeMetricPlaceholder(key: MetricKey): string {
+  return key === "distance" ? "e.g. 2.45" : METRIC_META[key].placeholder;
+}

@@ -25,3 +25,16 @@ test("athlete Help search", () => {
   assert.ok(searchAthleteHelp("locked").some((h) => h.id === "checkin"));
   assert.equal(searchAthleteHelp("zzzz qqqq").length, 0);
 });
+
+test("leaderboard age bands: a 15-year-old always has a band", async () => {
+  const { leaderboardAgeBands, bandForAge } = await import("@/lib/leaderboards");
+  // The built-in norms' ranges: 8-10, 11-12, 13-14, 15-16, 17-18, 19+.
+  const bands = leaderboardAgeBands([
+    { age_min: 8, age_max: 10 }, { age_min: 11, age_max: 12 }, { age_min: 13, age_max: 14 },
+    { age_min: 15, age_max: 16 }, { age_min: 17, age_max: 18 }, { age_min: 19, age_max: null },
+  ]);
+  assert.deepEqual(bands.map((b) => b.label), ["8–10", "11–12", "13–14", "15", "16–17", "18+"]);
+  for (let age = 8; age <= 30; age++) assert.ok(bandForAge(age, bands), `age ${age}`);
+  // An org whose youth norms already reach 15 gets no extra band.
+  assert.deepEqual(leaderboardAgeBands([{ age_min: 12, age_max: 15 }]).map((b) => b.label), ["12–15", "16–17", "18+"]);
+});
