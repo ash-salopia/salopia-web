@@ -6,6 +6,7 @@ import { runStoreSeatReminders } from "@/lib/store/server";
 import { runAccountCleanup } from "@/lib/account-closure";
 import { runBetaReminders } from "@/lib/billing/beta-reminders";
 import { syncCatalogue } from "@/lib/exercise-video/musclewiki";
+import { planAllows } from "@/lib/billing/features";
 
 // Once-a-day coach jobs, run from the existing morning cron (Vercel's
 // Hobby plan allows only two cron entries, both already used). Each job
@@ -28,6 +29,9 @@ export async function runReportReminders(origin: string): Promise<number> {
     if (s.last_reminded_at && String(s.last_reminded_at).slice(0, 10) >= s.next_due) continue;
     const ath = (Array.isArray(s.athletes) ? s.athletes[0] : s.athletes) as { name: string; archived?: boolean } | null;
     if (!ath || ath.archived) continue;
+    // Scheduled reports are a Performance-and-up feature.
+    const { data: org } = await supabase.from("organisations").select("plan").eq("id", s.organisation_id).maybeSingle();
+    if (!planAllows(org?.plan, "scheduled_reports")) continue;
 
     // The coach who set it up; failing that, every coach in the org.
     let coachIds: string[] = s.created_by ? [s.created_by] : [];

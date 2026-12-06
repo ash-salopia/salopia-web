@@ -49,6 +49,8 @@ import {
 import { METRIC_META } from "@/lib/cardio-metrics";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import Icon from "@/components/ui/Icon";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 
 type Tab = "athletes" | "squad" | "testing";
 
@@ -160,6 +162,7 @@ async function fetchAiSummary(
 
 export default function ReportingPage() {
   const isMobile = useIsMobile();
+  const planAllows = usePlanAllows();
   const { canExport } = useCoachPermissions();
   const [tab, setTab] = useState<Tab>("athletes");
 
@@ -998,7 +1001,10 @@ export default function ReportingPage() {
                 >
                   {previewLoading ? "Generating…" : <><Icon name="eye" size={14} style={{ marginRight: 6 }} />{`Open ${targetIds.length > 1 ? "the first" : "the"} report - edit, print or email`}</>}
                 </button>
-                {canExport && (
+                {canExport && !planAllows("batch_reports") && targetIds.length > 1 && (
+                  <PlanLock feature="batch_reports" what="Downloading several reports at once" />
+                )}
+                {canExport && (planAllows("batch_reports") || targetIds.length <= 1) && (
                   <button
                     style={{ ...s.actionBtn, opacity: targetIds.length && !pdfBusy ? 1 : 0.5 }}
                     disabled={!targetIds.length || pdfBusy}
@@ -1036,6 +1042,8 @@ export default function ReportingPage() {
             </div>
           </div>
         </div>
+      ) : !planAllows("squad_reports") ? (
+        <PlanLock feature="squad_reports" what="The Squad Report (and presenting it in squad meetings)" />
       ) : (
         <div style={isMobile ? s.layoutMobile : s.layout}>
           <div style={s.col}>

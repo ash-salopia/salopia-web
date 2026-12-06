@@ -5,6 +5,8 @@ import { listSharedReports, revokeSharedReport, getReportSchedule, saveReportSch
 import type { ReportOptions } from "@/lib/report-options";
 import { todayISO } from "@/lib/date-utils";
 import Icon from "@/components/ui/Icon";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 
 // Inside the Reports pop-up: the reports already sent to this athlete
 // (copy / withdraw each link) and the report schedule (a reminder every
@@ -21,6 +23,7 @@ function addWeeks(iso: string, weeks: number): string {
 }
 
 export default function ReportHistoryPanel({ athleteId, athleteName, options }: { athleteId: string; athleteName: string; options: ReportOptions }) {
+  const planAllows = usePlanAllows();
   const firstName = athleteName.split(" ")[0] || athleteName;
   const [open, setOpen] = useState<"history" | "schedule" | null>(null);
   const [reports, setReports] = useState<SharedReportRow[] | null>(null);
@@ -126,7 +129,10 @@ export default function ReportHistoryPanel({ athleteId, athleteName, options }: 
           {schedule?.active ? `Every ${schedule.every_weeks} wk · next ${fmt(schedule.next_due)}` : "Off"} {open === "schedule" ? "▲" : "▼"}
         </span>
       </button>
-      {open === "schedule" && (
+      {open === "schedule" && !planAllows("scheduled_reports") && (
+        <div style={h.body}><PlanLock feature="scheduled_reports" what="Scheduling repeat reports" /></div>
+      )}
+      {open === "schedule" && planAllows("scheduled_reports") && (
         <div style={h.body}>
           <div style={h.muted}>
             On the due date you&apos;ll get an email and notification with {firstName}&apos;s report already built using the options ticked

@@ -19,7 +19,10 @@ export type Feature =
   | "vbt"                // VBT load-velocity profiles
   | "batch_reports"      // batch report downloads
   | "coach_permissions"  // per-coach roles / permissions
-  | "white_label";       // no "Produced using visbuild.co.uk" credit
+  | "white_label"        // no "Produced using visbuild.co.uk" credit
+  | "force_plate_import" // importing test results from force plates / CSV / PDF (Ash, 6 Dec 2026: Performance and up)
+  | "sprint_lv_profile"  // resisted-sprint load-velocity graph + sled-mass estimate (Squad and up). Sled logging, testing and zones stay on every plan.
+  | "scheduled_reports"; // repeating report reminders per athlete (Performance and up)
 
 export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   squad_reports: "squad",
@@ -31,6 +34,9 @@ export const FEATURE_MIN_PLAN: Record<Feature, PlanId> = {
   batch_reports: "performance",
   coach_permissions: "organisation",
   white_label: "organisation",
+  force_plate_import: "performance",
+  sprint_lv_profile: "squad",
+  scheduled_reports: "performance",
 };
 
 export function planAllows(plan: string | null | undefined, feature: Feature): boolean {

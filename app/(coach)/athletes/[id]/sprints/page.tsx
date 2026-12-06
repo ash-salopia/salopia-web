@@ -20,6 +20,8 @@ import {
   type ExternalBaseline, type SprintGuideline,
 } from "@/lib/sprint";
 import { todayISO } from "@/lib/date-utils";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 
 // An athlete's resisted sprint profile (0143): formal sled testing, the
 // load-velocity graph, coach-approved prescriptions (with history),
@@ -30,6 +32,7 @@ import { todayISO } from "@/lib/date-utils";
 const fmt = (n: number | null | undefined, d = 2) => (n == null || !isFinite(n) ? "-" : n.toFixed(d));
 
 export default function AthleteSprintsPage() {
+  const planAllows = usePlanAllows();
   const { id: athleteId } = useParams<{ id: string }>();
   const [name, setName] = useState("");
   const [dob, setDob] = useState<string | null>(null);
@@ -381,6 +384,10 @@ export default function AthleteSprintsPage() {
                 </tbody>
               </table>
             </div>
+            {!planAllows("sprint_lv_profile") ? (
+              <PlanLock feature="sprint_lv_profile" what="The load-velocity profile and sled-load estimate" />
+            ) : (
+            <>
             <SprintLVChart
               points={table.filter((r) => r.total_kg > 0 && r.velocity != null).map((r) => ({ total_kg: r.total_kg, velocity: r.velocity as number }))}
               baselineVelocity={baselineRow?.velocity ?? null}
@@ -406,6 +413,8 @@ export default function AthleteSprintsPage() {
                 <div style={s.text}>Not enough data inside the tested loads to estimate this zone - test heavier or lighter loads. Loads are never extrapolated beyond what was tested.</div>
               )}
             </div>
+            </>
+            )}
           </>
         )}
       </section>

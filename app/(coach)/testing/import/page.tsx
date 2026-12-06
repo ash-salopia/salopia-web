@@ -15,6 +15,8 @@ import {
 import { listTestMetrics, listTestBatteries, createTestMetric } from "@/lib/data/testing";
 import { listAthletes } from "@/lib/data/athletes";
 import type { Athlete, TestBattery, TestMetric } from "@/types";
+import PlanLock from "@/components/PlanLock";
+import { usePlanAllows } from "@/lib/billing/use-plan";
 
 // Testing → Import results. CSV / Excel exports and force plate PDFs,
 // read entirely in the browser (no AI, no upload of the file itself).
@@ -41,6 +43,7 @@ const guessDirection = (label: string): "higher" | "lower" =>
 export default function TestImportPage() {
   const searchParams = useSearchParams();
   const presetAthleteId = searchParams.get("athlete");
+  const planAllows = usePlanAllows();
   const fileRef = useRef<HTMLInputElement>(null);
 
   const [metrics, setMetrics] = useState<TestMetric[]>([]);
@@ -325,6 +328,16 @@ export default function TestImportPage() {
     ? [...new Map(parsed.records.map((r) => [athleteKey(r), r.athleteLabel])).entries()]
     : [];
   const missingDates = parsed ? parsed.records.filter((r) => !r.date).length : 0;
+
+  if (!planAllows("force_plate_import")) {
+    return (
+      <div style={s.page}>
+        <div style={s.crumbs}><Link href="/testing" style={s.crumbLink}>Testing</Link> / Import results</div>
+        <h1 style={s.title}>Import testing results</h1>
+        <PlanLock feature="force_plate_import" what="Importing force plate, CSV and PDF test results" />
+      </div>
+    );
+  }
 
   return (
     <div style={s.page}>
