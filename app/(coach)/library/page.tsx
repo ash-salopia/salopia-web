@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useRef } from "react";
+import { Fragment, useEffect, useState, useRef } from "react";
 import { listLibrary, saveLibraryEntry, deleteLibraryEntry } from "@/lib/data/library";
 import { importLibraryCsv } from "@/lib/library-csv-import";
 import YouTubeImportDialog from "@/components/YouTubeImportDialog";
@@ -12,6 +12,7 @@ import ExerciseCatalogueBrowser from "@/components/ExerciseCatalogueBrowser";
 import OwnVideosDialog from "@/components/OwnVideosDialog";
 import { getMyVideoProvider, standardLibraryMissingCount, addStandardLibraryToMine } from "@/lib/data/exercise-catalogue";
 import type { VideoProvider } from "@/lib/exercise-video/refs";
+import { useIsMobile } from "@/lib/use-is-mobile";
 
 // entry.types stores "Hyrox" (see LibraryEntryForm's SESSION_TYPES) so
 // every existing library entry's data keeps matching - this only
@@ -25,6 +26,9 @@ export default function LibraryPage() {
   const [flash, setFlash] = useState("");
   const [query, setQuery] = useState("");
   const [adding, setAdding] = useState(false);
+  // Phones have no room for the side panel - the form opens in the list,
+  // under the exercise you tapped (or above the list for + New).
+  const isMobile = useIsMobile();
   const [selected, setSelected] = useState<LibraryEntry | null>(null);
   const [importing, setImporting] = useState(false);
   const [youtubeDialogOpen, setYoutubeDialogOpen] = useState(false);
@@ -143,6 +147,19 @@ export default function LibraryPage() {
       })
     : library;
 
+  const editorForm = (inline: boolean) => (
+    <LibraryEntryForm
+      key={selected?.id ?? "new"}
+      entry={selected}
+      inline={inline}
+      onSave={handleSave}
+      onClose={() => {
+        setSelected(null);
+        setAdding(false);
+      }}
+    />
+  );
+
   return (
     <div style={styles.page}>
       <div style={styles.layout}>
@@ -208,6 +225,8 @@ export default function LibraryPage() {
             />
           )}
 
+          {isMobile && adding && editorForm(true)}
+
           {loading ? (
             <div style={styles.empty}>Loading…</div>
           ) : !library.length ? (
@@ -226,8 +245,8 @@ export default function LibraryPage() {
           ) : (
             <div style={styles.list}>
               {filtered.map((entry) => (
+                <Fragment key={entry.id}>
                 <div
-                  key={entry.id}
                   style={{
                     ...styles.row,
                     ...(selected?.id === entry.id ? styles.rowActive : {}),
@@ -263,22 +282,14 @@ export default function LibraryPage() {
                     ×
                   </button>
                 </div>
+                {isMobile && selected?.id === entry.id && editorForm(true)}
+                </Fragment>
               ))}
             </div>
           )}
         </div>
 
-        {(selected || adding) && (
-          <LibraryEntryForm
-            key={selected?.id ?? "new"}
-            entry={selected}
-            onSave={handleSave}
-            onClose={() => {
-              setSelected(null);
-              setAdding(false);
-            }}
-          />
-        )}
+        {!isMobile && (selected || adding) && editorForm(false)}
       </div>
 
       {youtubeDialogOpen && (

@@ -94,6 +94,7 @@ export default function LibraryEntryForm({
   title,
   onSave,
   onClose,
+  inline,
 }: {
   entry: LibraryEntry | null;
   initialName?: string;
@@ -101,6 +102,8 @@ export default function LibraryEntryForm({
   title?: string;
   onSave: (entry: Partial<LibraryEntry> & { name: string }) => void;
   onClose: () => void;
+  /** Full width, in the page flow (phone library: opens under the tapped row). */
+  inline?: boolean;
 }) {
   const [name, setName] = useState(entry?.name ?? initialName ?? "");
   const [videoUrl, setVideoUrl] = useState(entry?.video_url ?? "");
@@ -188,7 +191,7 @@ export default function LibraryEntryForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} style={s.editorPane}>
+    <form onSubmit={handleSubmit} style={inline ? { ...s.editorPane, ...s.editorInline } : s.editorPane}>
       <div style={s.headerRow}>
         <h2 style={s.editorTitle}>{title ?? (entry ? "Edit exercise" : "New exercise")}</h2>
         <button type="button" style={s.closeBtn} onClick={onClose}>
@@ -492,6 +495,7 @@ const s: Record<string, React.CSSProperties> = {
     maxHeight: "min(85vh, 720px)",
     overflowY: "auto" as const,
   },
+  editorInline: { width: "100%", maxHeight: "none", overflowY: "visible" as const, margin: "2px 0 8px" },
   headerRow: {
     display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16,
     position: "sticky" as const, top: -16, background: "var(--panel)", paddingTop: 16, marginTop: -16, zIndex: 1,
