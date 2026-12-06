@@ -22,6 +22,7 @@ import { getLeaderboards, type LeaderboardsData } from "@/lib/data/leaderboards"
 import LeaderboardsView from "@/components/LeaderboardsView";
 import GroupChat from "@/components/GroupChat";
 import PBBadge from "@/components/ui/PBBadge";
+import Icon from "@/components/ui/Icon";
 
 type Tab = "groups" | "announcements" | "feed" | "chat" | "comps" | "leaderboards";
 
@@ -125,7 +126,7 @@ export default function CommunityPage() {
       {error && <div style={s.errorBox}>{error}</div>}
 
       {/* Tabs */}
-      <div style={s.tabs}>
+      <div style={s.tabs} className="vb-tab-strip">
         {(["groups", "announcements", "feed", "chat", "comps", "leaderboards"] as Tab[])
           .filter((t) => (t !== "feed" || pbEnabled) && (t !== "leaderboards" || leaderboardsEnabled))
           .map((t) => (
@@ -134,12 +135,17 @@ export default function CommunityPage() {
             style={{ ...s.tab, ...(tab === t ? s.tabActive : {}) }}
             onClick={() => setTab(t)}
           >
-            {t === "groups" ? `👥 Groups (${groups.length})` :
-             t === "announcements" ? `📢 Announcements` :
-             t === "feed" ? `🏆 PB Feed` :
-             t === "comps" ? `🏁 Competitions` :
-             t === "leaderboards" ? `🥇 Leaderboards` :
-             `💬 Chat`}
+            <Icon
+              name={t === "groups" ? "users" : t === "announcements" ? "megaphone" : t === "feed" ? "trending-up" : t === "comps" ? "flag" : t === "leaderboards" ? "medal" : "chat"}
+              size={14}
+              style={{ marginRight: 6 }}
+            />
+            {t === "groups" ? `Groups (${groups.length})` :
+             t === "announcements" ? "Announcements" :
+             t === "feed" ? "PB Feed" :
+             t === "comps" ? "Competitions" :
+             t === "leaderboards" ? "Leaderboards" :
+             "Chat"}
           </button>
         ))}
       </div>
@@ -565,14 +571,14 @@ function AnnouncementsTab({ announcements, groups, onAnnouncementsChange }: {
         <div style={s.composeFooter}>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" as const }}>
             <select value={groupId ?? ""} onChange={(e) => setGroupId(e.target.value || null)} style={s.select}>
-              <option value="">📢 All athletes</option>
+              <option value="">All athletes</option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
             </select>
             <label style={s.checkLabel}>
               <input type="checkbox" checked={pinned} onChange={(e) => setPinned(e.target.checked)} />
-              <span style={{ marginLeft: 6 }}>📌 Pin</span>
+              <span style={{ marginLeft: 6 }}><Icon name="pin" size={13} style={{ marginRight: 4 }} />Pin</span>
             </label>
           </div>
           <button style={{ ...s.primaryBtn, opacity: !title.trim() || saving ? 0.5 : 1 }}
@@ -592,10 +598,10 @@ function AnnouncementsTab({ announcements, groups, onAnnouncementsChange }: {
         <div key={ann.id} style={{ ...s.annCard, ...(ann.pinned ? s.annPinned : {}) }}>
           <div style={s.annHead}>
             <div>
-              {ann.pinned && <span style={s.pinnedTag}>📌 Pinned</span>}
+              {ann.pinned && <span style={s.pinnedTag}><Icon name="pin" size={12} style={{ marginRight: 4 }} />Pinned</span>}
               <div style={s.annTitle}>{ann.title}</div>
               <div style={s.annMeta}>
-                {ann.group ? `👥 ${ann.group.name}` : "📢 All athletes"} · {timeAgo(ann.created_at)}
+                {ann.group ? <><Icon name="users" size={12} style={{ marginRight: 4 }} />{ann.group.name}</> : <><Icon name="megaphone" size={12} style={{ marginRight: 4 }} />All athletes</>} · {timeAgo(ann.created_at)}
               </div>
             </div>
             <button style={s.deleteBtn} onClick={() => handleDelete(ann.id)}>Delete</button>
@@ -817,7 +823,7 @@ function PBCard({ pb, myReaction, reactionGroups, highlighted, onReact, onDelete
           style={{ ...s.reactionBtn, width: "auto", padding: "0 8px", fontSize: 12, color: "var(--mute)", gap: 4 }}
           onClick={() => setShowComments(v => !v)}
         >
-          💬 {comments.length > 0 ? comments.length : ""} {showComments ? "▴" : "▾"}
+          <Icon name="chat" size={13} /> {comments.length > 0 ? comments.length : ""} {showComments ? "▴" : "▾"}
         </button>
       </div>
 
@@ -972,8 +978,8 @@ function CoachCompsTab({ competitions, onCompetitionsChange, coachId, coachName,
             <div style={s.compAthlete}>{comp.athlete?.name ?? athlete?.name ?? "Unknown"}</div>
             <div style={s.compTitle}>{comp.title}</div>
             <div style={s.compMeta}>
-              📅 {comp.competition_date}
-              {comp.location ? ` · 📍 ${comp.location}` : ""}
+              <Icon name="calendar" size={12} style={{ marginRight: 4 }} />{comp.competition_date}
+              {comp.location ? <> · <Icon name="map-pin" size={12} style={{ marginRight: 3 }} />{comp.location}</> : ""}
             </div>
             {comp.notes && <div style={s.compNotes}>{comp.notes}</div>}
           </div>
@@ -1000,7 +1006,7 @@ function CoachCompsTab({ competitions, onCompetitionsChange, coachId, coachName,
             style={{ ...s.reactionBtn, width: "auto", padding: "0 8px", fontSize: 12, color: "var(--mute)" }}
             onClick={() => setExpandedComments((prev) => ({ ...prev, [comp.id]: !prev[comp.id] }))}
           >
-            💬 {comp.comments?.length > 0 ? comp.comments.length : ""} {showComments ? "▴" : "▾"}
+            <Icon name="chat" size={13} /> {comp.comments?.length > 0 ? comp.comments.length : ""} {showComments ? "▴" : "▾"}
           </button>
         </div>
 
@@ -1162,8 +1168,8 @@ const s: Record<string, React.CSSProperties> = {
   headRow: { display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 },
   heading: { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 28, fontWeight: 700, color: "var(--text)", margin: 0 },
   errorBox: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 12 },
-  tabs: { display: "flex", gap: 4, borderBottom: "1px solid var(--line)", marginBottom: 20, overflowX: "auto", WebkitOverflowScrolling: "touch" },
-  tab: { whiteSpace: "nowrap", flexShrink: 0, background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "10px 16px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1 },
+  tabs: { display: "flex", gap: 0, scrollbarWidth: "none", borderBottom: "1px solid var(--line)", marginBottom: 20, overflowX: "auto", WebkitOverflowScrolling: "touch" },
+  tab: { whiteSpace: "nowrap", flexShrink: 0, background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "10px 12px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1 },
   tabActive: { color: "var(--text)", borderBottomColor: "var(--accent)" },
   loadingMsg: { fontSize: 14, color: "var(--mute)", padding: "20px 0" },
   tabContent: { display: "flex", flexDirection: "column", gap: 12 },

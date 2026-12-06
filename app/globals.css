@@ -56,3 +56,6 @@ a {
   50% { opacity: 0.4; }
   100% { opacity: 1; }
 }
+
+/* Sideways-scrolling tab rows (Community, coach and athlete): swipe, no visible bar */
+.vb-tab-strip::-webkit-scrollbar { display: none; }

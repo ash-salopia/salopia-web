@@ -46,6 +46,13 @@ export default function AthleteCommunityPage() {
   const token = params?.token as string;
 
   const [tab, setTab] = useState<"announcements" | "pbs" | "chat" | "coach" | "comps" | "leaderboards">("announcements");
+  const tabStripRef = useRef<HTMLDivElement>(null);
+  // Keep the open tab visible in the sideways-scrolling strip.
+  useEffect(() => {
+    const strip = tabStripRef.current;
+    const active = strip?.querySelector<HTMLElement>('[data-active="true"]');
+    if (strip && active) strip.scrollTo({ left: active.offsetLeft - 24, behavior: "smooth" });
+  }, [tab]);
   const [leaderboards, setLeaderboards] = useState<{ enabled: boolean; boards: any[]; bands: any[]; squads?: any[]; me?: any; branding?: ResolvedBranding } | null>(null);
   const [dmMessages, setDmMessages] = useState<any[]>([]);
   const [dmInput, setDmInput] = useState("");
@@ -327,35 +334,35 @@ export default function AthleteCommunityPage() {
 
       <AthletePageHeading title="Community" />
 
-      <div style={s.tabs}>
-        <button style={{ ...s.tab, ...(tab === "announcements" ? s.tabActive : {}) }}
+      <div style={s.tabs} className="vb-tab-strip" ref={tabStripRef}>
+        <button data-active={tab === "announcements"} style={{ ...s.tab, ...(tab === "announcements" ? s.tabActive : {}) }}
           onClick={() => setTab("announcements")}>
           Announcements ({announcements.length})
         </button>
         {pbEnabled && (
-          <button style={{ ...s.tab, ...(tab === "pbs" ? s.tabActive : {}) }}
+          <button data-active={tab === "pbs"} style={{ ...s.tab, ...(tab === "pbs" ? s.tabActive : {}) }}
             onClick={() => setTab("pbs")}>
             PB Feed ({pbs.length})
           </button>
         )}
         {groups.length > 0 && (
-          <button style={{ ...s.tab, ...(tab === "chat" ? s.tabActive : {}) }}
+          <button data-active={tab === "chat"} style={{ ...s.tab, ...(tab === "chat" ? s.tabActive : {}) }}
             onClick={() => setTab("chat")}>
             Chat
           </button>
         )}
         {!dmDisabled && (
-          <button style={{ ...s.tab, ...(tab === "coach" ? s.tabActive : {}) }}
+          <button data-active={tab === "coach"} style={{ ...s.tab, ...(tab === "coach" ? s.tabActive : {}) }}
             onClick={() => setTab("coach")}>
             Coach
           </button>
         )}
-        <button style={{ ...s.tab, ...(tab === "comps" ? s.tabActive : {}) }}
+        <button data-active={tab === "comps"} style={{ ...s.tab, ...(tab === "comps" ? s.tabActive : {}) }}
           onClick={() => setTab("comps")}>
           Competitions
         </button>
         {leaderboards?.enabled && (
-          <button style={{ ...s.tab, ...(tab === "leaderboards" ? s.tabActive : {}) }}
+          <button data-active={tab === "leaderboards"} style={{ ...s.tab, ...(tab === "leaderboards" ? s.tabActive : {}) }}
             onClick={() => setTab("leaderboards")}>
             Leaderboards
           </button>
@@ -778,8 +785,14 @@ const s: Record<string, React.CSSProperties> = {
   header: { height: 56, background: "var(--ink)", borderBottom: "1px solid var(--line)", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 16px", flexShrink: 0 },
   brand: { fontFamily: "'Barlow Condensed', sans-serif", fontWeight: 700, fontSize: 20, letterSpacing: 2, color: "var(--accent)" },
   backBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "6px 12px", fontSize: 13, cursor: "pointer" },
-  tabs: { display: "flex", borderBottom: "1px solid var(--line)", padding: "0 16px" },
-  tab: { background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "14px 16px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1 },
+  // One swipeable row on phones: the tabs never wrap or push the page
+  // wider - they scroll sideways, and the open one scrolls into view.
+  tabs: {
+    display: "flex", borderBottom: "1px solid var(--line)", padding: "0 8px",
+    overflowX: "auto", overflowY: "hidden", WebkitOverflowScrolling: "touch",
+    scrollbarWidth: "none", maxWidth: "100%", flexShrink: 0,
+  },
+  tab: { background: "transparent", border: "none", borderBottom: "2px solid transparent", color: "var(--mute)", padding: "14px 14px", fontSize: 14, fontWeight: 600, cursor: "pointer", marginBottom: -1, whiteSpace: "nowrap", flexShrink: 0 },
   tabActive: { color: "var(--text)", borderBottomColor: "var(--accent)" },
   loading: { fontSize: 14, color: "var(--mute)", padding: "24px 16px" },
   errorBox: { background: "#2a0c0c", color: "#FF6B6B", borderRadius: 8, padding: "10px 16px", fontSize: 13, margin: "12px 16px" },
