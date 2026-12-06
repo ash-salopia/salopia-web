@@ -29,6 +29,7 @@ import GettingStarted from "@/components/dashboard/GettingStarted";
 import { listWaitingReportRequests } from "@/lib/data/report-requests";
 import type { Athlete } from "@/types";
 
+import ComingSoonNote from "@/components/ComingSoonNote";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Row {
@@ -560,7 +561,7 @@ export default function DashboardPage() {
             <div style={st.panel}>
               <div style={st.panelHead}>
                 <span style={st.panelDot({ color: unavailable.some((a) => a.rtp_status === "unavailable") ? "#EF4444" : "#EAB308" })} />
-                <span style={st.panelTitle}>Availability</span>
+                <span style={st.panelTitle}>Availability<ComingSoonNote compact /></span>
                 <span style={st.panelCount(unavailable.length)}>{unavailable.length}</span>
               </div>
               <div style={st.athleteList}>
@@ -584,7 +585,7 @@ export default function DashboardPage() {
             <div style={st.panel}>
               <div style={st.panelHead}>
                 <span style={st.panelDot({ color: loadFlags.some((f) => f.severe) ? "#EF4444" : "var(--warn)" })} />
-                <span style={st.panelTitle}>Load flags</span>
+                <span style={st.panelTitle}>Load flags<ComingSoonNote compact /></span>
                 <span style={st.panelCount(loadFlags.length)}>{loadFlags.length}</span>
               </div>
               <div style={st.athleteList}>

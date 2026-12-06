@@ -176,6 +176,10 @@ export interface OrgSettings {
   // tick-boxes. Master off (default) = an S&C-only coach sees zero change anywhere.
   load_monitoring_enabled: boolean;
   load_monitoring: LoadMonitoringToggles;
+  // 0148 — true when this organisation has load monitoring as a preview
+  // (organisations.feature_previews, server-set; the demo account). Read-only,
+  // never stored in settings. Screens label the feature "coming soon".
+  load_monitoring_preview?: boolean;
   load_spike_pct: number; // flag a weekly load this many % above the 4-week average
   acwr_low: number; // ACWR sweet-spot floor (below = possible detraining)
   acwr_high: number; // ACWR sweet-spot ceiling (above = injury risk climbs)
@@ -317,9 +321,15 @@ export const DEFAULT_SETTINGS: OrgSettings = {
 //
 // `plan` (organisations.plan), when given, also switches off features the
 // plan doesn't include (lib/billing/features.ts) - the beta includes all.
-export function mergeOrgSettings(stored: Partial<OrgSettings> | null | undefined, plan?: string | null): OrgSettings {
+export function mergeOrgSettings(stored: Partial<OrgSettings> | null | undefined, plan?: string | null, previews?: string[] | null): OrgSettings {
   const s = stored ?? {};
   const merged = mergeStoredSettings(s);
+  // 0148 — a load-monitoring preview organisation (the demo) keeps what it
+  // has stored instead of the beta's forced-off value below.
+  if ((previews ?? []).includes("load_monitoring")) {
+    merged.load_monitoring_enabled = s.load_monitoring_enabled === true;
+    merged.load_monitoring_preview = true;
+  }
   if (plan !== undefined && !planAllows(plan, "leaderboards")) merged.leaderboards_enabled = false;
   return merged;
 }
@@ -346,7 +356,20 @@ function mergeStoredSettings(s: Partial<OrgSettings>): OrgSettings {
     // app/api/athlete-link/checkin/route.ts for the belt-and-braces
     // server-side rejection of the same fields even if somehow posted.
     load_monitoring_enabled: false,
+    load_monitoring_preview: false,
   };
+}
+
+/** Reads an organisation's settings, plan and feature previews (0148) -
+ *  falling back to settings + plan if 0148 hasn't been run yet. */
+export async function selectOrgSettingsRow(
+  supabase: { from: (t: string) => any },
+  orgId: string
+): Promise<{ settings: Partial<OrgSettings> | null; plan: string | null; feature_previews: string[] } | null> {
+  const first = await supabase.from("organisations").select("settings, plan, feature_previews").eq("id", orgId).single();
+  if (!first.error) return first.data;
+  const { data } = await supabase.from("organisations").select("settings, plan").eq("id", orgId).single();
+  return data ? { ...data, feature_previews: [] } : null;
 }
 
 // ── Coach-side (uses authenticated client) ────────────────────────────────────
@@ -371,13 +394,8 @@ export async function getOrgSettings(): Promise<OrgSettings> {
   const orgId = await myOrgId(supabase);
   if (!orgId) return DEFAULT_SETTINGS;
 
-  const { data: org } = await supabase
-    .from("organisations")
-    .select("settings, plan")
-    .eq("id", orgId)
-    .single();
-
-  return mergeOrgSettings(org?.settings, org?.plan ?? null);
+  const org = await selectOrgSettingsRow(supabase, orgId);
+  return mergeOrgSettings(org?.settings, org?.plan ?? null, org?.feature_previews);
 }
 
 export async function updateOrgSettings(patch: Partial<OrgSettings>): Promise<void> {
@@ -385,13 +403,9 @@ export async function updateOrgSettings(patch: Partial<OrgSettings>): Promise<vo
   const orgId = await myOrgId(supabase);
   if (!orgId) throw new Error("No coach profile found");
 
-  const { data: org } = await supabase
-    .from("organisations")
-    .select("settings")
-    .eq("id", orgId)
-    .single();
+  const org = await selectOrgSettingsRow(supabase, orgId);
 
-  const merged = mergeOrgSettings({ ...(org?.settings ?? {}), ...patch });
+  const { load_monitoring_preview: _preview, ...merged } = mergeOrgSettings({ ...(org?.settings ?? {}), ...patch }, undefined, org?.feature_previews);
 
   const { error } = await supabase
     .from("organisations")

@@ -25,6 +25,7 @@ import Avatar from "@/components/Avatar";
 import type { Athlete, AthleteOneRM, AthleteVelocityProfile } from "@/types";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 
+import ComingSoonNote from "@/components/ComingSoonNote";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PBRecord {
@@ -583,7 +584,7 @@ export default function AthleteProfilePage() {
         {rtpEnabled && athlete && (
           <div style={{ ...p.checkinCard, marginTop: 8, flexDirection: "column" as const, alignItems: "stretch" as const, gap: 10 }}>
             <div>
-              <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>Availability / return-to-play</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text)" }}>Availability / return-to-play<ComingSoonNote compact /></div>
               <div style={{ fontSize: 12, color: "var(--mute)", marginTop: 3 }}>
                 Shown on the athletes list, your dashboard and their reports.
                 {wellnessCheckInOn && " Setting anything other than Available also adds the pain / wellness questions to this athlete's daily check-in."}

@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { mergeOrgSettings, selectOrgSettingsRow } from "@/lib/data/settings";
 import { getAthleteByShareToken, getAthleteSessions } from "@/lib/data/athlete-share-link";
 import AthleteLinkShell from "@/components/AthleteLinkShell";
 import { createClient } from "@/lib/supabase-server";
@@ -46,7 +47,10 @@ export default async function AthleteLinkPage({
   const hyroxEnabled = orgHyroxEnabled && (athlete as any).hyrox_enabled !== false;
   const reflectionEnabled = s.reflection_enabled !== false;
   const challengesEnabled = s.challenges_enabled !== false && (athlete as any).challenges_enabled !== false;
-  const loadMonitoringEnabled = s.load_monitoring_enabled === true;
+  // Through mergeOrgSettings, like every other reader: load monitoring is
+  // forced off in the beta (feature previews, 0148, are coach-side only).
+  const settingsRow = await selectOrgSettingsRow(supabase, athlete.organisation_id);
+  const loadMonitoringEnabled = mergeOrgSettings(settingsRow?.settings, settingsRow?.plan ?? null).load_monitoring_enabled;
 
   return <AthleteLinkShell athlete={athlete} sessions={sessions} token={token} branding={branding} hyroxEnabled={hyroxEnabled} reflectionEnabled={reflectionEnabled} challengesEnabled={challengesEnabled} loadMonitoringEnabled={loadMonitoringEnabled} />;
 }

@@ -42,6 +42,7 @@ import {
 } from "@/components/reports/ReportVisuals";
 import { HeadlineCards, PBWall, ProgressBars, SmallMultiples, ConsistencyCalendar, WeeklySessionsChart, type ProgressRow, type TrendSeries } from "@/components/reports/ReportVisuals";
 
+import ComingSoonNote from "@/components/ComingSoonNote";
 function fmtDate(iso: string): string {
   try {
     return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
@@ -1291,7 +1292,7 @@ ${fonts}
           {options.loadMonitoring && loadMonitoring && loadMonitoringSettings && !dismissed.has("load-monitoring") && (
             <div style={{ marginBottom: SECTION_GAP, position: "relative" }}>
               <DismissBtn onClick={() => dismiss("load-monitoring")} />
-              <div data-section-title="true" style={styles.sectionTitle}>Training Load &amp; Availability</div>
+              <div data-section-title="true" style={styles.sectionTitle}>Training Load &amp; Availability<ComingSoonNote compact /></div>
 
               {loadMonitoringSettings.rtp_status && athleteRtp && athleteRtp.status && athleteRtp.status !== "available" && (
                 <div style={{ ...styles.highlightEmpty, borderLeft: `3px solid ${rtpMeta(athleteRtp.status).color}` }}>

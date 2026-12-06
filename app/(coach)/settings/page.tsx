@@ -1,4 +1,5 @@
 "use client";
+import ComingSoonNote from "@/components/ComingSoonNote";
 import BillingSettings from "@/components/BillingSettings";
 import BrandingSettings from "@/components/BrandingSettings";
 import CoachProfileSettings from "@/components/CoachProfileSettings";
@@ -1086,20 +1087,35 @@ export default function SettingsPage() {
                 and a return-to-play status per athlete. Adds a &ldquo;Sport / Other&rdquo; session type for
                 logging non-gym training.
               </div>
-              <div style={{ ...s.cardDesc, marginTop: 6 }}>
-                Temporarily unavailable during the beta while we finalise where wellness and rehab data is
-                hosted &mdash; it&apos;ll switch back on for everyone once that&apos;s settled, no setup
-                needed on your end.
-              </div>
+              {settings.load_monitoring_preview ? (
+                <ComingSoonNote style={{ marginTop: 8 }} />
+              ) : (
+                <div style={{ ...s.cardDesc, marginTop: 6 }}>
+                  Temporarily unavailable during the beta while we finalise where wellness and rehab data is
+                  hosted &mdash; it&apos;ll switch back on for everyone once that&apos;s settled, no setup
+                  needed on your end.
+                </div>
+              )}
             </div>
-            <button
-              style={{ ...s.toggleSwitch, background: "var(--panel2)", opacity: 0.4, cursor: "not-allowed" }}
-              onClick={() => {}}
-              disabled
-              title="Coming in a later release"
-            >
-              <div style={{ ...s.toggleThumb, transform: "translateX(0)" }} />
-            </button>
+            {settings.load_monitoring_preview ? (
+              // Preview organisations (0148, the demo) can switch it on and off.
+              <button
+                style={{ ...s.toggleSwitch, background: settings.load_monitoring_enabled ? "var(--accent)" : "var(--panel2)" }}
+                onClick={() => setSettings((prev) => ({ ...prev, load_monitoring_enabled: !prev.load_monitoring_enabled }))}
+                title="Preview - coming in a later release"
+              >
+                <div style={{ ...s.toggleThumb, transform: settings.load_monitoring_enabled ? "translateX(20px)" : "translateX(0)" }} />
+              </button>
+            ) : (
+              <button
+                style={{ ...s.toggleSwitch, background: "var(--panel2)", opacity: 0.4, cursor: "not-allowed" }}
+                onClick={() => {}}
+                disabled
+                title="Coming in a later release"
+              >
+                <div style={{ ...s.toggleThumb, transform: "translateX(0)" }} />
+              </button>
+            )}
           </div>
 
           {settings.load_monitoring_enabled && (

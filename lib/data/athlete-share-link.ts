@@ -3,7 +3,7 @@ import { unstable_noStore as noStore } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { todayISO } from "@/lib/date-utils";
 import { bestRollingOneRM, calculateSetTargets, type OneRMFormula } from "@/lib/one-rm";
-import { mergeOrgSettings, type OrgSettings } from "@/lib/data/settings";
+import { mergeOrgSettings, selectOrgSettingsRow, type OrgSettings } from "@/lib/data/settings";
 import type { CheckInAnswers } from "@/lib/checkin";
 import type { Athlete, Session, SessionExercise, SetLog, Template, TemplateDef, PrescribedExercise, RecoveryConfig, HyroxConfig, CardioConfig, CheckIn } from "@/types";
 
@@ -13,12 +13,12 @@ import type { Athlete, Session, SessionExercise, SetLog, Template, TemplateDef, 
 // components and must stay free of server-only packages.
 export async function getOrgSettingsForAthlete(athleteId: string): Promise<OrgSettings> {
   const supabase = createServiceRoleClient();
-  const { data } = await supabase
-    .from("athletes")
-    .select("organisation_id, organisations(settings, plan)")
-    .eq("id", athleteId)
-    .single();
-  const org = Array.isArray(data?.organisations) ? data.organisations[0] : (data?.organisations as any);
+  const { data } = await supabase.from("athletes").select("organisation_id").eq("id", athleteId).single();
+  if (!data?.organisation_id) return mergeOrgSettings(null, null);
+  const org = await selectOrgSettingsRow(supabase, data.organisation_id);
+  // Feature previews (0148) are coach-side only: athletes never get the
+  // load-monitoring check-in questions, whose answers the check-in route
+  // discards during the beta.
   return mergeOrgSettings(org?.settings, org?.plan ?? null);
 }
 

@@ -23,6 +23,7 @@ import { flaggedConditions, CHECKIN_QUESTIONS } from "@/lib/checkin";
 import type { CheckInRules } from "@/lib/checkin";
 import type { CheckIn, DirectMessage, MessageReaction, Session } from "@/types";
 
+import ComingSoonNote from "@/components/ComingSoonNote";
 interface Props {
   athleteId: string;
   athleteName: string;
@@ -202,6 +203,7 @@ export default function AthleteDashboard({
           <Metric label="Availability" value={rtpMeta(rtpStatus).label} sub={rtpSince ? `since ${rtpSince}` : undefined} danger={rtpStatus === "unavailable" || rtpStatus === "rehab"} />
         )}
       </div>
+      {loadMonitoringEnabled && <ComingSoonNote style={{ margin: "0 0 12px" }} />}
 
       {/* ── Three columns ──────────────────────────────────────────── */}
       <div style={st.columns}>
