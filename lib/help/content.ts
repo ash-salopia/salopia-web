@@ -441,7 +441,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "subhead", text: "Athlete details" },
       { type: "p", text: "**Date of birth** and **Sex** drive age- and sex-matched norms in the testing reports. **Bodyweight (kg)** pre-fills test sessions and is needed for relative-strength scores (e.g. force per kg)." },
       { type: "subhead", text: "Also on the Profile" },
-      { type: "p", text: "Lifetime stats, the **🏋️ 1RM Tracker**, **📈 Velocity profile (VBT)**, and **🏆 Personal bests** (with progression charts and manual entry)." },
+      { type: "p", text: "Lifetime stats, the **🏋️ 1RM Tracker**, **📈 Velocity profile (VBT)**, and **Personal bests** (marked with a gold **PB** badge, with progression charts and manual entry)." },
     ],
   },
   {
@@ -494,7 +494,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "A PB is recorded whenever a completed set beats the athlete's best-ever for that exercise. Detection runs on every set save — whether you logged it in Live group or the athlete logged it — so fixing a mistyped weight also corrects the PB." },
       { type: "p", text: "There are three PB shapes, chosen by the exercise's **Bodyweight only** flag: heaviest weight, most reps (bodyweight), or longest hold (bodyweight + time). Only sets marked **done** count." },
       { type: "subhead", text: "Add one manually" },
-      { type: "p", text: "Athlete **Profile** → **🏆 Personal bests** → **+ Add manual PB** → exercise, weight, reps, date → **Save PB**. Click any PB row to see a weight-over-time chart." },
+      { type: "p", text: "Athlete **Profile** → **Personal bests** → **+ Add manual PB** → exercise, weight, reps, date → **Save PB**. Click any PB row to see a weight-over-time chart." },
       { type: "note", text: "If **Personal Bests** is off (Settings, or the athlete's profile) there is no detection, no celebration popup and no feed entry." },
     ],
   },
@@ -836,7 +836,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "The 📈 button on any exercise card.",
     keywords: ["history", "past sessions", "exercise log", "previous"],
     body: [
-      { type: "p", text: "Click **📈** on an exercise card (in the builder or Live group) to see the athlete's **🏆 Personal Best** for that lift plus every previous session — the peak set and all completed sets." },
+      { type: "p", text: "Click **📈** on an exercise card (in the builder or Live group) to see the athlete's **Personal Best** for that lift plus every previous session — the peak set and all completed sets." },
     ],
   },
   {
@@ -3345,7 +3345,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Fix the set value — PBs re-check on every save.",
     keywords: ["wrong pb", "false pb", "bad personal best", "fix pb"],
     body: [
-      { type: "p", text: "PB detection runs on every set save, so correcting a mistyped weight or rep count also corrects (or removes) the PB. Only sets marked **done** count. You can also edit or delete a PB directly on the athlete **Profile → 🏆 Personal bests** (tap the ✎ on the PB row)." },
+      { type: "p", text: "PB detection runs on every set save, so correcting a mistyped weight or rep count also corrects (or removes) the PB. Only sets marked **done** count. You can also edit or delete a PB directly on the athlete **Profile → Personal bests** (tap the ✎ on the PB row)." },
       { type: "p", text: "**Deleting a PB** clears the record for that exercise and hides it from the list — even a value re-derived from a logged session (so a fluke weight goes away without editing the session). It comes back automatically the next time a genuine PB is logged for that exercise, or straight away if you add one manually." },
     ],
   },

@@ -22,6 +22,7 @@ import type {
   VisualSessionType,
   WeeklySessions,
 } from "@/lib/report-visuals";
+import PBBadge from "@/components/ui/PBBadge";
 
 export const GOOD = "#1baf7a";
 export const BAD = "#e5484d";
@@ -142,16 +143,6 @@ export function HeadlineCards({ headline, previous, previousLabel }: { headline:
 
 const GOLD = "#C9A227";
 
-function MedalIcon() {
-  return (
-    <svg width="12" height="12" viewBox="0 0 24 24" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <circle cx="12" cy="15" r="6" style={{ fill: "none", stroke: GOLD, strokeWidth: 2.2 }} />
-      <path d="M8 2l3 6M16 2l-3 6" style={{ stroke: GOLD, strokeWidth: 2.2, strokeLinecap: "round" }} />
-      <path d="M12 12.2l.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2-1.45-1.4 2-.3z" style={{ fill: GOLD }} />
-    </svg>
-  );
-}
-
 // Red ✕ that takes one exercise out of the whole report (see
 // lib/report-hide.ts). Never printed.
 export function HideExerciseBtn({ name, onHide }: { name: string; onHide?: (name: string) => void }) {
@@ -184,7 +175,7 @@ export function PBWall({ pbs, max = 12, onHide }: { pbs: ReportPB[]; max?: numbe
             </div>
             <div style={v.pbValue}>{pbValueText(pb)}</div>
             <div style={v.pbMeta}>
-              <MedalIcon />
+              <PBBadge />
               <span>{shortDate(pb.date)}</span>
               {count > 1 && <span style={{ color: "var(--mute)" }}>· {count} PBs this period</span>}
             </div>

@@ -30,6 +30,7 @@ import { listWaitingReportRequests } from "@/lib/data/report-requests";
 import type { Athlete } from "@/types";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
+import PBBadge from "@/components/ui/PBBadge";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Row {
@@ -729,7 +730,7 @@ export default function DashboardPage() {
           {recentPBs.length > 0 && (
             <div style={st.panel}>
               <div style={st.panelHead}>
-                <span style={{ fontSize: 14, marginRight: -4 }}>🏆</span>
+                <PBBadge />
                 <span style={st.panelTitle}>Recent PBs</span>
                 <span style={st.panelCount(recentPBs.length)}>{recentPBs.length}</span>
               </div>

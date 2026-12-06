@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import Icon from "@/components/ui/Icon";
+import PBBadge from "@/components/ui/PBBadge";
 import { formatPBValue, pbTypeLabel, type PBType } from "@/lib/data/personal-bests";
 
 export interface CelebratedPB {
@@ -59,6 +60,7 @@ export default function PBCelebrationModal({ exerciseName, pbs, onClose }: Props
             </div>
           );
         })}
+        <PBBadge size="lg" style={{ marginTop: 8 }} />
         <div style={s.sub}>Well done - nice work!</div>
         <button style={s.closeBtn} onClick={onClose}>Nice!</button>
       </div>

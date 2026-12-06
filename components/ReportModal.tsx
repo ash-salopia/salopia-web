@@ -45,6 +45,7 @@ import { HeadlineCards, PBWall, ProgressBars, SmallMultiples, ConsistencyCalenda
 import ComingSoonNote from "@/components/ComingSoonNote";
 import PresentDeck from "@/components/present/PresentDeck";
 import { buildAthleteReviewSlides, useAthleteTesting } from "@/components/present/AthleteReviewSlides";
+import PBBadge from "@/components/ui/PBBadge";
 function fmtDate(iso: string): string {
   try {
     return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
@@ -1143,7 +1144,7 @@ ${fonts}
                 <>
                   <div style={styles.metricSubheading}>Personal bests</div>
                   <div style={styles.hyroxList}>
-                    {sprint.pbs.map((p, i) => <div key={i} style={styles.hyroxRow}><span>{fmtDate(p.date)}</span><span>🏆 {p.label} - {p.time_s.toFixed(2)}s</span></div>)}
+                    {sprint.pbs.map((p, i) => <div key={i} style={styles.hyroxRow}><span>{fmtDate(p.date)}</span><span><PBBadge style={{ marginRight: 6 }} />{p.label} - {p.time_s.toFixed(2)}s</span></div>)}
                   </div>
                 </>
               )}

@@ -21,6 +21,7 @@ import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import { getLeaderboards, type LeaderboardsData } from "@/lib/data/leaderboards";
 import LeaderboardsView from "@/components/LeaderboardsView";
 import GroupChat from "@/components/GroupChat";
+import PBBadge from "@/components/ui/PBBadge";
 
 type Tab = "groups" | "announcements" | "feed" | "chat" | "comps" | "leaderboards";
 
@@ -795,7 +796,7 @@ function PBCard({ pb, myReaction, reactionGroups, highlighted, onReact, onDelete
           ✕
         </button>
       </div>
-      <div style={s.pbExercise}>🏆 {pb.exercise_name}{pbTypeLabel(pb.pb_type) ? ` · ${pbTypeLabel(pb.pb_type)}` : ""}</div>
+      <div style={s.pbExercise}><PBBadge style={{ marginRight: 6, position: "relative", top: -1 }} />{pb.exercise_name}{pbTypeLabel(pb.pb_type) ? ` · ${pbTypeLabel(pb.pb_type)}` : ""}</div>
       <div style={s.pbWeight}>{formatPBValue(pb)}</div>
       <div style={s.pbDate}>{pb.date} · {timeAgo(pb.created_at)}</div>
 

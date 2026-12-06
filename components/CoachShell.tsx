@@ -8,6 +8,7 @@ import { getOrgSettings } from "@/lib/data/settings";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
 import Avatar from "@/components/Avatar";
+import Icon, { type IconName } from "@/components/ui/Icon";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import SupportAgentChat from "@/components/SupportAgentChat";
 import AutoReportRunner from "@/components/AutoReportRunner";
@@ -15,23 +16,23 @@ import { useSelectOnFocus } from "@/lib/use-select-on-focus";
 import { CoachPermissionsProvider } from "@/lib/use-coach-permissions";
 import { FULL_PERMISSIONS, type CoachPermissions } from "@/lib/coach-permissions";
 
-const NAV_ITEMS = [
-  { href: "/dashboard",   label: "Dashboard",   icon: "📋" },
-  { href: "/athletes",    label: "Athletes",    icon: "👤" },
-  { href: "/live",        label: "Live group",  icon: "⭐" },
-  { href: "/community",   label: "Community",   icon: "💬" },
-  { href: "/challenges",  label: "Challenges",  icon: "🏆" },
-  { href: "/documents",   label: "Documents",   icon: "📁" },
-  { href: "/testing",     label: "Testing",     icon: "🧪" },
-  { href: "/sprints",     label: "Sprint Station", icon: "⏱️" },
-  { href: "/templates",   label: "Templates",   icon: "📝" },
-  { href: "/programmes",  label: "Programmes",  icon: "📆" },
-  { href: "/shop",        label: "Online Store", icon: "🛒" },
-  { href: "/library",     label: "Library",     icon: "📚" },
-  { href: "/reporting",   label: "Reporting",   icon: "📊" },
-  { href: "/settings",    label: "Settings",    icon: "⚙️" },
-  { href: "/forum",       label: "Coach Forum", icon: "🗣️" },
-  { href: "/help",        label: "Help & FAQ",  icon: "❓" },
+const NAV_ITEMS: { href: string; label: string; icon: IconName }[] = [
+  { href: "/dashboard",   label: "Dashboard",   icon: "dashboard" },
+  { href: "/athletes",    label: "Athletes",    icon: "users" },
+  { href: "/live",        label: "Live group",  icon: "live" },
+  { href: "/community",   label: "Community",   icon: "chat" },
+  { href: "/challenges",  label: "Challenges",  icon: "flag" },
+  { href: "/documents",   label: "Documents",   icon: "folder" },
+  { href: "/testing",     label: "Testing",     icon: "activity" },
+  { href: "/sprints",     label: "Sprint Station", icon: "timer" },
+  { href: "/templates",   label: "Templates",   icon: "file-text" },
+  { href: "/programmes",  label: "Programmes",  icon: "calendar" },
+  { href: "/shop",        label: "Online Store", icon: "bag" },
+  { href: "/library",     label: "Library",     icon: "dumbbell" },
+  { href: "/reporting",   label: "Reporting",   icon: "bar-chart" },
+  { href: "/settings",    label: "Settings",    icon: "sliders" },
+  { href: "/forum",       label: "Coach Forum", icon: "forum" },
+  { href: "/help",        label: "Help & FAQ",  icon: "help" },
 ];
 
 type BillingBanner =
@@ -186,7 +187,7 @@ export default function CoachShell({
                 href={item.href}
                 style={{ ...styles.navItem, ...(active ? styles.navItemActive : {}) }}
               >
-                <span style={{ marginRight: 8 }}>{item.icon}</span>
+                <Icon name={item.icon} size={18} style={{ marginRight: 12, color: active ? "var(--accent)" : "var(--mute)" }} />
                 {item.label}
               </Link>
             );
@@ -312,7 +313,7 @@ const styles: Record<string, React.CSSProperties> = {
   navItemActive: {
     background: "var(--panel2)",
     color: "var(--text)",
-    boxShadow: "inset 0 0 0 1px var(--line)",
+    boxShadow: "inset 3px 0 0 var(--accent)",
   },
   // Off-canvas drawer on mobile — fixed over the content rather than an
   // in-flow flex sibling, so it doesn't eat width from `main` at all

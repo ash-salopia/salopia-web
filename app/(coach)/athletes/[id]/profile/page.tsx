@@ -26,6 +26,7 @@ import type { Athlete, AthleteOneRM, AthleteVelocityProfile } from "@/types";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
+import PBBadge from "@/components/ui/PBBadge";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface PBRecord {
@@ -1278,7 +1279,7 @@ export default function AthleteProfilePage() {
       {/* PBs - hidden entirely when PB tracking is off for this athlete (org setting AND athlete override) */}
       {pbEnabled && (
       <div style={p.section}>
-        <div style={p.sectionTitle}>🏆 Personal bests</div>
+        <div style={{ ...p.sectionTitle, display: "flex", alignItems: "center", gap: 8 }}><PBBadge size="md" /> Personal bests</div>
         <p style={p.sectionHint}>Click any exercise to see weight progression over time.</p>
 
         {/* Add manual PB button */}

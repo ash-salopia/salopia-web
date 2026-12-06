@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { formatPBValue } from "@/lib/data/personal-bests";
 import { getOrgSettings } from "@/lib/data/settings";
+import PBBadge from "@/components/ui/PBBadge";
 
 interface HistorySet {
   weight: string;
@@ -165,7 +166,7 @@ export default function ExerciseHistoryModal({ athleteId, exerciseName, currentS
             {/* PB banner */}
             {pb && (
               <div style={s.pbBanner}>
-                <div style={s.pbLabel}>🏆 Personal Best</div>
+                <div style={s.pbLabel}><PBBadge style={{ marginRight: 6 }} />Personal Best</div>
                 <div style={s.pbValue}>{formatPBValue(pb)}</div>
                 <div style={s.pbDate}>{formatDate(pb.date)}</div>
               </div>
