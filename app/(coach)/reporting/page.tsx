@@ -1,5 +1,7 @@
 "use client";
 
+import PresentDeck from "@/components/present/PresentDeck";
+import { buildSquadMeetingSlides, useSquadExtras } from "@/components/present/SquadMeetingSlides";
 import TestingReportsTab from "@/components/reports/TestingReportsTab";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
@@ -228,6 +230,10 @@ export default function ReportingPage() {
   const [squadPdfLoading, setSquadPdfLoading] = useState(false);
   const [squadError, setSquadError] = useState("");
   const [squadReport, setSquadReport] = useState<SquadReport | null>(null);
+  // Squad meeting presentation mode, built from the generated squad report.
+  const [presentingSquad, setPresentingSquad] = useState(false);
+  const [squadFocus, setSquadFocus] = useState("");
+  const squadExtras = useSquadExtras(presentingSquad ? squadTargetIds : null, resolveDateRange(mode, customStart, customEnd));
   // Kept alongside squadReport so the exercise-specific boards
   // (computeExerciseBoard) can be recomputed instantly whenever the
   // coach ticks a different set of exercises, without re-fetching.
@@ -744,9 +750,32 @@ export default function ReportingPage() {
     }
   };
 
+  const squadRange = resolveDateRange(mode, customStart, customEnd);
+  const fmtD = (iso: string) => new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  const squadRangeLabel = squadRange.start && squadRange.end ? `${fmtD(squadRange.start)} - ${fmtD(squadRange.end)}` : "All time";
+
   return (
     <div style={s.page}>
       <h1 style={s.title}>Reporting</h1>
+      {presentingSquad && squadReport && squadAthleteReports && (
+        <PresentDeck
+          kind="squad"
+          title={`${squadGroupName ?? "Squad"} - squad meeting`}
+          footerLabel={`${squadGroupName ?? "Squad"} · ${branding.displayName}`}
+          branding={branding}
+          onClose={() => setPresentingSquad(false)}
+          slides={buildSquadMeetingSlides({
+            squadName: squadGroupName ?? "Squad",
+            rangeLabel: squadRangeLabel,
+            athletes: squadAthleteReports,
+            report: squadReport,
+            extras: squadExtras,
+            focus: squadFocus,
+            onFocusChange: setSquadFocus,
+            accent: branding.primaryColor || "#00d4ff",
+          })}
+        />
+      )}
 
       <div style={s.tabRow}>
         {(["athletes", "squad", "testing"] as Tab[]).map((t) => (
@@ -1159,6 +1188,15 @@ export default function ReportingPage() {
                   <span>
                     {squadGroupName ?? "Squad"} · {squadTargetIds.length} athlete{squadTargetIds.length === 1 ? "" : "s"}
                   </span>
+                  <span style={{ display: "flex", gap: 8 }}>
+                  <button
+                    style={{ ...s.ghostActionBtn, padding: "6px 12px", fontSize: 12 }}
+                    disabled={!squadAthleteReports}
+                    onClick={() => setPresentingSquad(true)}
+                    title="Full-screen slides for a squad or team meeting"
+                  >
+                    ▶ Present
+                  </button>
                   <button
                     style={{ ...s.ghostActionBtn, padding: "6px 12px", fontSize: 12, opacity: squadPdfLoading ? 0.6 : 1 }}
                     disabled={squadPdfLoading}
@@ -1166,6 +1204,7 @@ export default function ReportingPage() {
                   >
                     {squadPdfLoading ? "Generating…" : "🖨 Print / download PDF"}
                   </button>
+                  </span>
                 </div>
                 {squadTtl && (
                   <div style={s.boardRow}>

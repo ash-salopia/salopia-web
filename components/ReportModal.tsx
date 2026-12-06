@@ -43,6 +43,8 @@ import {
 import { HeadlineCards, PBWall, ProgressBars, SmallMultiples, ConsistencyCalendar, WeeklySessionsChart, type ProgressRow, type TrendSeries } from "@/components/reports/ReportVisuals";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
+import PresentDeck from "@/components/present/PresentDeck";
+import { buildAthleteReviewSlides, useAthleteTesting } from "@/components/present/AthleteReviewSlides";
 function fmtDate(iso: string): string {
   try {
     return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
@@ -270,6 +272,9 @@ export default function ReportModal({
   // coach's own edits win (a late AI reply never overwrites them).
   const [verdict, setVerdict] = useState<Verdict>({ wentWell: "", workOn: "", nextFocus: "" });
   const [verdictEdited, setVerdictEdited] = useState(false);
+  // Presentation mode (athlete review deck) - built from this report.
+  const [presenting, setPresenting] = useState(false);
+  const testingView = useAthleteTesting(presenting ? athleteId : undefined);
   useEffect(() => {
     if (aiSummary?.verdict && !verdictEdited) setVerdict(aiSummary.verdict);
   }, [aiSummary, verdictEdited]);
@@ -561,6 +566,11 @@ ${fonts}
             )}
           </div>
           <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", justifyContent: "flex-end" }}>
+            {contentId === "report-content" && (
+              <button style={styles.ghostBtn} onClick={() => setPresenting(true)} title="Full-screen slides for a 1:1 review">
+                ▶ Present
+              </button>
+            )}
             <div style={{ position: "relative" }}>
               <button style={styles.ghostBtn} onClick={() => setPrintMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}>
                 🖨 Print / PDF ▾
@@ -1768,6 +1778,35 @@ ${fonts}
             </div>
           )}
         </div>
+        {presenting && (
+          <PresentDeck
+            kind="athlete"
+            title={`${athleteName} - training review`}
+            footerLabel={`${athleteName} · ${branding.displayName}`}
+            branding={branding}
+            onClose={() => setPresenting(false)}
+            slides={buildAthleteReviewSlides({
+              athleteName,
+              athleteGroup,
+              rangeStart,
+              rangeEnd,
+              visual,
+              previousLabel: rangeStart && rangeEnd ? `previous ${Math.round(daySpan(rangeStart, rangeEnd) / 7)} weeks` : null,
+              progressRows,
+              trendSeries,
+              unit: visualUnit,
+              decimals: visualDecimals,
+              verdict,
+              onVerdictChange: (next) => { setVerdict(next); setVerdictEdited(true); },
+              verdictLoading: aiLoading,
+              testing: testingView,
+              availability: athleteRtp?.status && athleteRtp.status !== "available"
+                ? `${rtpMeta(athleteRtp.status).label}${athleteRtp.since ? ` since ${fmtDate(athleteRtp.since)}` : ""}${athleteRtp.note ? ` - ${athleteRtp.note}` : ""}`
+                : null,
+              accent: branding.primaryColor || "#00d4ff",
+            })}
+          />
+        )}
         {emailOpen && athleteId && (
           <EmailReportDialog
             athleteId={athleteId}

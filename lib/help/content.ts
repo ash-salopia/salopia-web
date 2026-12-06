@@ -1613,6 +1613,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "presentation-mode",
+    category: "reporting",
+    title: "Presentation mode (athlete reviews and squad meetings)",
+    summary: "Turn a report into full-screen slides for a 1:1 review or a team meeting.",
+    keywords: ["present", "presentation", "slides", "review", "squad meeting", "team meeting", "tv", "projector", "presenter", "clicker"],
+    body: [
+      { type: "p", text: "**Athlete review:** generate a Training Report for an athlete, then press **▶ Present**. You get slides for the block in numbers, PBs, strength progress, exercise trends, their latest test, readiness, consistency, the coach's summary (editable live on the slide) and their goals." },
+      { type: "p", text: "**Squad meeting:** on **Reporting → Squad Report**, generate the report for a group, then press **▶ Present**. Slides cover what the group did together, PBs, top movers, most consistent, leaderboards, the latest challenge and a focus for the next block you can type live. Only positive slides - no bottom five - names show as first name and surname initial, and athletes who hide themselves from the PB feed and leaderboards are left out." },
+      { type: "steps", items: [
+        "**Move between slides** with the arrow keys, a presentation clicker, by clicking the right or left of the slide, or by swiping on a tablet.",
+        "**Slides** - untick any slide to hide it, or reorder them. Your choices are remembered on that device.",
+        "**Athlete-facing** (on by default) hides coach-only slides such as skipped sessions and availability while the athlete is watching.",
+        "**Light / Dark** - light suits projectors; dark suits TVs.",
+        "**TV mode** loops the slides every 8, 15 or 30 seconds for a gym screen.",
+        "**Presenter view** opens a second window with notes for each slide, the next slide and a timer. Your clicker works in either window.",
+        "**Export PDF** prints every visible slide as a landscape page.",
+      ] },
+    ],
+  },
+  {
     id: "test-report-individual",
     category: "testing",
     title: "Individual test reports",
