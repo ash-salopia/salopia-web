@@ -1,6 +1,7 @@
 "use client";
 
 import type { PSExercise } from "./PowerSpeedExerciseCard";
+import Icon from "@/components/ui/Icon";
 
 interface Props { exercises: PSExercise[]; }
 
@@ -69,7 +70,7 @@ export default function PowerSpeedSummaryBar({ exercises }: Props) {
 
   return (
     <div style={s.wrap}>
-      <div style={s.title}>📊 Session totals</div>
+      <div style={s.title}><Icon name="bar-chart" size={14} style={{ marginRight: 6 }} />Session totals</div>
       <div style={s.grid}>
         {stats.map(stat => (
           <div key={stat.label} style={s.stat}>

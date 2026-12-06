@@ -3,14 +3,15 @@
 import { useState } from "react";
 import RecoveryChecklistItemsEditor from "@/components/recovery/RecoveryChecklistItemsEditor";
 import type { RecoveryBlock, RecoveryBlockType } from "@/types";
+import Icon, { type IconName } from "@/components/ui/Icon";
 
-const BLOCK_TYPE_META: Record<RecoveryBlockType, { label: string; icon: string }> = {
-  instruction: { label: "Instruction", icon: "📝" },
-  exercise: { label: "Exercise / mobility drill", icon: "🏃" },
-  timed: { label: "Timed activity", icon: "⏱" },
-  checklist: { label: "Checklist", icon: "✅" },
-  media: { label: "Media", icon: "🎬" },
-  feedback: { label: "Athlete feedback", icon: "💬" },
+const BLOCK_TYPE_META: Record<RecoveryBlockType, { label: string; icon: IconName }> = {
+  instruction: { label: "Instruction", icon: "note" },
+  exercise: { label: "Exercise / mobility drill", icon: "activity" },
+  timed: { label: "Timed activity", icon: "timer" },
+  checklist: { label: "Checklist", icon: "list-check" },
+  media: { label: "Media", icon: "video" },
+  feedback: { label: "Athlete feedback", icon: "chat" },
 };
 
 function newBlock(type: RecoveryBlockType): RecoveryBlock {
@@ -119,7 +120,7 @@ export default function RecoveryBlockBuilder({
         <div key={block.id} style={s.blockCard}>
           <div style={s.blockHeader}>
             <span style={s.blockType}>
-              {BLOCK_TYPE_META[block.type].icon} {BLOCK_TYPE_META[block.type].label}
+              <Icon name={BLOCK_TYPE_META[block.type].icon} size={14} style={{ marginRight: 6 }} />{BLOCK_TYPE_META[block.type].label}
             </span>
             <div style={s.blockActions}>
               <button style={{ ...s.miniBtn, opacity: i === 0 ? 0.3 : 1 }} disabled={i === 0} onClick={() => moveBlock(i, -1)}>▴</button>
@@ -137,7 +138,7 @@ export default function RecoveryBlockBuilder({
           <div style={s.addMenu}>
             {(Object.keys(BLOCK_TYPE_META) as RecoveryBlockType[]).map((t) => (
               <button key={t} style={s.addMenuItem} onClick={() => addBlock(t)}>
-                {BLOCK_TYPE_META[t].icon} {BLOCK_TYPE_META[t].label}
+                <Icon name={BLOCK_TYPE_META[t].icon} size={14} style={{ marginRight: 6 }} />{BLOCK_TYPE_META[t].label}
               </button>
             ))}
           </div>

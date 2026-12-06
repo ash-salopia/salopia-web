@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase-browser";
 import { formatPBValue } from "@/lib/data/personal-bests";
 import { getOrgSettings } from "@/lib/data/settings";
 import PBBadge from "@/components/ui/PBBadge";
+import Icon from "@/components/ui/Icon";
 
 interface HistorySet {
   weight: string;
@@ -151,7 +152,7 @@ export default function ExerciseHistoryModal({ athleteId, exerciseName, currentS
         {/* Header */}
         <div style={s.header}>
           <div>
-            <div style={s.title}>📊 {exerciseName}</div>
+            <div style={s.title}><Icon name="trending-up" size={16} style={{ marginRight: 8, color: "var(--mute)" }} />{exerciseName}</div>
             <div style={s.subtitle}>History & personal best</div>
           </div>
           <button style={s.closeBtn} onClick={onClose}>✕</button>

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { REQUEST_PERIODS, type RequestPeriod } from "@/lib/report-requests";
+import Icon from "@/components/ui/Icon";
 
 // Athlete app, Reports tab: "Request a report" (0135). Hidden unless the
 // coach has turned report requests on (Settings -> Reports).
@@ -96,7 +97,7 @@ export default function ReportRequestCard({ token }: { token: string }) {
   if (!formOpen) {
     return (
       <button style={c.requestBtn} onClick={() => setFormOpen(true)}>
-        📊 Request a report
+        <Icon name="bar-chart" size={14} style={{ marginRight: 6 }} />Request a report
       </button>
     );
   }

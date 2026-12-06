@@ -11,6 +11,7 @@ import {
 import type { TestBattery, TestMetric, TestBenchmark } from "@/types";
 import GroupTestingTab from "@/components/GroupTestingTab";
 import Link from "next/link";
+import Icon from "@/components/ui/Icon";
 
 export default function TestingManagePage() {
   const planAllows = usePlanAllows();
@@ -49,10 +50,10 @@ export default function TestingManagePage() {
     <div style={s.page}>
       <div style={s.headRow}>
         <div>
-          <h1 style={s.title}>🧪 Testing</h1>
+          <h1 style={{ ...s.title, display: "flex", alignItems: "center", gap: 10 }}><Icon name="activity" size={24} style={{ color: "#4DC3FF" }} />Testing</h1>
           <p style={s.subtitle}>Run a squad-wide testing session, or manage test batteries, metrics, and benchmark norms. Individual reports are generated from each athlete's page.</p>
         </div>
-        <Link href="/testing/import" style={s.importBtn}>⬆ Import results (CSV / PDF)</Link>
+        <Link href="/testing/import" style={s.importBtn}><Icon name="upload" size={14} style={{ marginRight: 6 }} />Import results (CSV / PDF)</Link>
       </div>
 
       {error && <div style={s.errorBox}>{error}</div>}

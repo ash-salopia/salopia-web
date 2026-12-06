@@ -332,7 +332,7 @@ export default function SettingsPage() {
             <div>
               <div style={s.cardLabel}>Coach messages</div>
               <div style={s.cardDesc}>
-                1-to-1 messages between coaches and athletes (the athlete's "💬 Coach" tab). Off hides
+                1-to-1 messages between coaches and athletes (the athlete's "Coach" tab). Off hides
                 it for every athlete and stops new messages either way; past messages are kept and come
                 back if you turn it on again. Can also be switched off for one athlete (their profile)
                 or for everyone in a group (Community → Groups → Manage).
@@ -765,7 +765,7 @@ export default function SettingsPage() {
               <div style={s.cardLabel}>Let athletes set goals from their test results</div>
               <div style={s.cardDesc}>
                 On their Goals page, athletes can pick a test they&rsquo;ve done (e.g. CMJ), set a
-                target and a date, and optionally show it as a 🎯 milestone on their calendar.
+                target and a date, and optionally show it as a milestone on their calendar.
                 When off, only you can create testing goals — athletes still see the ones you set.
               </div>
             </div>

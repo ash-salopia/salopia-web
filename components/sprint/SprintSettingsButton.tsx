@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import SprintSettingsCard from "@/components/sprint/SprintSettingsCard";
 import { canEditSprintSettings, getSprintSettings, saveSprintSettings } from "@/lib/data/sprints";
 import type { SprintSettings } from "@/lib/sprint";
+import Icon from "@/components/ui/Icon";
 
 // ⚙ on the Sprint Station and sprint profiles: the same settings as
 // Settings -> Resisted Sprints (distances and units, sled, zones, youth
@@ -41,7 +42,7 @@ export default function SprintSettingsButton({ onSaved }: { onSaved: (s: SprintS
 
   return (
     <>
-      <button style={s.gear} onClick={() => setOpen(true)} title="Sprint settings - distances, units, sled, zones">⚙ Sprint settings</button>
+      <button style={s.gear} onClick={() => setOpen(true)} title="Sprint settings - distances, units, sled, zones"><Icon name="sliders" size={14} style={{ marginRight: 6 }} />Sprint settings</button>
       {open && (
         <div style={s.backdrop} onClick={() => setOpen(false)}>
           <div style={s.modal} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Sprint settings">

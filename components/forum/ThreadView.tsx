@@ -7,6 +7,7 @@ import {
   JC_SOURCE_LABEL,
   type ForumThread, type ForumReply, type JcSourceType, type ForumRoomKind,
 } from "@/lib/data/forum";
+import Icon from "@/components/ui/Icon";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -182,7 +183,7 @@ export default function ThreadView({ threadId, coachId, isAdmin, roomKind, onBac
             ) : (
               <>
                 <div style={s.opTitleRow}>
-                  {t.pinned && <span style={s.pin}>📌 Pinned</span>}
+                  {t.pinned && <span style={s.pin}><Icon name="pin" size={12} style={{ marginRight: 4 }} />Pinned</span>}
                   <h2 style={s.opTitle}>{t.title}</h2>
                 </div>
                 {isJc && (t.jc_source_type || t.jc_reference) && (

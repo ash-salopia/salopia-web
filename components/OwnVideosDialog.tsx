@@ -6,6 +6,7 @@ import { replaceLibraryVideo, uploadExerciseVideo } from "@/lib/data/exercise-ca
 import { cleanVideoTitle, suggestMatches, SURE_MATCH } from "@/lib/exercise-video/match";
 import { describeVideo } from "@/lib/exercise-video/refs";
 import type { LibraryEntry } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 interface Item {
   key: string;
@@ -205,7 +206,7 @@ export default function OwnVideosDialog({
                       aria-label={`Use ${it.title}`}
                     />
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={s.name} title={it.title}>{it.file ? "📁 " : "▶ "}{it.title}</div>
+                      <div style={s.name} title={it.title}>{it.file ? <Icon name="folder" size={12} style={{ marginRight: 4 }} /> : "▶ "}{it.title}</div>
                       <div style={s.arrowRow}>
                         <span style={s.meta}>→</span>
                         <select

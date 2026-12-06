@@ -48,6 +48,7 @@ import {
 } from "@/lib/squad-report";
 import { METRIC_META } from "@/lib/cardio-metrics";
 import { useIsMobile } from "@/lib/use-is-mobile";
+import Icon from "@/components/ui/Icon";
 
 type Tab = "athletes" | "squad" | "testing";
 
@@ -828,7 +829,7 @@ export default function ReportingPage() {
                     </select>
                     {selectedPresetId && (
                       <button style={s.smallGhostBtn} onClick={() => handleDeletePreset(selectedPresetId)} title="Delete this preset">
-                        🗑
+                        <Icon name="trash" size={14} />
                       </button>
                     )}
                   </div>
@@ -853,7 +854,7 @@ export default function ReportingPage() {
                     disabled={!targetIds.length || exOptionsLoading}
                     onClick={handleLoadExerciseOptions}
                   >
-                    {exOptionsLoading ? "Loading…" : exOptionsLoaded ? "🔄 Reload exercise list" : "🔍 Load exercise list"}
+                    {exOptionsLoading ? "Loading…" : exOptionsLoaded ? <><Icon name="refresh" size={13} style={{ marginRight: 5 }} />Reload exercise list</> : <><Icon name="search" size={13} style={{ marginRight: 5 }} />Load exercise list</>}
                   </button>
                   {!targetIds.length && <div style={s.hint}>Pick at least one athlete first.</div>}
                   {exOptionsError && <div style={s.errorHint}>{exOptionsError}</div>}
@@ -944,7 +945,7 @@ export default function ReportingPage() {
                     disabled={!presetName.trim() || presetSaving}
                     onClick={handleSavePreset}
                   >
-                    {presetSaving ? "Saving…" : "💾 Save"}
+                    {presetSaving ? "Saving…" : <><Icon name="save" size={13} style={{ marginRight: 5 }} />Save</>}
                   </button>
                 </div>
                 {presetError && <div style={s.errorHint}>{presetError}</div>}
@@ -995,7 +996,7 @@ export default function ReportingPage() {
                   disabled={!targetIds.length || previewLoading}
                   onClick={handlePreview}
                 >
-                  {previewLoading ? "Generating…" : `👁 Open ${targetIds.length > 1 ? "the first" : "the"} report - edit, print or email`}
+                  {previewLoading ? "Generating…" : <><Icon name="eye" size={14} style={{ marginRight: 6 }} />{`Open ${targetIds.length > 1 ? "the first" : "the"} report - edit, print or email`}</>}
                 </button>
                 {canExport && (
                   <button
@@ -1007,7 +1008,7 @@ export default function ReportingPage() {
                       ? pdfProgress
                         ? `Building ${Math.min(pdfProgress.done + 1, pdfProgress.total)} of ${pdfProgress.total}…`
                         : "Generating…"
-                      : `📦 Download reports (${targetIds.length || 0}) as ZIP`}
+                      : <><Icon name="download" size={14} style={{ marginRight: 6 }} />{`Download reports (${targetIds.length || 0}) as ZIP`}</>}
                   </button>
                 )}
               </div>
@@ -1024,7 +1025,7 @@ export default function ReportingPage() {
                       disabled={!targetIds.length}
                       onClick={() => setExportOpen(true)}
                     >
-                      📥 Download CSV
+                      <Icon name="download" size={14} style={{ marginRight: 6 }} />Download CSV
                     </button>
                   </div>
                   {!targetIds.length && <div style={s.hint}>Pick at least one athlete first.</div>}
@@ -1138,7 +1139,7 @@ export default function ReportingPage() {
                     </select>
                     {selectedSquadPresetId && (
                       <button style={s.smallGhostBtn} onClick={() => handleDeleteSquadPreset(selectedSquadPresetId)} title="Delete this preset">
-                        🗑
+                        <Icon name="trash" size={14} />
                       </button>
                     )}
                   </div>
@@ -1158,7 +1159,7 @@ export default function ReportingPage() {
                     disabled={!squadPresetName.trim() || squadPresetSaving}
                     onClick={handleSaveSquadPreset}
                   >
-                    {squadPresetSaving ? "Saving…" : "💾 Save"}
+                    {squadPresetSaving ? "Saving…" : <><Icon name="save" size={13} style={{ marginRight: 5 }} />Save</>}
                   </button>
                 </div>
                 <div style={s.hint}>Saved presets also restore the ticked exercise list, once you re-generate for a group.</div>
@@ -1170,7 +1171,7 @@ export default function ReportingPage() {
                 disabled={!squadTargetIds.length || (!squadTtl && !squadE1rm && !squadPowerSpeed && !squadCompletion && !squadCardioHyrox) || squadLoading}
                 onClick={handleGenerateSquad}
               >
-                {squadLoading ? "Generating…" : "🏆 Generate squad report"}
+                {squadLoading ? "Generating…" : <><Icon name="bar-chart" size={14} style={{ marginRight: 6 }} />Generate squad report</>}
               </button>
               {!squadGroupName ? (
                 <div style={s.hint}>Pick a group first.</div>
@@ -1202,7 +1203,7 @@ export default function ReportingPage() {
                     disabled={squadPdfLoading}
                     onClick={handleSquadPrint}
                   >
-                    {squadPdfLoading ? "Generating…" : "🖨 Print / download PDF"}
+                    {squadPdfLoading ? "Generating…" : <><Icon name="printer" size={14} style={{ marginRight: 6 }} />Print / download PDF</>}
                   </button>
                   </span>
                 </div>

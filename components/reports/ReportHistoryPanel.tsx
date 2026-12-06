@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { listSharedReports, revokeSharedReport, getReportSchedule, saveReportSchedule, type SharedReportRow, type ReportSchedule } from "@/lib/data/report-shares";
 import type { ReportOptions } from "@/lib/report-options";
 import { todayISO } from "@/lib/date-utils";
+import Icon from "@/components/ui/Icon";
 
 // Inside the Reports pop-up: the reports already sent to this athlete
 // (copy / withdraw each link) and the report schedule (a reminder every
@@ -81,7 +82,7 @@ export default function ReportHistoryPanel({ athleteId, athleteName, options }: 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6, marginBottom: 14 }}>
       <button style={h.row} onClick={() => setOpen(open === "history" ? null : "history")}>
-        <span>📬 Reports sent{reports && reports.length ? ` (${reports.length})` : ""}</span>
+        <span><Icon name="mail" size={14} style={{ marginRight: 6 }} />Reports sent{reports && reports.length ? ` (${reports.length})` : ""}</span>
         <span style={h.rowMeta}>{activeCount ? `${activeCount} active link${activeCount === 1 ? "" : "s"}` : ""} {open === "history" ? "▲" : "▼"}</span>
       </button>
       {open === "history" && (
@@ -120,7 +121,7 @@ export default function ReportHistoryPanel({ athleteId, athleteName, options }: 
       )}
 
       <button style={h.row} onClick={() => setOpen(open === "schedule" ? null : "schedule")}>
-        <span>⏰ Report schedule</span>
+        <span><Icon name="clock" size={14} style={{ marginRight: 6 }} />Report schedule</span>
         <span style={h.rowMeta}>
           {schedule?.active ? `Every ${schedule.every_weeks} wk · next ${fmt(schedule.next_due)}` : "Off"} {open === "schedule" ? "▲" : "▼"}
         </span>

@@ -11,6 +11,7 @@ import {
 } from "@/lib/help/content";
 import { searchHelp, queryWords, stem } from "@/lib/help/search";
 import SupportAgentChat from "@/components/SupportAgentChat";
+import Icon from "@/components/ui/Icon";
 
 // ── inline **bold** → <strong> ────────────────────────────────────────
 function RichText({ text }: { text: string }) {
@@ -70,14 +71,14 @@ function BlockView({ block }: { block: HelpBlock }) {
     case "tip":
       return (
         <div style={styles.tip}>
-          <span style={styles.calloutIcon}>💡</span>
+          <span style={styles.calloutIcon}><Icon name="lightbulb" size={16} /></span>
           <div><RichText text={block.text} /></div>
         </div>
       );
     case "note":
       return (
         <div style={styles.note}>
-          <span style={styles.calloutIcon}>⚠️</span>
+          <span style={styles.calloutIcon}><Icon name="alert" size={16} /></span>
           <div><RichText text={block.text} /></div>
         </div>
       );
@@ -250,7 +251,7 @@ export default function HelpPage() {
                   setOpenId(null);
                 }}
               >
-                <span style={{ marginRight: 8 }}>{c.icon}</span>
+                <Icon name={c.icon} size={15} style={{ marginRight: 8, color: "var(--mute)" }} />
                 {c.label}
               </button>
             ))}
@@ -258,7 +259,7 @@ export default function HelpPage() {
 
           <div style={styles.articleCol}>
             <h2 style={styles.catHeading}>
-              {HELP_CATEGORIES.find((c) => c.id === activeCat)?.icon}{" "}
+              {(() => { const ic = HELP_CATEGORIES.find((c) => c.id === activeCat)?.icon; return ic ? <Icon name={ic} size={20} style={{ marginRight: 8, color: "var(--mute)" }} /> : null; })()}
               {CATEGORY_LABEL[activeCat]}
             </h2>
             {catArticles.map((art) => {
@@ -328,7 +329,7 @@ function AgentPrompt({ text, onClick }: { text: string; onClick: () => void }) {
     <div style={styles.agentPrompt}>
       {text && <span>{text}</span>}
       <button style={styles.agentBtn} onClick={onClick}>
-        💬 Speak to an agent
+        <Icon name="chat" size={14} style={{ marginRight: 6 }} />Speak to an agent
       </button>
     </div>
   );

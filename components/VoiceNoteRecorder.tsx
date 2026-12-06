@@ -15,6 +15,7 @@
 // callbacks rather than knowing about either.
 
 import { useState, useRef } from "react";
+import Icon from "@/components/ui/Icon";
 
 function getBestMimeType(): string {
   return ["audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
@@ -101,7 +102,7 @@ export default function VoiceNoteRecorder({ upload, onSend, disabled }: Props) {
           onClick={startRecording}
           title="Record a voice note"
         >
-          {phase === "uploading" ? "…" : "🎤"}
+          {phase === "uploading" ? "…" : <Icon name="mic" size={18} />}
         </button>
       )}
       {error && <div style={s.error}>{error}</div>}

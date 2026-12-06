@@ -18,6 +18,7 @@ import { sameExerciseName, exerciseMatchesQuery } from "@/lib/exercise-name-matc
 import SessionNotesBlock from "@/components/SessionNotesBlock";
 import type { LibraryEntry } from "@/types";
 import { defaultDose } from "@/lib/exercise-dose";
+import Icon from "@/components/ui/Icon";
 
 // ── Exported types - used by both modals ──────────────────────────────────────
 
@@ -369,7 +370,7 @@ export default function SessionReviewEditor({
 
       {hasUnresolved && (
         <div style={s.unresolvedBanner}>
-          ⚠️ Link or create unmatched exercises before saving - historical reporting depends on library links
+          <Icon name="alert" size={14} style={{ marginRight: 6 }} />Link or create unmatched exercises before saving - historical reporting depends on library links
         </div>
       )}
 
@@ -409,7 +410,7 @@ export default function SessionReviewEditor({
               value={session.sessionNotes}
               onChange={(v) => onChange(sessions.map((sess, idx) => idx === si ? { ...sess, sessionNotes: v } : sess))}
               label="Session Notes"
-              icon="📋"
+              icon="clipboard"
               placeholder="Nothing detected in the source — type here to add"
               sessionType={session.type}
             />
@@ -428,7 +429,7 @@ export default function SessionReviewEditor({
               value={session.warmupNotes}
               onChange={(v) => onChange(sessions.map((sess, idx) => idx === si ? { ...sess, warmupNotes: v } : sess))}
               label="Warm-up (top of session)"
-              icon="🔥"
+              icon="flame"
               placeholder="Nothing detected in the source — type here to add"
               sessionType={session.type}
               noteKind="warmup"
@@ -520,7 +521,7 @@ export default function SessionReviewEditor({
                         >
                           {entry.name}
                           {entry.video_url && (
-                            <span style={s.pickerVideoTag}>🎥</span>
+                            <span style={s.pickerVideoTag}><Icon name="video" size={12} /></span>
                           )}
                         </button>
                       ))}
@@ -787,7 +788,7 @@ export default function SessionReviewEditor({
               value={session.cooldownNotes}
               onChange={(v) => onChange(sessions.map((sess, idx) => idx === si ? { ...sess, cooldownNotes: v } : sess))}
               label="Cool-down (bottom of session)"
-              icon="🧊"
+              icon="snowflake"
               placeholder="Nothing detected in the source — type here to add"
               sessionType={session.type}
               noteKind="cooldown"

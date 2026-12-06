@@ -135,7 +135,7 @@ export default function TeamSettings({ orgId, role, coachSeatLimit, exportAccess
 
   return (
     <CollapsibleSection
-      title="👥 Team"
+      title="Team"
       subtitle={
         coachSeatLimit != null
           ? `${activeCount} of ${coachSeatLimit} coach seats used`

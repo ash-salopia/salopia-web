@@ -10,6 +10,7 @@ import SessionReviewEditor, {
   type ReviewSession,
 } from "@/components/SessionReviewEditor";
 import type { Session, LibraryEntry } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 type ConvMessage = { role: "user" | "assistant"; content: unknown };
 type Phase = "input" | "parsing" | "review" | "saving";
@@ -349,7 +350,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
         <div style={s.modal} onClick={(e) => e.stopPropagation()}>
 
           <div style={s.header}>
-            <span style={s.title}>📝 Generate sessions from notes</span>
+            <span style={s.title}><Icon name="note" size={16} style={{ marginRight: 8 }} />Generate sessions from notes</span>
             <button style={s.closeBtn} onClick={onClose}>×</button>
           </div>
 
@@ -364,7 +365,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
               <div style={s.uploadRow}>
                 <button style={{ ...s.uploadBtn, opacity: readingFile ? 0.6 : 1, cursor: readingFile ? "not-allowed" : "pointer" }}
                   disabled={readingFile} onClick={() => fileRef.current?.click()}>
-                  📎 Upload .txt, .xlsx, or .pdf
+                  <Icon name="paperclip" size={14} style={{ marginRight: 6 }} />Upload .txt, .xlsx, or .pdf
                 </button>
                 {readingFile && (
                   <span style={s.readingFile}>
@@ -460,7 +461,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
                   style={{ ...s.saveBtn, opacity: hasUnresolved || sessions.length === 0 ? 0.45 : 1, cursor: hasUnresolved ? "not-allowed" : "pointer" }}
                   disabled={hasUnresolved || sessions.length === 0}
                   onClick={handleSave}
-                  title={hasUnresolved ? "Resolve all ⚠️ exercises first" : ""}
+                  title={hasUnresolved ? "Resolve all flagged exercises first" : ""}
                 >
                   ✓ Save {sessions.length} session{sessions.length !== 1 ? "s" : ""} to calendar
                 </button>

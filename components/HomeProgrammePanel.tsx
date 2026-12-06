@@ -14,6 +14,7 @@ import { publishTemplate, unpublishTemplate, updateTemplateDef } from "@/lib/dat
 import { listLibrary } from "@/lib/data/library";
 import type { Template, TemplateDef, ExerciseAlternative, LibraryEntry } from "@/types";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import Icon from "@/components/ui/Icon";
 
 const EXPIRY_OPTIONS: { label: string; days: number | null }[] = [
   { label: "Never", days: null },
@@ -216,7 +217,7 @@ export default function HomeProgrammePanel({ template, onRefresh }: { template: 
                                     saveDefExercises(def, next);
                                   }}
                                 >
-                                  📹 Use "{ex.name}"'s library video
+                                  <Icon name="video" size={13} style={{ marginRight: 5 }} />Use "{ex.name}"'s library video
                                 </button>
                               ) : null;
                             })()}

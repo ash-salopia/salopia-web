@@ -19,6 +19,7 @@
 
 import { useState } from "react";
 import { todayISO } from "@/lib/date-utils";
+import Icon from "@/components/ui/Icon";
 
 // ── Field definitions ─────────────────────────────────────────────────────────
 
@@ -188,7 +189,7 @@ export default function ExportModal({ mode, athleteId, athleteName, athleteIds, 
 
         {/* Header */}
         <div style={s.header}>
-          <span style={s.title}>📥 Export data</span>
+          <span style={s.title}><Icon name="download" size={16} style={{ marginRight: 8 }} />Export data</span>
           <button style={s.closeBtn} onClick={onClose}>×</button>
         </div>
 
@@ -297,7 +298,7 @@ export default function ExportModal({ mode, athleteId, athleteName, athleteIds, 
                 >
                   <div style={{ ...s.checkbox, ...(isOn ? s.checkboxOn : {}) }}>
                     {isOn && "✓"}
-                    {field.locked && isOn && <span style={{ fontSize: 8, marginLeft: 2 }}>🔒</span>}
+                    {field.locked && isOn && <span style={{ marginLeft: 3, display: "inline-flex" }}><Icon name="lock" size={10} /></span>}
                   </div>
                   <div style={{ flex: 1 }}>
                     <div style={s.fieldName}>{field.label}</div>
@@ -322,7 +323,7 @@ export default function ExportModal({ mode, athleteId, athleteName, athleteIds, 
             disabled={downloading}
             onClick={handleDownload}
           >
-            {downloading ? "Preparing…" : `📥 Download ${format.toUpperCase()}`}
+            {downloading ? "Preparing…" : <><Icon name="download" size={14} style={{ marginRight: 6 }} />{`Download ${format.toUpperCase()}`}</>}
           </button>
         </div>
 

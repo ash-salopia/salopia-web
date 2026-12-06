@@ -24,6 +24,7 @@ import { usePlanAllows } from "@/lib/billing/use-plan";
 import { CAPABILITY_MIN_PLAN, type ReportCapability } from "@/lib/billing/entitlements";
 import type { GroupTestSession, TestBenchmark, TestMetric, TestSession } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   groupSession: GroupTestSession;
@@ -216,7 +217,7 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
   return (
     <div ref={menuRef} style={{ position: "relative", display: "inline-block" }}>
       <button style={compact ? st.compactBtn : st.btn} onClick={openMenu}>
-        {busy ? "Loading…" : "📄 Reports ▾"}
+        {busy ? "Loading…" : <><Icon name="file" size={14} style={{ marginRight: 6 }} />Reports ▾</>}
       </button>
 
       {menuOpen && (
@@ -248,7 +249,7 @@ export default function GroupTestReports({ groupSession, sessions, athletes, det
                 disabled={zipBusy || (!locked && !detail)}
               >
                 <span>{it.label}</span>
-                {locked && <span style={st.lockTag}>🔒 {CAPABILITY_MIN_PLAN[it.cap]}</span>}
+                {locked && <span style={st.lockTag}><Icon name="lock" size={11} style={{ marginRight: 3 }} />{CAPABILITY_MIN_PLAN[it.cap]}</span>}
               </button>
             );
           })}
@@ -410,7 +411,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
         <div style={st.modalHead} className="no-print">
           <div style={st.modalTitle}>Squad Testing Summary</div>
           <div style={{ display: "flex", gap: 8 }}>
-            <button style={st.ghostBtn} onClick={print}>🖨 Print / Save PDF</button>
+            <button style={st.ghostBtn} onClick={print}><Icon name="printer" size={14} style={{ marginRight: 6 }} />Print / Save PDF</button>
             <button style={st.closeBtn} onClick={onClose}>✕</button>
           </div>
         </div>

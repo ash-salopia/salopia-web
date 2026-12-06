@@ -51,7 +51,7 @@ function recoveryLine(def: SessionDefLike): string {
   if (config.duration_minutes != null) parts.push(`${config.duration_minutes} min`);
   const itemCount = (config.blocks?.length ?? 0) + (config.checklist_items?.length ?? 0);
   if (itemCount > 0) parts.push(`${itemCount} ${itemCount === 1 ? "item" : "items"}`);
-  if (config.request_feedback) parts.push("📋 feedback");
+  if (config.request_feedback) parts.push("feedback");
   return parts.join(" · ");
 }
 

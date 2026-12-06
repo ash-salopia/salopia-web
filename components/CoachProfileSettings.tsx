@@ -31,7 +31,7 @@ export default function CoachProfileSettings({ coachId, coachName, avatarUrl, on
   };
 
   return (
-    <CollapsibleSection title="👤 Your profile">
+    <CollapsibleSection title="Your profile">
       {error && <div style={s.error}>{error}</div>}
       <div style={s.row}>
         <Avatar name={coachName} avatarUrl={avatarUrl} size={64} />

@@ -7,6 +7,7 @@ import { listReportPresets, saveReportPreset, deleteReportPreset, type ReportPre
 import DateRangePicker from "@/components/reports/DateRangePicker";
 import ReportOptionsForm from "@/components/reports/ReportOptionsForm";
 import ReportHistoryPanel from "@/components/reports/ReportHistoryPanel";
+import Icon from "@/components/ui/Icon";
 
 export { DEFAULT_REPORT_OPTIONS };
 export type { ReportOptions };
@@ -132,7 +133,7 @@ export default function ReportRangeModal({
                 </select>
                 {selectedPresetId && (
                   <button style={styles.smallGhostBtn} onClick={() => handleDeletePreset(selectedPresetId)} title="Delete this preset">
-                    🗑
+                    <Icon name="trash" size={14} />
                   </button>
                 )}
               </div>
@@ -162,7 +163,7 @@ export default function ReportRangeModal({
                 disabled={!presetName.trim() || presetSaving}
                 onClick={handleSavePreset}
               >
-                {presetSaving ? "Saving…" : "💾 Save"}
+                {presetSaving ? "Saving…" : <><Icon name="save" size={13} style={{ marginRight: 5 }} />Save</>}
               </button>
             </div>
             {presetError && <div style={styles.errorHint}>{presetError}</div>}

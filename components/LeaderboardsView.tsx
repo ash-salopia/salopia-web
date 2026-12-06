@@ -5,6 +5,7 @@ import { withLogoTone } from "@/lib/logo-tone";
 import type { LeaderboardBoard, AgeBand, LeaderboardEntry, LbSquad } from "@/lib/leaderboards";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import { brandHeaderHtml, reportCreditFooterHtml } from "@/lib/report-branding";
+import Icon from "@/components/ui/Icon";
 
 const SQUAD_TOP_N = 5;
 const POS_LABELS = ["1st", "2nd", "3rd", "4th", "5th"];
@@ -363,7 +364,7 @@ export default function LeaderboardsView({
             </>
           )}
         </div>
-        <button style={s.printBtn} onClick={printLeaderboards}>🖨 Print / PDF</button>
+        <button style={s.printBtn} onClick={printLeaderboards}><Icon name="printer" size={14} style={{ marginRight: 6 }} />Print / PDF</button>
       </div>
 
       {view === "bands" ? (

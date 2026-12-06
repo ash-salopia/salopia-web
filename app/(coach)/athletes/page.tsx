@@ -22,6 +22,7 @@ import { getOrgSettings } from "@/lib/data/settings";
 import { rtpMeta } from "@/lib/rtp";
 import type { Athlete } from "@/types";
 import LiveGroupCapNotice from "@/components/LiveGroupCapNotice";
+import Icon from "@/components/ui/Icon";
 
 export default function AthletesPage() {
   const router = useRouter();
@@ -404,7 +405,7 @@ export default function AthletesPage() {
                   }}
                   title="Archive"
                 >
-                  📦
+                  <Icon name="archive" size={15} />
                 </button>
               ))}
             </div>

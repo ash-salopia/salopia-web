@@ -10,6 +10,7 @@ import {
   computeZones, estimateMaxHr, masFromTest,
   type ZoneModel, type AerobicProfile,
 } from "@/lib/training-zones";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   athleteId: string;
@@ -69,7 +70,7 @@ export default function AerobicProfileSection({ athleteId, dob, initial, zoneMod
 
   return (
     <div style={{ marginBottom: 28 }}>
-      <div style={s.title}>🫀 Aerobic profile</div>
+      <div style={{ ...s.title, display: "flex", alignItems: "center", gap: 8 }}><Icon name="heart" size={16} style={{ color: "var(--mute)" }} />Aerobic profile</div>
       <p style={s.hint}>
         Sets each athlete&apos;s heart-rate and pace targets for conditioning. Prescribe a
         zone (Z1–Z5) on a Cardio or Hybrid session and the athlete sees the numbers below.

@@ -15,6 +15,7 @@ import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import { useExerciseCatalogue } from "@/lib/use-exercise-catalogue";
 import { addCatalogueToLibrary, type CatalogueExercise } from "@/lib/data/exercise-catalogue";
 import { startTouchReorder } from "@/lib/touch-reorder";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   exercise: SessionExercise;
@@ -420,8 +421,9 @@ export default function ExerciseCard({
             style={styles.historyBtn}
             onClick={(e) => { e.stopPropagation(); setHistoryOpen(true); }}
             title="View history & PB"
+            aria-label="View history & PB"
           >
-            📈
+            <Icon name="trending-up" size={14} />
           </button>
         )}
         {athleteId && exercise.name.trim() && (
@@ -430,7 +432,7 @@ export default function ExerciseCard({
             onClick={(e) => { e.stopPropagation(); setAltPickerOpen(true); }}
             title="Set approved alternative exercises the athlete can swap to"
           >
-            🔀{exercise.alternative_names?.length ? ` ${exercise.alternative_names.length}` : ""}
+            <Icon name="swap" size={14} />{exercise.alternative_names?.length ? ` ${exercise.alternative_names.length}` : ""}
           </button>
         )}
         {exercise.progress === "yes" && (
@@ -445,7 +447,7 @@ export default function ExerciseCard({
         )}
         {exercise.swapped_from && (
           <span style={styles.swappedBadge} title={`Athlete swapped this from "${exercise.swapped_from}"`}>
-            🔀 was &quot;{exercise.swapped_from}&quot;
+            <Icon name="swap" size={12} style={{ marginRight: 4 }} />was &quot;{exercise.swapped_from}&quot;
           </span>
         )}
         {exercise.opted_out && (

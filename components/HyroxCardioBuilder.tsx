@@ -24,6 +24,7 @@ import { saveLibraryEntry } from "@/lib/data/library";
 import LibraryEntryForm from "@/components/LibraryEntryForm";
 import { zoneSummary, type ComputedZone } from "@/lib/training-zones";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import Icon, { type IconName } from "@/components/ui/Icon";
 
 // Z1–Z5 + "Custom" picker. Stores the zone number on the config
 // (cfg.zone / block.zone). When a zone is set the athlete's HR + pace
@@ -66,19 +67,19 @@ const TYPE_LABEL: Record<string, string> = { hyrox: "Hyrox", cardio: "Cardio" };
 
 // ── Type maps (ported from original) ─────────────────────────────────────────
 
-const HYROX_TYPES: Record<string, { label: string; icon: string; desc: string }> = {
-  fixed:    { label: "Fixed Workout",      icon: "🏁", desc: "A set sequence done once through. E.g. Run 800m → Lunges 50m → SkiErg 500m." },
-  cycling:  { label: "Cycling Intervals",  icon: "🔥", desc: "Exercises cycle in order with work/rest. Repeat rounds, then cycle rest." },
-  emom:     { label: "EMOM",              icon: "⏱",  desc: "Every Minute On the Minute. Set what happens each minute across X minutes." },
-  interval: { label: "Intervals",         icon: "🔁",  desc: "Repeated work/rest cycles for one exercise. E.g. 6×500m SkiErg with 90s rest." },
-  circuit:  { label: "Circuit / AMRAP",   icon: "🔄",  desc: "A set of exercises done for rounds or AMRAP in a time cap." },
+const HYROX_TYPES: Record<string, { label: string; icon: IconName; desc: string }> = {
+  fixed:    { label: "Fixed Workout",      icon: "flag", desc: "A set sequence done once through. E.g. Run 800m → Lunges 50m → SkiErg 500m." },
+  cycling:  { label: "Cycling Intervals",  icon: "refresh", desc: "Exercises cycle in order with work/rest. Repeat rounds, then cycle rest." },
+  emom:     { label: "EMOM",              icon: "clock",  desc: "Every Minute On the Minute. Set what happens each minute across X minutes." },
+  interval: { label: "Intervals",         icon: "repeat",  desc: "Repeated work/rest cycles for one exercise. E.g. 6×500m SkiErg with 90s rest." },
+  circuit:  { label: "Circuit / AMRAP",   icon: "list-check",  desc: "A set of exercises done for rounds or AMRAP in a time cap." },
 };
 
-const CARDIO_TYPES: Record<string, { label: string; icon: string; desc: string }> = {
-  continuous:      { label: "Continuous / LSD",   icon: "🏃", desc: "One steady effort. E.g. 60 min easy run @ Z2 / 5:30/km." },
-  threshold:       { label: "Threshold / Tempo",  icon: "🔥", desc: "Sustained effort at or near threshold. E.g. 2×20 min @ threshold." },
-  cardioIntervals: { label: "Intervals / VO2max", icon: "⚡", desc: "Short hard efforts with recovery. E.g. 6×3 min @ 3:50/km, 2 min jog." },
-  overUnder:       { label: "Over-Unders",         icon: "📈", desc: "Alternate below and above threshold. Builds lactate tolerance." },
+const CARDIO_TYPES: Record<string, { label: string; icon: IconName; desc: string }> = {
+  continuous:      { label: "Continuous / LSD",   icon: "activity", desc: "One steady effort. E.g. 60 min easy run @ Z2 / 5:30/km." },
+  threshold:       { label: "Threshold / Tempo",  icon: "flame", desc: "Sustained effort at or near threshold. E.g. 2×20 min @ threshold." },
+  cardioIntervals: { label: "Intervals / VO2max", icon: "zap", desc: "Short hard efforts with recovery. E.g. 6×3 min @ 3:50/km, 2 min jog." },
+  overUnder:       { label: "Over-Unders",         icon: "trending-up", desc: "Alternate below and above threshold. Builds lactate tolerance." },
 };
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -323,7 +324,7 @@ export default function HyroxCardioBuilder({ session, color, library, onTypeChan
           return (
             <button key={key} onClick={() => setType(key)}
               style={{ ...s.hyroxTypeCard, ...(on ? { ...s.hyroxTypeCardOn, borderColor: color } : {}) }}>
-              <span style={{ fontSize: 22 }}>{icon}</span>
+              <Icon name={icon} size={22} strokeWidth={1.6} />
               <span style={{ fontWeight: 700, fontSize: 13 }}>{label}</span>
               {on && <span style={{ fontSize: 11, color, lineHeight: 1.3 }}>{desc}</span>}
             </button>
@@ -1144,7 +1145,7 @@ export function HyroxTimer({ session, color }: { session: Session; color: string
               onKeyDown={e => { if (e.key === "Enter" || e.key === " ") setMuted(m => !m); }}
               style={{ ...s.timerIconBtn, fontSize: 16 }}
             >
-              {muted ? "🔇" : "🔊"}
+              <Icon name={muted ? "volume-x" : "volume"} size={16} />
             </span>
           </div>
           {currentExercise && (

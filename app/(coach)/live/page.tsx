@@ -31,6 +31,7 @@ import { guessLoads } from "@/lib/quick-loads";
 import { resolveIncrements } from "@/lib/load-increments";
 import { bandLabel, bandOf, isBandExercise } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
+import Icon from "@/components/ui/Icon";
 
 const TYPE_META: Record<SessionType, { label: string; color: string; dim: string }> = {
   strength:    { label: "Strength",    color: "#3B8BEB", dim: "#162743" },
@@ -761,7 +762,7 @@ export default function LiveGroupPage() {
             <button style={{ ...s.modeBtn, ...(mode === "starred" ? s.modeBtnActive : {}) }}
               onClick={() => changeMode("starred")}>★ Starred</button>
             <button style={{ ...s.modeBtn, ...(mode === "group" ? s.modeBtnActive : {}) }}
-              onClick={() => changeMode("group")}>👥 Group</button>
+              onClick={() => changeMode("group")}><Icon name="users" size={14} style={{ marginRight: 5 }} />Group</button>
           </div>
           {mode === "group" && groups.length > 0 && (
             <select style={s.groupSelect} value={selGroup || groups[0]}
@@ -773,7 +774,7 @@ export default function LiveGroupPage() {
             <span style={{ fontSize: 12, color: "var(--mute)" }}>No groups set on athletes</span>
           )}
           {mode === "group" && challengesEnabled && (
-            <button style={s.refreshBtn} disabled={control.readOnly} onClick={() => setChallengePanelOpen(true)} title="Launch a challenge">🏆</button>
+            <button style={s.refreshBtn} disabled={control.readOnly} onClick={() => setChallengePanelOpen(true)} title="Launch a challenge" aria-label="Launch a challenge"><Icon name="flag" size={16} /></button>
           )}
           <button style={s.refreshBtn} onClick={load} title="Refresh">↻</button>
         </div>
@@ -804,7 +805,7 @@ export default function LiveGroupPage() {
       )}
       {queue.pending > 0 && (
         <div style={s.queueNote}>
-          ⏳ {queue.pending} change{queue.pending === 1 ? "" : "s"} waiting for a connection — {queue.pending === 1 ? "it'll" : "they'll"} save automatically.
+          <Icon name="hourglass" size={14} style={{ marginRight: 5 }} />{queue.pending} change{queue.pending === 1 ? "" : "s"} waiting for a connection — {queue.pending === 1 ? "it'll" : "they'll"} save automatically.
         </div>
       )}
       {queue.failed.length > 0 && (
@@ -882,12 +883,12 @@ export default function LiveGroupPage() {
                       onClick={() => openSessionNote(activeSess)}
                       title={activeSess.session_notes?.trim() ? "Edit session note" : "Add session note"}
                     >
-                      📝 {activeSess.session_notes?.trim() ? "Session note" : "Add note"}
+                      <Icon name="note" size={14} style={{ marginRight: 5 }} />{activeSess.session_notes?.trim() ? "Session note" : "Add note"}
                     </button>
                   )}
                   {checkinEnabled && (
-                    <button style={s.noteBtn} onClick={() => setCheckInOpen(true)} title="Session check-in">
-                      ✅
+                    <button style={s.noteBtn} onClick={() => setCheckInOpen(true)} title="Session check-in" aria-label="Session check-in">
+                      <Icon name="check-circle" size={15} />
                     </button>
                   )}
                   {activeSess && !multiDay && (
@@ -916,7 +917,7 @@ export default function LiveGroupPage() {
                       onClick={() => openSessionNote(activeSess)}
                       title={activeSess.session_notes?.trim() ? "Edit session note" : "Add session note"}
                     >
-                      📝 {activeSess.session_notes?.trim() ? "Session note" : "Add note"}
+                      <Icon name="note" size={14} style={{ marginRight: 5 }} />{activeSess.session_notes?.trim() ? "Session note" : "Add note"}
                     </button>
                     <button style={s.openBtn}
                       onClick={() => router.push(`/athletes/${activeAthlete.id}/sessions/${activeSess.id}`)}>
@@ -1001,10 +1002,10 @@ export default function LiveGroupPage() {
                               <span style={s.exPrevLine}>Last: {prevLabel}</span>
                             )}
                             {expectedProgress === "yes" && (
-                              <span style={{ ...s.exProgression, ...s.exProgressionUp }}>💡 Marked ready to progress last time</span>
+                              <span style={{ ...s.exProgression, ...s.exProgressionUp }}><Icon name="lightbulb" size={12} style={{ marginRight: 4 }} />Marked ready to progress last time</span>
                             )}
                             {expectedProgress === "no" && (
-                              <span style={{ ...s.exProgression, ...s.exProgressionSame }}>💡 Marked not ready to progress last time</span>
+                              <span style={{ ...s.exProgression, ...s.exProgressionSame }}><Icon name="lightbulb" size={12} style={{ marginRight: 4 }} />Marked not ready to progress last time</span>
                             )}
                             {bestSignal && (
                               <span style={{ ...s.exProgression, ...progressionDirStyle(bestSignal.direction) }}>
@@ -1050,7 +1051,7 @@ export default function LiveGroupPage() {
                                 title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
                                 onClick={() => openExerciseNote(activeSess.id, ex)}
                                 style={{ ...s.thumbBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}>
-                                📝
+                                <Icon name="note" size={14} />
                               </button>
                               <button
                                 title="Athlete could progress this next time"
@@ -1408,7 +1409,7 @@ export default function LiveGroupPage() {
                             <div style={s.thumbRow} onClick={(e) => e.stopPropagation()}>
                               <button title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
                                 onClick={() => openExerciseNote(activeSess.id, ex)}
-                                style={{ ...s.thumbBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}>📝</button>
+                                style={{ ...s.thumbBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}><Icon name="note" size={14} /></button>
                               <button title="Athlete could progress this next time"
                                 onClick={() => handleSetProgress(activeSess.id, ex.id, "yes")}
                                 style={{ ...s.thumbBtn, ...(ex.progress === "yes" ? s.thumbBtnYes : {}) }}>👍</button>

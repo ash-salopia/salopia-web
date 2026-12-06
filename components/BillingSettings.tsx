@@ -120,7 +120,7 @@ export default function BillingSettings({ orgId, role }: Props) {
 
   return (
     <CollapsibleSection
-      title="💳 Billing"
+      title="Billing"
       subtitle="Free during the VIS BUILD beta"
       headerRight={<span style={{ ...s.badge, ...s.badgeTrial }}>Beta</span>}
     >

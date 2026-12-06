@@ -11,6 +11,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState } from "react";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   reps: string;
@@ -80,7 +81,7 @@ export default function RepsTimeField({ reps, time, onChange, inputStyle, labelS
           title={`Switch to ${mode === "time" ? "reps" : "time"}`}
           style={s.toggleBtn}
         >
-          {mode === "time" ? "⏱" : "#"}
+          {mode === "time" ? <Icon name="timer" size={13} /> : "#"}
         </button>
       </div>
       {focused && mode === "reps" && (

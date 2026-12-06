@@ -13,6 +13,7 @@ import OwnVideosDialog from "@/components/OwnVideosDialog";
 import { getMyVideoProvider, standardLibraryMissingCount, addStandardLibraryToMine } from "@/lib/data/exercise-catalogue";
 import type { VideoProvider } from "@/lib/exercise-video/refs";
 import { useIsMobile } from "@/lib/use-is-mobile";
+import Icon from "@/components/ui/Icon";
 
 // entry.types stores "Hyrox" (see LibraryEntryForm's SESSION_TYPES) so
 // every existing library entry's data keeps matching - this only
@@ -169,16 +170,16 @@ export default function LibraryPage() {
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
               {provider && (
                 <button style={styles.ghostBtn} onClick={() => setCatalogueOpen(true)}>
-                  📚 Browse exercise library
+                  <Icon name="search" size={14} style={{ marginRight: 6 }} />Browse exercise library
                 </button>
               )}
               {starterMissing > 0 && (
                 <button style={styles.ghostBtn} disabled={addingStarter} onClick={handleAddStarter} title="Add the VIS BUILD starter exercises you don't have yet - existing exercises aren't changed">
-                  {addingStarter ? "Adding…" : `⭐ Add starter library (${starterMissing})`}
+                  {addingStarter ? "Adding…" : <><Icon name="dumbbell" size={14} style={{ marginRight: 6 }} />{`Add starter library (${starterMissing})`}</>}
                 </button>
               )}
               <button style={styles.ghostBtn} onClick={() => setOwnVideosOpen(true)} title="Replace demo videos on matching exercises with your own (YouTube playlist or uploads)">
-                🎬 Use my own videos
+                <Icon name="video" size={14} style={{ marginRight: 6 }} />Use my own videos
               </button>
               <input
                 ref={fileRef}
@@ -235,7 +236,7 @@ export default function LibraryPage() {
               {provider && (
                 <div style={{ marginTop: 14 }}>
                   <button style={styles.primaryBtn} onClick={() => setCatalogueOpen(true)}>
-                    📚 Start from the exercise library
+                    <Icon name="search" size={14} style={{ marginRight: 6 }} />Start from the exercise library
                   </button>
                 </div>
               )}

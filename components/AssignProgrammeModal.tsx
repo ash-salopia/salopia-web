@@ -21,6 +21,7 @@ import {
 } from "@/lib/data/programmes";
 import { dayOfWeekUTC, nextMondayISO, todayISO } from "@/lib/date-utils";
 import type { Programme } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 type Phase = "input" | "parsing" | "preview" | "saving";
 type InputMode = "visual" | "text" | "voice";
@@ -247,7 +248,7 @@ export default function AssignProgrammeModal({
         <div style={s.modal} onClick={(e) => e.stopPropagation()}>
 
           <div style={s.header}>
-            <span style={s.title}>📅 Assign programme to {athleteName}</span>
+            <span style={s.title}><Icon name="calendar" size={16} style={{ marginRight: 8 }} />Assign programme to {athleteName}</span>
             <button style={s.closeBtn} onClick={onClose}>×</button>
           </div>
 
@@ -269,7 +270,7 @@ export default function AssignProgrammeModal({
                         style={{ ...s.modeBtn, ...(inputMode === m ? s.modeBtnActive : {}) }}
                         onClick={() => setInputMode(m)}
                       >
-                        {m === "visual" ? "🖱️ Pick" : m === "text" ? "⌨️ Type" : "🎤 Voice"}
+                        <Icon name={m === "visual" ? "pointer" : m === "text" ? "keyboard" : "mic"} size={14} style={{ marginRight: 6 }} />{m === "visual" ? "Pick" : m === "text" ? "Type" : "Voice"}
                       </button>
                     ))}
                   </div>
@@ -364,7 +365,7 @@ export default function AssignProgrammeModal({
                       {!voiceRecording ? (
                         <>
                           <p style={s.hint}>Say which programme and when to start.</p>
-                          <button style={s.micBtn} onClick={startVoice}>🎤 Tap to record</button>
+                          <button style={s.micBtn} onClick={startVoice}><Icon name="mic" size={16} style={{ marginRight: 6 }} />Tap to record</button>
                         </>
                       ) : (
                         <>

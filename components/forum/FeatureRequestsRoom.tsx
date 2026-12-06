@@ -13,6 +13,7 @@ import {
   deleteFeatureRequest, updateRequestStatus,
   type FeatureRequest, type RequestSort, type FeatureRequestCategory, type FeatureRequestStatus,
 } from "@/lib/data/feature-requests";
+import Icon from "@/components/ui/Icon";
 
 const CATEGORY_LABEL: Record<FeatureRequestCategory, string> = {
   general: "General", programming: "Programming", testing: "Testing",
@@ -248,7 +249,7 @@ export default function FeatureRequestsRoom() {
                     <div style={styles.cardMeta}>
                       <span>{req.coach?.name ?? "A coach"} · {timeAgo(req.created_at)}</span>
                       <button style={styles.commentToggle} onClick={() => toggleExpanded(req.id)}>
-                        💬 {req.comments.length > 0 ? req.comments.length : "Comment"}
+                        <Icon name="chat" size={13} style={{ marginRight: 4 }} />{req.comments.length > 0 ? req.comments.length : "Comment"}
                       </button>
                       {isAdmin && (
                         <select

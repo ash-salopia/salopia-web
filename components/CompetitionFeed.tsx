@@ -9,6 +9,7 @@
 // ============================================================
 
 import { useState } from "react";
+import Icon from "@/components/ui/Icon";
 
 const REACTION_EMOJIS = ["👍", "💪", "🏆", "🤞", "🔥", "❤️"];
 
@@ -117,7 +118,7 @@ export default function CompetitionFeed({ competitions, athleteId, athleteName, 
     <div style={s.wrap}>
       {/* Header */}
       <div style={s.header}>
-        <div style={s.title}>🏆 Competition Calendar</div>
+        <div style={{ ...s.title, display: "flex", alignItems: "center", gap: 8 }}><Icon name="flag" size={16} style={{ color: "var(--mute)" }} />Competition Calendar</div>
         <button style={s.addBtn} onClick={() => setAdding(v => !v)}>
           {adding ? "Cancel" : "+ Add comp"}
         </button>
@@ -289,7 +290,7 @@ function CompCard({ comp, athleteId, formatDate, daysUntil, onReact, commentText
           </button>
         ))}
         <button style={s.commentToggle} onClick={onToggleComments}>
-          💬 {comp.comments.length > 0 ? comp.comments.length : ""}
+          <Icon name="chat" size={13} /> {comp.comments.length > 0 ? comp.comments.length : ""}
         </button>
       </div>
 

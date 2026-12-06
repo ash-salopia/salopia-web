@@ -31,6 +31,7 @@ import type { Athlete } from "@/types";
 
 import ComingSoonNote from "@/components/ComingSoonNote";
 import PBBadge from "@/components/ui/PBBadge";
+import Icon from "@/components/ui/Icon";
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface Row {
@@ -464,7 +465,7 @@ export default function DashboardPage() {
                       })}
                       title={`Message ${n.athleteName} about this`}
                     >
-                      💬
+                      <Icon name="chat" size={14} />
                     </button>
                     <button
                       style={st.noteDismissBtn}
@@ -489,7 +490,7 @@ export default function DashboardPage() {
           {recentMessages.length > 0 && (
             <div style={st.panel}>
               <div style={st.panelHead}>
-                <span style={{ fontSize: 14, marginRight: -4 }}>💬</span>
+                <Icon name="chat" size={15} style={{ color: "var(--mute)" }} />
                 <span style={st.panelTitle}>Athlete messages</span>
                 <span style={st.panelCount(recentMessages.length)}>{recentMessages.length}</span>
               </div>
@@ -504,7 +505,7 @@ export default function DashboardPage() {
                         {m.athlete?.name ?? "Athlete"} · {formatRelativeTime(m.created_at)}
                       </div>
                       <div style={st.noteText}>
-                        {m.audio_path ? "🎤 Voice note" : m.body}
+                        {m.audio_path ? <><Icon name="mic" size={13} style={{ marginRight: 4 }} />Voice note</> : m.body}
                       </div>
                     </button>
                     <span style={{ alignSelf: "center", flexShrink: 0 }}>
@@ -784,7 +785,7 @@ export default function DashboardPage() {
         <div style={st.overlay} onClick={() => setDmModal(null)}>
           <div style={st.modal} onClick={(e) => e.stopPropagation()}>
             <div style={st.modalHead}>
-              <span style={st.modalTitle}>💬 {dmModal.athleteName}</span>
+              <span style={st.modalTitle}><Icon name="chat" size={15} style={{ marginRight: 6 }} />{dmModal.athleteName}</span>
               <div style={{ display: "flex", gap: 8 }}>
                 <button
                   style={st.modalLink}

@@ -24,6 +24,7 @@ import SessionReviewEditor, {
   type ReviewSession,
 } from "@/components/SessionReviewEditor";
 import type { Session, SessionExercise, LibraryEntry } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 export interface ParsedExercise {
   name: string;
@@ -64,8 +65,8 @@ function getBestMimeType(): string {
 }
 
 const TITLE: Record<Props["mode"], string> = {
-  new: "🎤 New session by voice",
-  add: "🎤 Add exercises by voice",
+  new: "New session by voice",
+  add: "Add exercises by voice",
 };
 
 export default function VoiceSessionModal({
@@ -292,7 +293,7 @@ export default function VoiceSessionModal({
       <div style={s.overlay}>
         <div style={s.modal} onClick={(e) => e.stopPropagation()}>
           <div style={s.header}>
-            <span style={s.title}>{TITLE[mode]}</span>
+            <span style={s.title}><Icon name="mic" size={16} style={{ marginRight: 8 }} />{TITLE[mode]}</span>
             <button style={s.closeBtn} onClick={onClose}>×</button>
           </div>
 
@@ -303,7 +304,7 @@ export default function VoiceSessionModal({
               <p style={s.hint}>
                 Speak your session naturally - exercises, sets, reps, load, rest periods.
               </p>
-              <button style={s.micBtn} onClick={startRecording}>🎤 Tap to record</button>
+              <button style={s.micBtn} onClick={startRecording}><Icon name="mic" size={16} style={{ marginRight: 6 }} />Tap to record</button>
             </div>
           )}
 
@@ -355,7 +356,7 @@ export default function VoiceSessionModal({
                     <button style={s.corrStopBtn} onClick={stopCorrection}>Stop</button>
                   </div>
                 ) : (
-                  <button style={s.corrBtn} onClick={startCorrection}>🎤 Say a correction</button>
+                  <button style={s.corrBtn} onClick={startCorrection}><Icon name="mic" size={14} style={{ marginRight: 6 }} />Say a correction</button>
                 )}
               </div>
 

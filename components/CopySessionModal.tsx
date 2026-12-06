@@ -16,6 +16,7 @@ import {
   endDateFromWeeks,
   type RepeatPattern,
 } from "@/lib/data/sessions";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   sessionId: string;
@@ -131,7 +132,7 @@ export default function CopySessionModal({
               style={{ ...s.modeBtn, ...(mode === m ? s.modeBtnActive : {}) }}
               onClick={() => setMode(m)}
             >
-              {m === "single" ? "📅 Single date" : "🔁 Repeat pattern"}
+              <Icon name={m === "single" ? "calendar" : "repeat"} size={14} style={{ marginRight: 6 }} />{m === "single" ? "Single date" : "Repeat pattern"}
             </button>
           ))}
         </div>

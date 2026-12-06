@@ -5,6 +5,7 @@ import Link from "next/link";
 import { listNoteTemplates, saveNoteTemplate, type NoteTemplate, type NoteCategory } from "@/lib/data/note-templates";
 import NoteCategoryPicker from "@/components/NoteCategoryPicker";
 import { linkify } from "@/lib/linkify";
+import Icon, { type IconName } from "@/components/ui/Icon";
 
 interface Props {
   value: string;
@@ -13,7 +14,7 @@ interface Props {
   readOnly?: boolean;
   sessionType?: string;
   label?: string;
-  icon?: string;
+  icon?: IconName;
   placeholder?: string;
   // Coach note templates are read via the browser Supabase client under
   // RLS, which requires an authenticated coach session — the athlete
@@ -58,7 +59,7 @@ export default function SessionNotesBlock({
   readOnly = false,
   sessionType,
   label = "Session Notes",
-  icon = "",
+  icon,
   placeholder = "Warm-up protocol, coaching cues, drill progressions…",
   enableTemplates = true,
   videoUrl,
@@ -176,7 +177,7 @@ export default function SessionNotesBlock({
     <div style={s.wrap}>
       <button style={s.header} onClick={() => setIsOpen(o => !o)}>
         <span style={s.headerLeft}>
-          {icon && <span style={s.icon}>{icon}</span>}
+          {icon && <span style={{ ...s.icon, color: "var(--mute)", display: "inline-flex" }}><Icon name={icon} size={15} /></span>}
           <span style={s.label}>{label}</span>
           {!isOpen && preview && <span style={s.preview}>{preview}</span>}
           {value && <span style={s.badge}>{lineCount} line{lineCount !== 1 ? "s" : ""}</span>}

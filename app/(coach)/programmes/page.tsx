@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { listProgrammes, deleteProgramme, createProgramme } from "@/lib/data/programmes";
 import type { Programme } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 export default function ProgrammesPage() {
   const router = useRouter();
@@ -119,7 +120,7 @@ export default function ProgrammesPage() {
         <div style={styles.list}>
           {filtered.map((p) => (
             <div key={p.id} style={styles.row} onClick={() => router.push(`/programmes/${p.id}`)}>
-              <div style={styles.rowAvatar}>📆</div>
+              <div style={styles.rowAvatar}><Icon name="calendar" size={16} /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={styles.rowName}>{p.name}</div>
                 <div style={styles.rowMeta}>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Icon from "@/components/ui/Icon";
 
 // "Speak to an agent" / "Need Help?" panel. An AI assistant that answers
 // from the help articles (app/api/support-agent), with 👍/👎 on each
@@ -141,7 +142,7 @@ export default function SupportAgentChat({
                     <div style={s.sources}>
                       {m.sources.map((src) => (
                         <button key={src.id} style={s.sourceBtn} onClick={() => onOpenArticle(src.id)}>
-                          📄 {src.title}
+                          <Icon name="file" size={12} style={{ marginRight: 4 }} />{src.title}
                         </button>
                       ))}
                     </div>
@@ -210,7 +211,7 @@ export default function SupportAgentChat({
           />
         ) : (
           <div style={s.sentBox}>
-            <div style={{ fontSize: 28 }}>✅</div>
+            <div style={{ color: "var(--good)" }}><Icon name="check-circle" size={30} /></div>
             <div style={s.title}>Sent - thanks!</div>
             <div style={s.sub}>We&apos;ll reply to your account email as soon as we can.</div>
             <button style={s.sendBtn} onClick={onClose}>Close</button>

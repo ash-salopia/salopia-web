@@ -1132,7 +1132,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
           onTemplateIdChange={handleNoteTemplateIdChange("warmup_notes_template_id")}
           sessionType={session.type}
           label="Warm-up"
-          icon="🔥"
+          icon="flame"
           videoUrl={(session as any).warmup_video_url ?? ""}
           onVideoUrlChange={handleWarmupVideoUrlChange}
           noteKind="warmup"
@@ -1149,7 +1149,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
           onChange={() => {}}
           readOnly={true}
           label="Athlete's Notes"
-          icon="📝"
+          icon="note"
         />
       )}
 
@@ -1286,7 +1286,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
           onTemplateIdChange={handleNoteTemplateIdChange("cooldown_notes_template_id")}
           sessionType={session.type}
           label="Cool-down"
-          icon="🧊"
+          icon="snowflake"
           videoUrl={(session as any).cooldown_video_url ?? ""}
           onVideoUrlChange={handleCooldownVideoUrlChange}
           noteKind="cooldown"

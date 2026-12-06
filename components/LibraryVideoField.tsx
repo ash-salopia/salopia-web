@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import VideoModal from "@/components/VideoModal";
 import { uploadExerciseVideo } from "@/lib/data/exercise-catalogue";
 import { describeVideo, isDirectVideoFile, parseVideoRef } from "@/lib/exercise-video/refs";
+import Icon from "@/components/ui/Icon";
 
 // The library form's video field (0146). A link is typed as before; a
 // shared-library demo shows as a label rather than its "musclewiki:123"
@@ -64,7 +65,7 @@ export default function LibraryVideoField({
           onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ""; }}
         />
         <button type="button" style={s.link} disabled={!!uploading} onClick={() => fileRef.current?.click()}>
-          {uploading ? uploading : "⬆ Upload my own video"}
+          {uploading ? uploading : <><Icon name="upload" size={13} style={{ marginRight: 5 }} />Upload my own video</>}
         </button>
         {catalogueRef && catalogueRef !== value && (
           <button type="button" style={s.link} onClick={() => onChange(catalogueRef)}>↩ Use the library demo video</button>

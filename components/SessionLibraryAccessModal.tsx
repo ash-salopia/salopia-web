@@ -11,6 +11,7 @@ import { useState, useEffect } from "react";
 import { listTemplates } from "@/lib/data/templates";
 import { listGrantedTemplateIds, grantTemplateAccess, revokeTemplateAccess } from "@/lib/data/session-library";
 import type { Template } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   athleteId: string;
@@ -62,7 +63,7 @@ export default function SessionLibraryAccessModal({ athleteId, athleteName, onCl
     <div style={s.overlay} onClick={onClose}>
       <div style={s.modal} onClick={(e) => e.stopPropagation()}>
         <div style={s.header}>
-          <span style={s.title}>📚 Session Library - {athleteName}</span>
+          <span style={s.title}><Icon name="folder" size={16} style={{ marginRight: 8 }} />Session Library - {athleteName}</span>
           <button style={s.closeBtn} onClick={onClose}>×</button>
         </div>
 

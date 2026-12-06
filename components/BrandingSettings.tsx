@@ -108,11 +108,11 @@ export default function BrandingSettings({ orgId, orgName, tier, branding: initi
 
   return (
     <CollapsibleSection
-      title="🎨 Branding"
+      title="Branding"
       subtitle={isPremium ? "Full white-label branding" : "Your logo and colours, with VIS BUILD attribution"}
       headerRight={
         <div style={{ ...s.tierBadge, background: isPremium ? "#A855F722" : "var(--ink)", color: isPremium ? "#A855F7" : "var(--mute)", border: `1px solid ${isPremium ? "#A855F744" : "var(--line)"}` }}>
-          {isPremium ? "⭐ Premium" : "Standard"}
+          {isPremium ? "Premium" : "Standard"}
         </div>
       }
     >

@@ -15,6 +15,7 @@ import { deleteSession } from "@/lib/data/sessions";
 import { sameExerciseName } from "@/lib/exercise-name-match";
 import { todayISO } from "@/lib/date-utils";
 import type { Session, LibraryEntry } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 interface NewExercise {
   name: string;
@@ -432,7 +433,7 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
                 <button style={{ ...s.modeBtn, ...(inputMode === "text" ? s.modeBtnActive : {}) }}
                   onClick={() => setInputMode("text")}>⌨️ Type</button>
                 <button style={{ ...s.modeBtn, ...(inputMode === "voice" ? s.modeBtnActive : {}) }}
-                  onClick={() => setInputMode("voice")}>🎤 Voice</button>
+                  onClick={() => setInputMode("voice")}><Icon name="mic" size={14} style={{ marginRight: 6 }} />Voice</button>
               </div>
 
               {inputMode === "text" ? (
@@ -452,7 +453,7 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
                 </>
               ) : (
                 <div style={s.centre}>
-                  <button style={s.micBtn} onClick={startVoice}>🎤 Tap to record</button>
+                  <button style={s.micBtn} onClick={startVoice}><Icon name="mic" size={16} style={{ marginRight: 6 }} />Tap to record</button>
                 </div>
               )}
             </>
@@ -509,7 +510,7 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
                         <div key={i} style={{ ...s.changeCard, ...s.deleteSessionCard, ...(accepted.has(i) ? {} : s.changeCardSkipped) }}>
                           <div style={s.changeTop}>
                             <div style={s.changeInfo}>
-                              <div style={s.changeExercise}>🗑 Delete entire session: {change.session_name}</div>
+                              <div style={s.changeExercise}><Icon name="trash" size={14} style={{ marginRight: 6 }} />Delete entire session: {change.session_name}</div>
                               {targetSession?.date && <div style={s.changeSession}>{targetSession.date}</div>}
                               {hasLoggedData && (
                                 <div style={s.deleteWarning}>⚠ This session already has logged data - deleting it deletes that too.</div>
@@ -534,7 +535,7 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
                             <div style={s.changeSession}>{change.session_name}</div>
                             {change.action === "delete" ? (
                               <div style={s.changeDiff}>
-                                <span style={{ ...s.fieldLabel2, color: "#FF6B6B" }}>🗑 Remove</span>
+                                <span style={{ ...s.fieldLabel2, color: "#FF6B6B" }}><Icon name="trash" size={12} style={{ marginRight: 4 }} />Remove</span>
                               </div>
                             ) : change.action === "add" ? (
                               <div style={s.changeDiff}>

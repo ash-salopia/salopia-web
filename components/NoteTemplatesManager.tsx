@@ -16,6 +16,7 @@ import {
 } from "@/lib/data/note-templates";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import NoteCategoryPicker, { CATEGORIES, CATEGORY_LABELS } from "@/components/NoteCategoryPicker";
+import Icon from "@/components/ui/Icon";
 
 export default function NoteTemplatesManager() {
   const [templates, setTemplates] = useState<NoteTemplate[]>([]);
@@ -111,7 +112,7 @@ export default function NoteTemplatesManager() {
     <div style={s.wrap}>
       <div style={s.header}>
         <div>
-          <div style={s.title}>📋 Session Note Templates</div>
+          <div style={{ ...s.title, display: "flex", alignItems: "center", gap: 8 }}><Icon name="clipboard" size={16} style={{ color: "var(--mute)" }} />Session Note Templates</div>
           <div style={s.subtitle}>These appear in the template picker inside Session Notes on any session.</div>
         </div>
         <button style={s.addBtn} onClick={() => { setCreating(true); setEditingId(null); }}>

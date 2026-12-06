@@ -14,6 +14,7 @@ import GroupTestReports from "@/components/GroupTestReports";
 import { todayISO } from "@/lib/date-utils";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 import type { Athlete, TestBattery } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 function fmtDate(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -152,7 +153,7 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
 
           {sessions.length === 0 ? (
             <div style={st.emptyState}>
-              <div style={{ fontSize: 34, marginBottom: 10 }}>📋</div>
+              <div style={{ marginBottom: 10, color: "var(--mute)" }}><Icon name="clipboard" size={34} strokeWidth={1.4} /></div>
               <div style={{ fontSize: 15, fontWeight: 700, color: "var(--text)" }}>No group sessions yet</div>
               <div style={{ fontSize: 13, color: "var(--mute)", marginTop: 4 }}>Start one to test a squad together.</div>
             </div>

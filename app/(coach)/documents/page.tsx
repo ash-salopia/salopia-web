@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { listGroups, listGroupMembers, type Group } from "@/lib/data/groups";
+import Icon from "@/components/ui/Icon";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -37,18 +38,19 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function fileIcon(mimeType: string | null): string {
-  if (!mimeType) return "📄";
-  if (mimeType === "application/pdf") return "📕";
-  if (mimeType.includes("word")) return "📘";
-  if (mimeType.includes("excel") || mimeType.includes("spreadsheet")) return "📗";
-  return "📄";
+// File / link icons for the documents list, tinted by type.
+function fileIcon(mimeType: string | null, size = 22) {
+  const color =
+    mimeType === "application/pdf" ? "#E5484D"
+    : mimeType?.includes("word") ? "#3B8BEB"
+    : mimeType?.includes("excel") || mimeType?.includes("spreadsheet") ? "#3FCF8E"
+    : "var(--mute)";
+  return <Icon name="file" size={size} style={{ color }} />;
 }
 
-function videoIcon(url: string): string {
-  if (url.includes("youtube") || url.includes("youtu.be")) return "▶️";
-  if (url.includes("vimeo")) return "🎬";
-  return "🔗";
+function videoIcon(url: string, size = 22) {
+  const isVideo = url.includes("youtube") || url.includes("youtu.be") || url.includes("vimeo");
+  return <Icon name={isVideo ? "video" : "link"} size={size} style={{ color: isVideo ? "#E5484D" : "var(--mute)" }} />;
 }
 
 function formatDate(iso: string): string {
@@ -349,12 +351,12 @@ export default function DocumentsPage() {
       <div style={s.headRow}>
         <h1 style={s.title}>Documents</h1>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" as const }}>
-          <button style={s.addBtn} onClick={() => setAddMode("file")}>⬆ Upload to athlete</button>
-          <button style={s.addBtn} onClick={() => setAddMode("group-file")}>⬆ Upload to group</button>
-          <button style={s.addBtn} onClick={() => setAddMode("everyone-file")}>⬆ Upload to everyone</button>
-          <button style={s.addBtn} onClick={() => setAddMode("link")}>🔗 Link to athlete</button>
-          <button style={s.addBtn} onClick={() => setAddMode("group-link")}>🔗 Link to group</button>
-          <button style={s.addBtn} onClick={() => setAddMode("everyone-link")}>🔗 Link to everyone</button>
+          <button style={s.addBtn} onClick={() => setAddMode("file")}><Icon name="upload" size={14} style={{ marginRight: 6 }} />Upload to athlete</button>
+          <button style={s.addBtn} onClick={() => setAddMode("group-file")}><Icon name="upload" size={14} style={{ marginRight: 6 }} />Upload to group</button>
+          <button style={s.addBtn} onClick={() => setAddMode("everyone-file")}><Icon name="upload" size={14} style={{ marginRight: 6 }} />Upload to everyone</button>
+          <button style={s.addBtn} onClick={() => setAddMode("link")}><Icon name="link" size={14} style={{ marginRight: 6 }} />Link to athlete</button>
+          <button style={s.addBtn} onClick={() => setAddMode("group-link")}><Icon name="link" size={14} style={{ marginRight: 6 }} />Link to group</button>
+          <button style={s.addBtn} onClick={() => setAddMode("everyone-link")}><Icon name="link" size={14} style={{ marginRight: 6 }} />Link to everyone</button>
         </div>
       </div>
 
@@ -436,11 +438,11 @@ export default function DocumentsPage() {
                 }}
               >
                 {selectedFile ? (
-                  <><div style={{ fontSize: 24 }}>{fileIcon(selectedFile.type)}</div>
+                  <><div>{fileIcon(selectedFile.type, 26)}</div>
                   <div style={{ fontSize: 13, fontWeight: 600, color: "var(--text)" }}>{selectedFile.name}</div>
                   <div style={{ fontSize: 11, color: "var(--mute)" }}>{formatBytes(selectedFile.size)}</div></>
                 ) : (
-                  <><div style={{ fontSize: 24 }}>📄</div>
+                  <><div style={{ color: "var(--mute)" }}><Icon name="upload" size={26} /></div>
                   <div style={{ fontSize: 13, color: "var(--mute)" }}>Click to choose file or drag here</div>
                   <div style={{ fontSize: 11, color: "var(--mute)" }}>PDF, Word, Excel - max 10 MB</div></>
                 )}
@@ -556,7 +558,7 @@ export default function DocumentsPage() {
       {/* ── Doc list ── */}
       {!loading && filteredDocs.length === 0 ? (
         <div style={s.empty}>
-          <div style={{ fontSize: 36, marginBottom: 8 }}>📂</div>
+          <div style={{ marginBottom: 8, color: "var(--mute)" }}><Icon name="folder" size={36} strokeWidth={1.4} /></div>
           <div style={{ fontSize: 15, fontWeight: 600, color: "var(--text)" }}>No documents yet</div>
           <div style={{ fontSize: 13, color: "var(--mute)" }}>Upload files or add video links using the buttons above.</div>
         </div>

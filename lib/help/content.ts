@@ -1,3 +1,4 @@
+import type { IconName } from "@/components/ui/Icon";
 // In-app Help & FAQ content. Pure static data — no backend, no AI.
 // The /help page (app/(coach)/help/page.tsx) renders + searches this array.
 //
@@ -29,23 +30,23 @@ export type HelpCategoryId =
   | "faq"
   | "troubleshooting";
 
-export const HELP_CATEGORIES: { id: HelpCategoryId; label: string; icon: string }[] = [
-  { id: "getting-started", label: "Getting started", icon: "🚀" },
-  { id: "account", label: "Account & login", icon: "🔑" },
-  { id: "athletes", label: "Athletes", icon: "👤" },
-  { id: "sessions", label: "Sessions", icon: "🏋️" },
-  { id: "programmes", label: "Programmes & templates", icon: "📆" },
-  { id: "live", label: "Live coaching", icon: "⭐" },
-  { id: "testing", label: "Testing", icon: "🧪" },
-  { id: "reporting", label: "Reporting", icon: "📊" },
-  { id: "community", label: "Community & messaging", icon: "💬" },
-  { id: "documents-challenges", label: "Documents & challenges", icon: "📁" },
-  { id: "settings", label: "Settings & admin", icon: "⚙️" },
-  { id: "billing", label: "Billing & plans", icon: "💳" },
-  { id: "athlete-app", label: "Your athletes' app", icon: "📱" },
-  { id: "data-privacy", label: "Data & privacy", icon: "🔒" },
-  { id: "faq", label: "Common questions", icon: "❓" },
-  { id: "troubleshooting", label: "Troubleshooting", icon: "🛠️" },
+export const HELP_CATEGORIES: { id: HelpCategoryId; label: string; icon: IconName }[] = [
+  { id: "getting-started", label: "Getting started", icon: "rocket" },
+  { id: "account", label: "Account & login", icon: "key" },
+  { id: "athletes", label: "Athletes", icon: "user" },
+  { id: "sessions", label: "Sessions", icon: "dumbbell" },
+  { id: "programmes", label: "Programmes & templates", icon: "calendar" },
+  { id: "live", label: "Live coaching", icon: "live" },
+  { id: "testing", label: "Testing", icon: "activity" },
+  { id: "reporting", label: "Reporting", icon: "bar-chart" },
+  { id: "community", label: "Community & messaging", icon: "chat" },
+  { id: "documents-challenges", label: "Documents & challenges", icon: "folder" },
+  { id: "settings", label: "Settings & admin", icon: "sliders" },
+  { id: "billing", label: "Billing & plans", icon: "card" },
+  { id: "athlete-app", label: "Your athletes' app", icon: "phone" },
+  { id: "data-privacy", label: "Data & privacy", icon: "lock" },
+  { id: "faq", label: "Common questions", icon: "help" },
+  { id: "troubleshooting", label: "Troubleshooting", icon: "wrench" },
 ];
 
 export type HelpBlock =
@@ -305,7 +306,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["profile", "photo", "avatar", "coach name", "display name"],
     body: [
       { type: "p", text: "At the top of **Settings**, **👤 Your profile** lets you upload or change your photo. Your name is what colleagues see in the Team list and on coach-to-coach comments." },
-      { type: "p", text: "Your own **🔔 Push notifications** preferences (PB alerts, athlete messages) are set here too — they're personal to you, not org-wide." },
+      { type: "p", text: "Your own **Push notifications** preferences (PB alerts, athlete messages) are set here too — they're personal to you, not org-wide." },
     ],
   },
   {
@@ -355,7 +356,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "**★ / ☆** on a card adds or removes the athlete from your **Live group** starred list.",
           "**☆ Clear live group (N)**, top right, unstars everyone at once — shows only once at least one athlete is starred.",
-          "**📦** archives the athlete — they leave your active roster (and free up a seat) but nothing is deleted.",
+          "The **archive** icon archives the athlete — they leave your active roster (and free up a seat) but nothing is deleted.",
           "**Archived (N)** switches to the archived list, where you can **Restore** or permanently delete.",
           "**Export all** downloads a data export for every athlete.",
         ],
@@ -505,7 +506,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "The free-text Group field vs structured Community groups — used in different places.",
     keywords: ["group", "squad", "team", "cohort"],
     body: [
-      { type: "p", text: "**The Group field** on an athlete (free text) drives: Live group's **👥 Group** mode, group filters in Reporting, and \"upload to group\" in Documents." },
+      { type: "p", text: "**The Group field** on an athlete (free text) drives: Live group's **Group** mode, group filters in Reporting, and \"upload to group\" in Documents." },
       { type: "p", text: "**Community groups** (Community → Groups) are structured lists with members. They drive: group **Chat**, and the squad picker used by **Challenges** and Live group's challenge launcher." },
       { type: "tip", text: "It's fine to mirror them — a \"U15 Squad\" Group field value and a \"U15 Squad\" Community group." },
     ],
@@ -528,7 +529,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Archive is reversible. Delete is permanent.",
     keywords: ["archive", "delete", "remove athlete", "restore", "delete password", "can't delete"],
     body: [
-      { type: "p", text: "**Archive** (the **📦** button) hides the athlete from your roster, the Dashboard and every assignment picker. Nothing is deleted. Restore them any time from the **Archived** view. Any coach can archive." },
+      { type: "p", text: "**Archive** (the **archive** icon) hides the athlete from your roster, the Dashboard and every assignment picker. Nothing is deleted. Restore them any time from the **Archived** view. Any coach can archive." },
       { type: "p", text: "**Permanently delete** (the **×** in the Archived view, or **Delete athlete** on their profile) removes the athlete and every session, PB and test result they ever had. It cannot be undone." },
       { type: "note", text: "Deleting is owner-only by default and always asks for your organisation's **delete password**. The owner sets it in **Settings → Coach permissions**, and can switch on **Let coaches delete athletes** there too. Until a password is set, nobody can delete athletes. Undoing a roster import asks for the same password." },
       { type: "tip", text: "Not coaching someone right now? Archive them rather than deleting — you keep all their history and can bring them back later." },
@@ -637,9 +638,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "From the athlete page or a Strength session's toolbar, click **Build · Voice**.",
-          "Click **🎤 Tap to record** and describe the session — exercises, sets, reps, loads. Click **■ Stop recording**.",
+          "Click **Tap to record** and describe the session — exercises, sets, reps, loads. Click **■ Stop recording**.",
           "Wait for **Transcribing…** then **Parsing…**.",
-          "Review the result. Fix or match any exercise the app couldn't link to your Library. You can also click **🎤 Say a correction** to adjust by voice.",
+          "Review the result. Fix or match any exercise the app couldn't link to your Library. You can also click **Say a correction** to adjust by voice.",
           "Click **✓ Save**.",
         ],
       },
@@ -658,7 +659,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "Click **Build · Notes** (athlete page, or a Strength session toolbar).",
-          "**📎 Upload .txt, .xlsx, or .pdf**, or paste your programme text into the box.",
+          "**Upload .txt, .xlsx, or .pdf**, or paste your programme text into the box.",
           "Click **✨ Generate sessions**.",
           "Review. For a multi-week block you'll see each session's name and computed date; set the **Programme start date**.",
           "Type any corrections (e.g. \"session 1 exercise 2 should be 5 sets not 3\") and click **Apply**.",
@@ -703,7 +704,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "Open the athlete → **Manage** → **Modify**.",
-          "Choose **⌨️ Type** or **🎤 Voice** and describe the change — e.g. \"Reduce squat volume by 20% this week\" or \"Delete all lower body sessions this month\".",
+          "Choose **Type** or **Voice** and describe the change — e.g. \"Reduce squat volume by 20% this week\" or \"Delete all lower body sessions this month\".",
           "Click **Analyse changes**.",
           "Review each proposed change as a card. Toggle **✓ Accept** / **✗ Skip** per card (or **Accept all** / **Skip all**). Use **Refine** to tweak further.",
           "Click **✓ Apply … changes**.",
@@ -799,7 +800,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "On the calendar, click the **⧉** button on the session's chip.",
-          "Choose **📅 Single date** (one copy) or **🔁 Repeat pattern**.",
+          "Choose **Single date** (one copy) or **Repeat pattern**.",
           "For a pattern, pick the days (**Mon / Wed / Fri**, **Weekdays**, **Custom days**, etc.) and a duration (**Next X weeks** or a **Date range**). **Custom days** starts with nothing ticked - tap the days you want.",
           "Check the preview list of dates, then **Copy … sessions**.",
         ],
@@ -833,20 +834,20 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "exercise-history",
     category: "sessions",
     title: "See an exercise's history & PB",
-    summary: "The 📈 button on any exercise card.",
+    summary: "The history button (trend line) on any exercise card.",
     keywords: ["history", "past sessions", "exercise log", "previous"],
     body: [
-      { type: "p", text: "Click **📈** on an exercise card (in the builder or Live group) to see the athlete's **Personal Best** for that lift plus every previous session — the peak set and all completed sets." },
+      { type: "p", text: "Click the **history** button (trend line) on an exercise card (in the builder or Live group) to see the athlete's **Personal Best** for that lift plus every previous session — the peak set and all completed sets." },
     ],
   },
   {
     id: "approved-alternatives",
     category: "sessions",
     title: "Set approved alternatives for an exercise",
-    summary: "The 🔀 button on an exercise — the swaps the athlete is allowed to make.",
+    summary: "The swap button on an exercise — the swaps the athlete is allowed to make.",
     keywords: ["alternatives", "swap options", "substitutions", "approved swaps"],
     body: [
-      { type: "p", text: "Click **🔀** on an exercise card, search your Library, and add exercises as chips. Those become the **Coach-approved alternatives** the athlete can pick from if they need to swap that exercise for a session." },
+      { type: "p", text: "Click the **swap** button (two arrows) on an exercise card, search your Library, and add exercises as chips. Those become the **Coach-approved alternatives** the athlete can pick from if they need to swap that exercise for a session." },
       { type: "p", text: "The athlete can also search your whole Library for a swap unless you'd rather they didn't — approved alternatives just make the common swaps one tap." },
     ],
   },
@@ -854,11 +855,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "session-notes",
     category: "sessions",
     title: "Session notes",
-    summary: "The 📋 Session Notes block — visible to the athlete — plus reusable note templates.",
+    summary: "The Session Notes block — visible to the athlete — plus reusable note templates.",
     keywords: ["notes", "coaching cues", "session notes", "note template"],
     body: [
-      { type: "p", text: "Every session has a **📋 Session Notes** block. What you write there is visible to the athlete in their app. Use **Load template ▾** to drop in a saved note template (managed on the Templates page)." },
-      { type: "p", text: "If the athlete adds their own notes, they appear in a read-only **📝 Athlete's Notes** block below yours, and re-flag the session for your review." },
+      { type: "p", text: "Every session has a **Session Notes** block. What you write there is visible to the athlete in their app. Use **Load template ▾** to drop in a saved note template (managed on the Templates page)." },
+      { type: "p", text: "If the athlete adds their own notes, they appear in a read-only **Athlete's Notes** block below yours, and re-flag the session for your review." },
     ],
   },
   {
@@ -978,7 +979,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "The athlete rates the whole session 1–10 once every set is done; it feeds the Training Load report.",
     keywords: ["rpe", "session rpe", "srpe", "effort", "how hard"],
     body: [
-      { type: "p", text: "After the athlete ticks off every set, their app shows **🔥 Session RPE** — a 1–10 scale for how hard the session felt overall. One tap saves it." },
+      { type: "p", text: "After the athlete ticks off every set, their app shows **Session RPE** — a 1–10 scale for how hard the session felt overall. One tap saves it." },
       { type: "p", text: "In the Training Load report, tick **Session RPE** to see the range average, a weekly trend, and a per-session list. Combined with session duration it also drives the **Training load (sRPE)** section." },
     ],
   },
@@ -1088,8 +1089,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["starter library", "standard library", "exercise library", "exercises", "demo videos", "videos", "add starter library", "library"],
     body: [
       { type: "p", text: "New accounts start with the **VIS BUILD starter library**: over 190 exercises across squat and lunge, hinge, upper push and pull, Olympic lifts, jumps, sprints and agility, medicine ball, core, arms, shoulder and knee health, mobility and conditioning. Each has a starting dose (sets, reps, rest) and the right tracking - jump height, box height, sprint times, machine metrics - and most come with a demo video." },
-      { type: "p", text: "Accounts made before the starter library see **⭐ Add starter library** on the **Library** page. It adds only the exercises you don't already have (matched by name, so \"DB Bench Press\" counts as Dumbbell Bench Press) and never changes your existing exercises." },
-      { type: "p", text: "Everything in it is yours to edit: rename an exercise, change its defaults, swap its video for your own with **🎬 Use my own videos**, or delete what you don't use." },
+      { type: "p", text: "Accounts made before the starter library see **Add starter library** on the **Library** page. It adds only the exercises you don't already have (matched by name, so \"DB Bench Press\" counts as Dumbbell Bench Press) and never changes your existing exercises." },
+      { type: "p", text: "Everything in it is yours to edit: rename an exercise, change its defaults, swap its video for your own with **Use my own videos**, or delete what you don't use." },
     ],
   },
   {
@@ -1229,7 +1230,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "Open the athlete → **Manage** → **Assign programme**.",
-          "Choose **🖱️ Pick**, **⌨️ Type** or **🎤 Voice**.",
+          "Choose **Pick**, **Type** or **Voice**.",
           "**Pick**: choose the programme, a **Start date**, and **Session spacing** (original day pattern, or every 1–3 days / weekly).",
           "**Type / Voice**: describe it — e.g. \"Start the 8-week strength programme this coming Monday\". Add \"every other day\" (or similar) only if you want different spacing - otherwise it keeps the programme's own days.",
           "Click through to the **preview** — check the schedule — then **✓ Confirm & schedule … sessions**.",
@@ -1302,7 +1303,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "Click **Live group** in the sidebar.",
-          "Choose **★ Starred** (athletes you've starred) or **👥 Group** (pick a group).",
+          "Choose **★ Starred** (athletes you've starred) or **Group** (pick a group).",
           "Each athlete is a tab across the top. Click a tab to see their session.",
           "Use the session dropdown to switch between today's, the next, or yesterday's session for that athlete.",
           "Click **Open full session →** for the complete builder/timer view.",
@@ -1321,7 +1322,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "steps", items: [
         "Tap a **set dot** to mark it done. On a %1RM exercise this captures the suggested kg.",
         "**✏️** — quick-edit the exercise (swap name, sets, reps/time, rest, load). Strength only.",
-        "**📝** — add a coaching-cue note on the exercise.",
+        "The **note** icon — add a coaching-cue note on the exercise.",
         "**👍** / **👎** — mark whether the athlete could progress this next time. Tap again to clear.",
         "Expand a row for the full per-set editor. Strength: weight, reps/time, bar speed, copy-previous, ＋ Add set. Power/Speed: a box per tracked metric (Load / Reps / Box height per set; Time / Distance / Height / … per rep).",
         "Tap a weight box for **Quick pick** buttons (one step lighter, likely weight, one step heavier, by that athlete's gym). Tap one to log the set - the reps box is then highlighted ready to change. Banded exercises show a **band** picker instead of kg.",
@@ -1345,19 +1346,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "live-challenge",
     category: "live",
     title: "Run a challenge in the room",
-    summary: "The 🏆 button — pick a challenge and squad, log results live, watch the leaderboard.",
+    summary: "The flag button — pick a challenge and squad, log results live, watch the leaderboard.",
     keywords: ["challenge", "leaderboard", "competition", "live challenge"],
     body: [
       {
         type: "steps",
         items: [
-          "In **👥 Group** mode, click **🏆**.",
+          "In **Group** mode, click the **flag** button.",
           "Pick a saved challenge, or **+ New challenge** to build one.",
           "Pick a squad (a Community group).",
           "Enter each athlete's value and click **Save**. The **leaderboard** updates live.",
         ],
       },
-      { type: "note", text: "The **🏆** button only shows if Challenges is enabled in Settings." },
+      { type: "note", text: "The **flag** button only shows if Challenges is enabled in Settings." },
     ],
   },
   {
@@ -1369,7 +1370,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       { type: "steps", items: [
         "In **★ Starred** mode: open an athlete and tap **☆** to star them.",
-        "In **👥 Group** mode: check the group dropdown, and that athletes have that exact group on their Profile.",
+        "In **Group** mode: check the group dropdown, and that athletes have that exact group on their Profile.",
         "Live group only shows sessions dated yesterday through the next seven days — an athlete with nothing scheduled in that window won't appear with a session.",
       ] },
     ],
@@ -1391,7 +1392,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "How many athletes Live group holds, and how many devices can run it at once.",
     keywords: ["limit", "device", "take over", "view only", "take back", "6 athletes", "upgrade", "ipad", "phone", "tablet"],
     body: [
-      { type: "p", text: "**Athletes:** Student and Coach plans hold up to 6 athletes in Live group. Squad and above are unlimited. The limit covers both **★ Starred** and **👥 Group** mode — in Group mode the first 6 athletes (A–Z) show." },
+      { type: "p", text: "**Athletes:** Student and Coach plans hold up to 6 athletes in Live group. Squad and above are unlimited. The limit covers both **★ Starred** and **Group** mode — in Group mode the first 6 athletes (A–Z) show." },
       { type: "p", text: "**Devices at once:** Student and Coach run Live group on 1 device at a time, Squad on 2, Performance and above on many. The count is for your whole subscription — every coach and device together, not per coach." },
       { type: "steps", items: [
         "Open **Live group** when the limit is already in use and you'll see who's running it, e.g. \"Live Group is running on your iPad\" or a colleague's name.",
@@ -1536,7 +1537,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "**Sprint Station** in the sidebar lists everyone with a sprint exercise in that day's programme (add anyone else). Tap a name, pick the sprint, enter times - the load stays set between attempts. Athletes you add stay on that tablet until you press **Clear athletes**. It shows only names and sprint results, so the tablet can be passed round. The **Awaiting check** tab lists athlete-entered sprints to confirm, or mark not yet competent / invalid." },
       { type: "subhead", text: "PBs, progress and reports" },
       { type: "p", text: "Only valid, technically competent sprints count for PBs, and only at the same distance and total sled mass. Reports use checked sprints only: tick **Resisted sprint progress** (Power/Speed options) to add start vs current times, % time improvement at each load, PBs, sled load changes, new competencies, coach comments and development priorities for any date range." },
-      { type: "p", text: "Distances (metres or yards - add any you use, e.g. 30m or 40yd, and pick the main one), the default sled, zones, test loads and youth/adult targets are in **Settings → Resisted Sprints**, or **⚙ Sprint settings** on the Sprint Station and each sprint profile (account owner only). Distances are stored in metres, so velocity is always m/s." },
+      { type: "p", text: "Distances (metres or yards - add any you use, e.g. 30m or 40yd, and pick the main one), the default sled, zones, test loads and youth/adult targets are in **Settings → Resisted Sprints**, or **Sprint settings** on the Sprint Station and each sprint profile (account owner only). Distances are stored in metres, so velocity is always m/s." },
     ],
   },
   {
@@ -1644,7 +1645,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Pick a mode: **Full report + norms** (**Full report** on Student and Coach plans), **Progress only**, or **Raw data export**.",
         "**Ratings** (Squad plan and above) — show **Elite + Population** (default), **Elite youth only**, or **General population only**. This also picks which norm drives the personalised commentary.",
         "With two or more sessions, set **Compare to** — **Previous test**, **Best previous result**, **First test**, or a specific earlier date.",
-        "Full/Progress: click **🖨 Print / Save PDF**. Raw: click **⬇ Download CSV**.",
+        "Full/Progress: click **Print / Save PDF**. Raw: click **⬇ Download CSV**.",
       ] },
       { type: "note", text: "On **Student** and **Coach** plans the report has no norm ratings. Each test still shows the progress table, what it measures and why it matters, and **Your result** explains the change since the previous test (changes under 2% count as normal day-to-day variation). The upgrade note above the report only shows on screen - it's never on a printed, saved or emailed report." },
     ],
@@ -1683,17 +1684,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "group-test-reports",
     category: "testing",
     title: "Group test reports",
-    summary: "The 📄 Reports ▾ menu — athlete reports, squad summary, print-all, ZIP.",
+    summary: "The Reports ▾ menu — athlete reports, squad summary, print-all, ZIP.",
     keywords: ["group report", "squad summary", "batch print", "zip", "reports menu", "tier"],
     body: [
-      { type: "p", text: "From a group session, open **📄 Reports ▾**. Set **Compare to** and **Ratings** (Elite + Population / Elite youth only / General population only) at the top — these apply to whichever report you open — then pick:" },
+      { type: "p", text: "From a group session, open **Reports ▾**. Set **Compare to** and **Ratings** (Elite + Population / Elite youth only / General population only) at the top — these apply to whichever report you open — then pick:" },
       { type: "steps", items: [
         "**Athlete reports** — flick through each athlete's report with Prev/Next.",
         "**Squad summary** — one landscape table: athletes × metrics, RAG-coloured, with Prev / Now / Δ and a squad-average row.",
         "**Print all — combined** — one print document, a page per athlete.",
         "**Download all as PDF ZIP** — one PDF per athlete, zipped.",
       ] },
-      { type: "note", text: "All four are available free while VIS BUILD is in preview. Some may become plan-gated once paid plans launch — a 🔒 tag will show on anything your plan doesn't include." },
+      { type: "note", text: "All four are available free while VIS BUILD is in preview. Some may become plan-gated once paid plans launch — a padlock tag will show on anything your plan doesn't include." },
     ],
   },
   {
@@ -1778,7 +1779,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Click **Generate report** (or use Preview / ZIP — see the next article).",
         ],
       },
-      { type: "tip", text: "Use **🔍 Load exercise list** to hand-pick which lifts appear in trend charts, or leave it to auto-pick." },
+      { type: "tip", text: "Use **Load exercise list** to hand-pick which lifts appear in trend charts, or leave it to auto-pick." },
       { type: "p", text: "Once it's generated, press the red **✕** on any exercise to leave it out, tick **Full detail** for the per-exercise tables, and use **✉️ Email report** to send it - see the articles on each." },
     ],
   },
@@ -1891,7 +1892,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "steps", items: [
         "Open **Reporting → Testing Reports**.",
         "**By athlete**: pick one athlete, several, or a group. Each report uses that athlete's most recent test (athletes with no tests yet are listed and left out).",
-        "Press **📄 Reports ▾**, choose **Compare to** and **Ratings**, then **Athlete reports** (one by one, with Prev / Next), **Squad summary**, **Print all** or **Download all as PDF ZIP**.",
+        "Press **Reports ▾**, choose **Compare to** and **Ratings**, then **Athlete reports** (one by one, with Prev / Next), **Squad summary**, **Print all** or **Download all as PDF ZIP**.",
         "**Group test sessions** lists your testing days - the same Reports menu, reported as of that day.",
       ] },
       { type: "p", text: "Each athlete's report has **✉️ Email report**: it sends a link to the report (and can show it in their app's Reports tab), the same as training reports." },
@@ -1905,7 +1906,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Let athletes ask for a report from their app - you check and send it, or it sends itself.",
     keywords: ["request report", "report request", "ask for report", "auto send", "automatic report", "athlete report"],
     body: [
-      { type: "p", text: "Turn it on in **Settings → Reports → Athletes can request a report**. Athletes then get a **📊 Request a report** button on their app's **Reports** page: they pick the period (last 4, 8 or 12 weeks, or since their last report) and can add a note. One request at a time." },
+      { type: "p", text: "Turn it on in **Settings → Reports → Athletes can request a report**. Athletes then get a **Request a report** button on their app's **Reports** page: they pick the period (last 4, 8 or 12 weeks, or since their last report) and can add a note. One request at a time." },
       { type: "subhead", text: "I check it, then send (default)" },
       { type: "steps", items: [
         "The request appears in your Dashboard's **Recommended actions** as **Report requested**, and coaches who look after that athlete get a push notification.",
@@ -1935,19 +1936,19 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Save a set of report options and reuse it — shared across your org.",
     keywords: ["preset", "save options", "report template"],
     body: [
-      { type: "p", text: "Once your **Metrics** options are set the way you like, use **Save current metrics as a preset** — name it and click **💾 Save**. Load it later from the **Load preset** dropdown. Presets are shared with every coach in your org and also appear in the athlete-page report modal." },
+      { type: "p", text: "Once your **Metrics** options are set the way you like, use **Save current metrics as a preset** — name it and click **Save**. Load it later from the **Load preset** dropdown. Presets are shared with every coach in your org and also appear in the athlete-page report modal." },
     ],
   },
   {
     id: "report-preview-vs-zip",
     category: "reporting",
     title: "Preview one report vs download a ZIP",
-    summary: "👁 Preview / print 1 report, or 📦 Download reports as ZIP for the whole selection.",
+    summary: "Preview / print 1 report, or Download reports as ZIP for the whole selection.",
     keywords: ["preview", "zip", "download", "bulk reports", "pdf", "ai calls"],
     body: [
       { type: "steps", items: [
-        "**👁 Preview / print 1 report** opens the first selected athlete's report in a new tab to check the layout.",
-        "**📦 Download reports (N) as ZIP** builds a PDF for every selected athlete and zips them.",
+        "**Preview / print 1 report** opens the first selected athlete's report in a new tab to check the layout.",
+        "**Download reports (N) as ZIP** builds a PDF for every selected athlete and zips them.",
         "**Draft each Coach's summary with AI** adds the written summary — one extra AI generation per athlete. Leave it off for a quick numbers-only export.",
       ] },
       { type: "note", text: "Charts are disabled in the bulk PDF export to keep it fast and small. Use a single on-screen report if you need the charts." },
@@ -1979,7 +1980,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "**Reporting** → **Squad Report**. Pick a group and a date range.",
           "In **Leaderboards**, tick what to rank: **Total Training Load**, **Estimated 1RM**, **Power / Speed**, **Cardio / Hybrid**, **Session completion**.",
           "For the PDF, tick **per-athlete exercise trend charts** (tonnage / e1RM).",
-          "Click **🏆 Generate squad report**. Boards render on screen; **🖨 Print / download PDF** for the document.",
+          "Click **Generate squad report**. Boards render on screen; **Print / download PDF** for the document.",
         ],
       },
     ],
@@ -2010,7 +2011,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Only completed sets inside the **date range** count.",
         "Sets in **Primer / activation** sessions are excluded.",
         "Check the **Session types** pills in the report options — unticking Strength hides strength work, etc.",
-        "Trend charts auto-pick a limited number of exercises; use **🔍 Load exercise list** to force one in.",
+        "Trend charts auto-pick a limited number of exercises; use **Load exercise list** to force one in.",
       ] },
     ],
   },
@@ -2045,11 +2046,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["community", "social", "feed", "announcements"],
     body: [
       { type: "steps", items: [
-        "**👥 Groups** — structured squads with members (needed for Chat and challenges).",
-        "**📢 Announcements** — post news to everyone or one group.",
-        "**🏆 PB Feed** — recent personal bests, with reactions and comments.",
-        "**🏁 Competitions** — upcoming/past events athletes can react and comment on.",
-        "**💬 Chat** — real-time group chat, per group.",
+        "**Groups** — structured squads with members (needed for Chat and challenges).",
+        "**Announcements** — post news to everyone or one group.",
+        "**PB Feed** — recent personal bests, with reactions and comments.",
+        "**Competitions** — upcoming/past events athletes can react and comment on.",
+        "**Chat** — real-time group chat, per group.",
       ] },
     ],
   },
@@ -2081,11 +2082,11 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "**Community** → **Announcements**.",
-          "Type a **Title** and optional **Message**. Choose **📢 All athletes** or a specific group.",
-          "Tick **📌 Pin** to keep it at the top. Click **Post**.",
+          "Type a **Title** and optional **Message**. Choose **All athletes** or a specific group.",
+          "Tick **Pin** to keep it at the top. Click **Post**.",
         ],
       },
-      { type: "p", text: "Athletes see announcements aimed at them or their groups under **💬 Community** in their app. Delete one with its **Delete** link." },
+      { type: "p", text: "Athletes see announcements aimed at them or their groups under **Community** in their app. Delete one with its **Delete** link." },
     ],
   },
   {
@@ -2095,7 +2096,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "React and comment on your athletes' personal bests.",
     keywords: ["pb feed", "personal best", "reactions", "kudos"],
     body: [
-      { type: "p", text: "**Community** → **🏆 PB Feed** lists recent PBs. Tap **🔥 💪 ⭐ 👏** to react, or **💬** to comment. The Dashboard's **Recent PBs** panel links straight here. The **✕** deletes a PB (with a confirm)." },
+      { type: "p", text: "**Community** → **PB Feed** lists recent PBs. Tap **🔥 💪 ⭐ 👏** to react, or the **comment** button to comment. The Dashboard's **Recent PBs** panel links straight here. The **✕** deletes a PB (with a confirm)." },
       { type: "note", text: "Hidden entirely if Personal Bests is turned off for your org. Athletes who've chosen \"hide my PBs\" don't appear in other athletes' feed, but you still see them." },
     ],
   },
@@ -2106,7 +2107,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Age-banded, boys/girls rankings for testing metrics and picked strength lifts.",
     keywords: ["leaderboard", "leaderboards", "ranking", "rankings", "age band", "age group", "relative strength", "table", "compare athletes"],
     body: [
-      { type: "p", text: "**Settings → Community leaderboards → Enable leaderboards** adds a **🥇 Leaderboards** tab to Community — yours and the athletes'. Off by default." },
+      { type: "p", text: "**Settings → Community leaderboards → Enable leaderboards** adds a **Leaderboards** tab to Community — yours and the athletes'. Off by default." },
       { type: "subhead", text: "What's ranked" },
       { type: "steps", items: [
         "**Testing metrics** — tick the ones you want under Settings (bilateral / per-side metrics can't be ranked and aren't listed). Leave it untouched and every eligible metric is included. Ranked on the best recorded value, using the metric's better-direction.",
@@ -2133,7 +2134,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       {
         type: "steps",
         items: [
-          "**Community** → **🏁 Competitions** → **+ Add**.",
+          "**Community** → **Competitions** → **+ Add**.",
           "Pick the athlete, an **Event name**, date, and optional location/notes. **Save**.",
         ],
       },
@@ -2147,7 +2148,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Manage → Message, or the Dashboard's Athlete messages panel. Text and voice notes.",
     keywords: ["message", "dm", "direct message", "voice note", "chat with athlete"],
     body: [
-      { type: "p", text: "Open a thread from the athlete page (**Manage** → **Message**) or from the Dashboard's **Athlete messages** panel — on the Dashboard it opens as a pop-up so you can read and reply without leaving the page. Tick **✓** on a message to clear it off the Dashboard. The **Session comments** panel has a **💬** button to message the athlete about their note." },
+      { type: "p", text: "Open a thread from the athlete page (**Manage** → **Message**) or from the Dashboard's **Athlete messages** panel — on the Dashboard it opens as a pop-up so you can read and reply without leaving the page. Tick **✓** on a message to clear it off the Dashboard. The **Session comments** panel has a **message** button to message the athlete about their note." },
       { type: "p", text: "There's one thread per athlete, and every coach in your org can see it. Send text or record a voice note. The athlete gets a push notification (if they've enabled it)." },
       { type: "p", text: "On your own messages, **Edit** (text messages) and **Delete** appear under the message. Editing marks it \"edited\"; deleting removes it for everyone, including the athlete." },
     ],
@@ -2170,7 +2171,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Community → Chat, scoped to a Community group. Text and voice notes.",
     keywords: ["group chat", "squad chat", "team chat"],
     body: [
-      { type: "p", text: "**Community** → **💬 Chat**, then pick a group. Messages are real-time for you; athletes see the chat in their app under **Community**. Voice notes are supported." },
+      { type: "p", text: "**Community** → **Chat**, then pick a group. Messages are real-time for you; athletes see the chat in their app under **Community**. Voice notes are supported." },
       { type: "p", text: "Under each of your own messages: **Edit** (text only) and **Delete**. An edited message is marked \"edited\"; a deleted one is removed for the whole group." },
       { type: "note", text: "Chat needs a Community group with members — create one first. You can edit/delete your own messages, not a colleague's or an athlete's." },
     ],
@@ -2253,7 +2254,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Upload files or link URLs to one athlete, a group, or everyone.",
     keywords: ["documents", "files", "pdf", "upload", "share resource", "video link"],
     body: [
-      { type: "p", text: "The **Documents** page has six buttons: **⬆ Upload** or **🔗 Link**, each to an **athlete**, a **group**, or **everyone**." },
+      { type: "p", text: "The **Documents** page has six buttons: **Upload** or **Link**, each to an **athlete**, a **group**, or **everyone**." },
       {
         type: "steps",
         items: [
@@ -2263,7 +2264,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Click **Save** / **Send to group** / **Send to everyone**.",
         ],
       },
-      { type: "p", text: "Athletes see these under **📁 Docs** in their app — **Open** for files, **Watch** for video links." },
+      { type: "p", text: "Athletes see these under **Docs** in their app — **Open** for files, **Watch** for video links." },
       { type: "p", text: "Uploading to a group or everyone still only stores the file once — it's one document shared with several athletes, not a separate copy per athlete." },
       { type: "tip", text: "Changed your mind about who should see something? Click **✎ Access** on any document to add or remove athletes without re-uploading it." },
     ],
@@ -2275,7 +2276,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "PDF, Word and Excel files up to 10 MB. Anything else, use a link.",
     keywords: ["file type", "file size", "10mb", "upload limit", "pdf word excel"],
     body: [
-      { type: "p", text: "Uploads must be PDF, Word (.doc/.docx) or Excel (.xls/.xlsx) and no larger than 10 MB. For videos, images, Google Docs, or big files, use **🔗 Link** and paste the URL instead." },
+      { type: "p", text: "Uploads must be PDF, Word (.doc/.docx) or Excel (.xls/.xlsx) and no larger than 10 MB. For videos, images, Google Docs, or big files, use **Link** and paste the URL instead." },
     ],
   },
   {
@@ -2305,7 +2306,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Click **Save**. Open the challenge to log results per athlete, and see the **Leaderboard**.",
         ],
       },
-      { type: "tip", text: "You can also launch and log challenges live from the **🏆** button in Live group." },
+      { type: "tip", text: "You can also launch and log challenges live from the **flag** button in Live group." },
     ],
   },
   {
@@ -2325,7 +2326,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Coach logs from the challenge page or Live group; athletes can log their own.",
     keywords: ["log challenge", "challenge result", "who logs", "leaderboard entry"],
     body: [
-      { type: "p", text: "Open a challenge and, per athlete in a chosen squad, type the value and **Save**. You can also do this live from Live group's **🏆** button. Athletes can log their own results from **🏆 Challenges** in their app — those are marked as athlete-entered." },
+      { type: "p", text: "Open a challenge and, per athlete in a chosen squad, type the value and **Save**. You can also do this live from Live group's **flag** button. Athletes can log their own results from **Challenges** in their app — those are marked as athlete-entered." },
       { type: "p", text: "The **Leaderboard** ranks by the challenge's direction (higher or lower better), grouped by squad." },
     ],
   },
@@ -2481,7 +2482,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         items: [
           "**Data export** (Settings → Coach permissions): **Owner only** (default), **All coaches** or **Nobody**. This covers bulk downloads - the Export / Export all buttons, Reporting → Download CSV, testing CSVs and report ZIPs. Viewing, printing and emailing a single report still work for everyone.",
           "On **Owner only**, you can let individual coaches download: **Settings → Team → Can download data** on that coach.",
-          "**Coaches can see contact details**: switch off and only you can see or change an athlete's contact email. Other coaches see **🔒 Hidden** on the profile, but can still tick **Send to the saved contact email** when emailing a report - the address is never shown to them.",
+          "**Coaches can see contact details**: switch off and only you can see or change an athlete's contact email. Other coaches see **Hidden** on the profile, but can still tick **Send to the saved contact email** when emailing a report - the address is never shown to them.",
           "**Messaging** per coach: **Settings → Team → Can message athletes**. Off: that coach can't send 1-to-1 messages, group chat messages or announcements, but can still read them. To switch messaging off for athletes or groups instead, use Settings → Messaging.",
           "**Let coaches delete athletes** and the **delete password** are in the same section.",
         ],
@@ -2634,9 +2635,9 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "steps", items: [
         "A **calendar** (Week or Month) with today highlighted and each session as a coloured card.",
         "An **Upcoming sessions** list underneath (next five).",
-        "A nav row: **💬 Community**, **🎯 Goals**, **🏆 Challenges** (if enabled), **📁 Docs**, **📚 Library**.",
-        "A **📝 Weekly Reflection** prompt on the calendar (if enabled) — completable Saturday/Sunday for the current week, any time for a missed past week.",
-        "🎯 **milestone** markers on the calendar for any goal you've flagged to show there.",
+        "A nav row: **Community**, **Goals**, **Challenges** (if enabled), **Docs**, **Library**.",
+        "A **Weekly Reflection** prompt on the calendar (if enabled) — completable Saturday/Sunday for the current week, any time for a missed past week.",
+        "**Milestone** markers on the calendar for any goal you've flagged to show there.",
       ] },
     ],
   },
@@ -2649,7 +2650,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: [
       { type: "steps", items: [
         "Tap the link you sent. It opens straight to their calendar — no sign-up.",
-        "When the **🔔 Turn on notifications?** banner appears, tap **Enable** and allow it.",
+        "When the **Turn on notifications?** banner appears, tap **Enable** and allow it.",
         "iPhone: in Safari, tap Share → **Add to Home Screen**. Android: browser menu → **Install app** / **Add to Home screen**.",
         "Optionally add a photo with the **✎** over the avatar.",
       ] },
@@ -2671,7 +2672,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Per-set schemes (e.g. 5 @ 65% · 5 @ 75% · 5+ @ 85%) show each set's own reps and kg. For banded / assisted exercises they pick the **band** they used instead of typing kg.",
         "**Start Rest Timer** (under an exercise with a rest set by the coach) runs a rest timer with a buzz at the end - in strength and power/speed sessions. Coaches can write rest as 90s, 3min or 1:30.",
         "After an exercise, they answer \"Could you have progressed this next session?\" — **Yes** / **No**.",
-        "At the end, they set a **🔥 Session RPE** (1–10) and can add notes for you.",
+        "At the end, they set a **Session RPE** (1–10) and can add notes for you.",
       ] },
       { type: "p", text: "The **Session summary** screen (shown when they finish, and reachable afterwards) recaps sets, volume and RPE, and — per Strength exercise — the same **▲ / ▼ / ＝ Best** and **Load** \"vs last time\" lines you see in Live group, so the athlete can see how the session moved against their last one." },
       { type: "tip", text: "If the gym signal drops, saves queue up and retry automatically — the athlete sees \"changes waiting for a connection\" rather than losing data." },
@@ -2684,8 +2685,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "For one session only — it doesn't change the programme you set.",
     keywords: ["swap exercise", "skip exercise", "substitute", "alternative", "athlete swap"],
     body: [
-      { type: "p", text: "The **🔀** button on an exercise lets the athlete swap it — for **coach-approved alternatives** or anything from your Library — or **⏭ Skip this exercise**." },
-      { type: "note", text: "This only affects that one session. Their regular programme is untouched, and you'll see a \"🔀 Swapped from …\" or \"⏭ Skipped\" badge on the exercise, plus swapped exercises reset their logged sets." },
+      { type: "p", text: "The **swap** button on an exercise lets the athlete swap it — for **coach-approved alternatives** or anything from your Library — or **⏭ Skip this exercise**." },
+      { type: "note", text: "This only affects that one session. Their regular programme is untouched, and you'll see a \"Swapped from …\" or \"⏭ Skipped\" badge on the exercise, plus swapped exercises reset their logged sets." },
     ],
   },
   {
@@ -2696,7 +2697,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["athlete check in", "readiness", "lock", "unlock session"],
     body: [
       { type: "p", text: "On a session, the athlete taps **✓ Check-in**, answers the four questions, and gets **Today's Recommendations**." },
-      { type: "p", text: "If you've turned on **Lock programme until check-in completed**, today's programmed session is blurred with a **🔒 Complete your check-in to unlock today's session** overlay until they do it." },
+      { type: "p", text: "If you've turned on **Lock programme until check-in completed**, today's programmed session is blurred with a **Complete your check-in to unlock today's session** overlay until they do it." },
     ],
   },
   {
@@ -2706,7 +2707,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "A full-screen 🏆 New PB! celebration, plus their PB history.",
     keywords: ["athlete pb", "celebration", "new pb", "records"],
     body: [
-      { type: "p", text: "When a logged set beats their best, the athlete sees a **🏆 New PB!** card (it auto-dismisses after a few seconds). PBs also show in the exercise history (**📈**) and, unless they've hidden them, on the Community PB Feed. You get a push the moment it happens." },
+      { type: "p", text: "When a logged set beats their best, the athlete sees a **New PB!** card (it auto-dismisses after a few seconds). PBs also show in the exercise history (**📈**) and, unless they've hidden them, on the Community PB Feed. You get a push the moment it happens." },
     ],
   },
   {
@@ -2716,7 +2717,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Announcements, PB feed reactions, group chat, and messaging you.",
     keywords: ["athlete community", "chat", "message coach", "reactions", "voice note"],
     body: [
-      { type: "p", text: "Under **💬 Community** the athlete can read your **Announcements**, react/comment on the **PB Feed**, use **Chat** (their groups), message you directly under **💬 Coach** (text or voice note), and see **Competitions**." },
+      { type: "p", text: "Under **Community** the athlete can read your **Announcements**, react/comment on the **PB Feed**, use **Chat** (their groups), message you directly under **Coach** (text or voice note), and see **Competitions**." },
       { type: "note", text: "Chat and DMs poll every few seconds rather than being truly instant — athletes have no login session for realtime." },
     ],
   },
@@ -2727,13 +2728,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Goals you set plus goals they add; priority stars, target dates, calendar milestones, live progress.",
     keywords: ["goals", "targets", "athlete goals", "goal type", "milestone", "target date"],
     body: [
-      { type: "p", text: "Under **🎯 Goals** the athlete sees goals you've set for them alongside any they add themselves (**+ Add your own goal**). The **⭐** star marks a goal as a priority." },
+      { type: "p", text: "Under **Goals** the athlete sees goals you've set for them alongside any they add themselves (**+ Add your own goal**). The **⭐** star marks a goal as a priority." },
       { type: "p", text: "You set goals from the athlete's page: **Manage** → **Goals**. Goal types: **Exercise** (weight/rep target — progress tracked automatically from logged sets), **Test** (a testing metric — see below), **Weight**, **Time**, and **Other** (free text). Any goal can carry an **Achieve by** date and a priority **tier**." },
       { type: "subhead", text: "Test-result goals" },
       { type: "p", text: "Pick a testing metric the athlete has a result for, and it snapshots their current best as the starting point — e.g. **CMJ 33 cm now → 35 cm target**. The athlete's Goals page then shows **Started → Now → Target** with a progress bar that updates from their next test, respecting whether higher or lower is better for that test." },
       { type: "p", text: "By default only you create test goals; athletes still see the ones you set. Turn on **Settings → Goals → Let athletes set goals from their test results** to let them add their own." },
       { type: "subhead", text: "Calendar milestones" },
-      { type: "p", text: "Any goal with a target date has a **Show as a 🎯 milestone** tick-box. Ticked, the target date shows as a 🎯 marker on the athlete's app calendar **and** on their calendar in your dashboard." },
+      { type: "p", text: "Any goal with a target date has a **Show as a milestone** tick-box. Ticked, the target date shows as a marker on the athlete's app calendar **and** on their calendar in your dashboard." },
     ],
   },
   {
@@ -2743,8 +2744,8 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Extra sessions they can start informally, and the files you've shared.",
     keywords: ["session library", "athlete library", "documents", "extra sessions"],
     body: [
-      { type: "p", text: "Under **📚 Library** the athlete sees any templates you've granted them (athlete page → **Manage** → **Session Library**). Tapping **Start** turns one into a real dated session they can log — separate from their programme, and not shown on the calendar." },
-      { type: "p", text: "Under **📁 Docs** they see the files and links you've shared with them or their group." },
+      { type: "p", text: "Under **Library** the athlete sees any templates you've granted them (athlete page → **Manage** → **Session Library**). Tapping **Start** turns one into a real dated session they can log — separate from their programme, and not shown on the calendar." },
+      { type: "p", text: "Under **Docs** they see the files and links you've shared with them or their group." },
     ],
   },
   {
@@ -2754,7 +2755,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "They opt in on their device; you can't enable it for them.",
     keywords: ["push", "notifications", "reminders", "opt in", "ios home screen"],
     body: [
-      { type: "p", text: "On their first visit the athlete sees a **🔔 Turn on notifications?** banner. In **⚙️ Settings** they can toggle push and choose which reminders they get: session today (with a time picker), evening not-started, evening not-rated, and \"my coach sends me a message\"." },
+      { type: "p", text: "On their first visit the athlete sees a **Turn on notifications?** banner. In **Settings** they can toggle push and choose which reminders they get: session today (with a time picker), evening not-started, evening not-rated, and \"my coach sends me a message\"." },
       { type: "note", text: "You can't turn push on for an athlete — the browser requires them to tap Allow. On iPhone it only works if they've added the link to their Home Screen and open the app from that icon. Reminder times are UK time (not per-athlete timezone yet)." },
     ],
   },
@@ -2765,7 +2766,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "They can hide their PBs and show only their first name. You always see everything.",
     keywords: ["privacy", "hide pbs", "first name only", "anonymity"],
     body: [
-      { type: "p", text: "In **⚙️ Settings** the athlete has **Hide my PBs from the feed** and **Only show my first name** (on PBs, comments, reactions, chat and competitions). New athletes default to first-name-only on." },
+      { type: "p", text: "In **Settings** the athlete has **Hide my PBs from the feed** and **Only show my first name** (on PBs, comments, reactions, chat and competitions). New athletes default to first-name-only on." },
       { type: "note", text: "These only affect what other athletes see. You, as their coach, always see their full name and all their data." },
     ],
   },
@@ -2881,7 +2882,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     keywords: ["delete data", "erase", "right to be forgotten", "remove athlete data", "gdpr erasure"],
     body: [
       { type: "steps", items: [
-        "**Athletes → 📦** archive the athlete, then open **Archived (N)** and use the **×** to permanently delete them and all their sessions.",
+        "**Athletes →** the **archive** icon archives the athlete, then open **Archived (N)** and use the **×** to permanently delete them and all their sessions.",
         `For a documented erasure (e.g. an athlete's formal request), or to remove data from backups, email **${SUPPORT}**.`,
       ] },
       { type: "note", text: "Permanent deletion can't be undone." },
@@ -3371,7 +3372,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Bulk ZIP exports omit charts on purpose. Use a single on-screen/preview report.",
     keywords: ["charts missing", "pdf no charts", "graphs gone", "zip report"],
     body: [
-      { type: "p", text: "The **Download reports as ZIP** export leaves out charts to keep the files small and generation fast. For the full visual report, open it on screen (**Generate report** or **Manage → Reports** on the athlete) or use **👁 Preview / print 1 report** and print that." },
+      { type: "p", text: "The **Download reports as ZIP** export leaves out charts to keep the files small and generation fast. For the full visual report, open it on screen (**Generate report** or **Manage → Reports** on the athlete) or use **Preview / print 1 report** and print that." },
     ],
   },
   {

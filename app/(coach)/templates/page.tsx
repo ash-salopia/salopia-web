@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { listTemplates, deleteTemplate } from "@/lib/data/templates";
 import NoteTemplatesManager from "@/components/NoteTemplatesManager";
 import type { Template } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 export default function TemplatesPage() {
   const router = useRouter();
@@ -80,7 +81,7 @@ export default function TemplatesPage() {
         <div style={styles.list}>
           {filtered.map((t) => (
             <div key={t.id} style={styles.row} onClick={() => router.push(`/templates/${t.id}`)}>
-              <div style={styles.rowAvatar}>📝</div>
+              <div style={styles.rowAvatar}><Icon name="file-text" size={16} /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={styles.rowName}>{t.name}</div>
                 <div style={styles.rowMeta}>

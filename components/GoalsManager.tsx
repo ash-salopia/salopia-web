@@ -11,6 +11,7 @@ import {
 } from "@/lib/data/goals";
 import { listTestMetrics, latestTestValues } from "@/lib/data/testing";
 import type { TestMetric } from "@/types";
+import Icon from "@/components/ui/Icon";
 
 const REP_OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
 const REP_LABELS: Record<number, string> = {
@@ -376,7 +377,7 @@ export default function GoalsManager({ athleteId, athleteName, onClose }: Props)
                     <input type="checkbox" checked={showOnCalendar}
                       onChange={(e) => setShowOnCalendar(e.target.checked)}
                       style={{ accentColor: "var(--accent)" }} />
-                    Show as a milestone (🎯) on {athleteName.split(" ")[0]}&rsquo;s calendar on that date
+                    Show as a milestone on {athleteName.split(" ")[0]}&rsquo;s calendar on that date
                   </label>
                 )}
 
@@ -493,7 +494,7 @@ function GoalRow({ goal, onStar, onDelete, onEdit }: {
             <input type="checkbox" checked={editShowOnCal}
               onChange={(e) => setEditShowOnCal(e.target.checked)}
               style={{ accentColor: "var(--accent)" }} />
-            Show as a 🎯 milestone on the calendar
+            Show as a milestone on the calendar
           </label>
         )}
         <div style={{ display: "flex", gap: 8 }}>
@@ -527,7 +528,7 @@ function GoalRow({ goal, onStar, onDelete, onEdit }: {
         {subtitle && <div style={s.goalSub}>{subtitle}</div>}
         {g.target_date && (
           <div style={s.goalDate}>
-            {g.show_on_calendar ? "🎯 " : ""}Achieve by: {new Date(g.target_date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+            {g.show_on_calendar ? <Icon name="target" size={12} style={{ marginRight: 4 }} /> : null}Achieve by: {new Date(g.target_date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
             {g.show_on_calendar ? " · on calendar" : ""}
           </div>
         )}

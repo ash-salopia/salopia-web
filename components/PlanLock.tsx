@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { featurePlanName, type Feature } from "@/lib/billing/features";
 import { UPGRADE_HREF } from "@/lib/billing/live-group-limits";
+import Icon from "@/components/ui/Icon";
 
 // "Available on the Squad plan" note shown in place of a feature the
 // organisation's plan doesn't include (lib/billing/features.ts).
 export default function PlanLock({ feature, what }: { feature: Feature; what?: string }) {
   return (
     <div style={s.box}>
-      <span style={s.badge}>🔒 {featurePlanName(feature)}</span>
+      <span style={s.badge}><Icon name="lock" size={11} style={{ marginRight: 4 }} />{featurePlanName(feature)}</span>
       <span style={s.text}>
         {what ? `${what} is` : "This is"} available on the {featurePlanName(feature)} plan and above.
       </span>

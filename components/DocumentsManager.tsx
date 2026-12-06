@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import Icon from "@/components/ui/Icon";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -31,18 +32,19 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-function fileIcon(mimeType: string | null): string {
-  if (!mimeType) return "📄";
-  if (mimeType === "application/pdf") return "📕";
-  if (mimeType.includes("word")) return "📘";
-  if (mimeType.includes("excel") || mimeType.includes("spreadsheet")) return "📗";
-  return "📄";
+// File / link icons for the documents list, tinted by type.
+function fileIcon(mimeType: string | null, size = 22) {
+  const color =
+    mimeType === "application/pdf" ? "#E5484D"
+    : mimeType?.includes("word") ? "#3B8BEB"
+    : mimeType?.includes("excel") || mimeType?.includes("spreadsheet") ? "#3FCF8E"
+    : "var(--mute)";
+  return <Icon name="file" size={size} style={{ color }} />;
 }
 
-function videoIcon(url: string): string {
-  if (url.includes("youtube") || url.includes("youtu.be")) return "▶️";
-  if (url.includes("vimeo")) return "🎬";
-  return "🔗";
+function videoIcon(url: string, size = 22) {
+  const isVideo = url.includes("youtube") || url.includes("youtu.be") || url.includes("vimeo");
+  return <Icon name={isVideo ? "video" : "link"} size={size} style={{ color: isVideo ? "#E5484D" : "var(--mute)" }} />;
 }
 
 function formatDate(iso: string): string {
@@ -223,7 +225,7 @@ export default function DocumentsManager({ athleteId, athleteName, onClose }: Pr
         {/* Header */}
         <div style={s.header}>
           <div>
-            <div style={s.headerTitle}>📁 Documents</div>
+            <div style={{ ...s.headerTitle, display: "flex", alignItems: "center", gap: 8 }}><Icon name="folder" size={16} style={{ color: "var(--mute)" }} />Documents</div>
             <div style={s.headerSub}>{athleteName}</div>
           </div>
           <button style={s.closeBtn} onClick={onClose}>✕</button>
@@ -236,10 +238,10 @@ export default function DocumentsManager({ athleteId, athleteName, onClose }: Pr
           <>
             <div style={s.addRow}>
               <button style={s.addBtn} onClick={() => setMode("add-file")}>
-                ⬆ Upload file
+                <Icon name="upload" size={14} style={{ marginRight: 6 }} />Upload file
               </button>
               <button style={s.addBtn} onClick={() => setMode("add-link")}>
-                🔗 Add video link
+                <Icon name="link" size={14} style={{ marginRight: 6 }} />Add video link
               </button>
             </div>
 
@@ -247,7 +249,7 @@ export default function DocumentsManager({ athleteId, athleteName, onClose }: Pr
               <div style={s.empty}>Loading…</div>
             ) : docs.length === 0 ? (
               <div style={s.empty}>
-                <div style={s.emptyIcon}>📂</div>
+                <div style={{ ...s.emptyIcon, color: "var(--mute)" }}><Icon name="folder" size={34} /></div>
                 <div style={s.emptyText}>No documents yet</div>
                 <div style={s.emptyDesc}>
                   Upload PDFs, Word docs, or Excel files, or add links to training videos.
@@ -325,13 +327,13 @@ export default function DocumentsManager({ athleteId, athleteName, onClose }: Pr
             >
               {selectedFile ? (
                 <>
-                  <div style={s.dropIcon}>{fileIcon(selectedFile.type)}</div>
+                  <div style={s.dropIcon}>{fileIcon(selectedFile.type, 28)}</div>
                   <div style={s.dropName}>{selectedFile.name}</div>
                   <div style={s.dropSize}>{formatBytes(selectedFile.size)}</div>
                 </>
               ) : (
                 <>
-                  <div style={s.dropIcon}>📄</div>
+                  <div style={{ ...s.dropIcon, color: "var(--mute)" }}><Icon name="upload" size={28} /></div>
                   <div style={s.dropText}>Click to choose a file or drag it here</div>
                 </>
               )}

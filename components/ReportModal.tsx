@@ -46,6 +46,7 @@ import ComingSoonNote from "@/components/ComingSoonNote";
 import PresentDeck from "@/components/present/PresentDeck";
 import { buildAthleteReviewSlides, useAthleteTesting } from "@/components/present/AthleteReviewSlides";
 import PBBadge from "@/components/ui/PBBadge";
+import Icon from "@/components/ui/Icon";
 function fmtDate(iso: string): string {
   try {
     return new Date(iso + "T00:00:00").toLocaleDateString("en-GB", {
@@ -574,7 +575,7 @@ ${fonts}
             )}
             <div style={{ position: "relative" }}>
               <button style={styles.ghostBtn} onClick={() => setPrintMenuOpen((o) => !o)} aria-haspopup="menu" aria-expanded={printMenuOpen}>
-                🖨 Print / PDF ▾
+                <Icon name="printer" size={14} style={{ marginRight: 6 }} />Print / PDF ▾
               </button>
               {printMenuOpen && (
                 <div style={styles.printMenu} role="menu">
@@ -596,7 +597,7 @@ ${fonts}
               </button>
             )}
             <button style={styles.primaryBtnSmall} onClick={handleCopy}>
-              📋 Copy
+              <Icon name="copy" size={13} style={{ marginRight: 5 }} />Copy
             </button>
             <button style={styles.closeBtn} onClick={onClose}>
               ✕
@@ -786,7 +787,7 @@ ${fonts}
                     {options.e1rm && <div style={styles.metricSubheading}>Total Training Load</div>}
                     <div style={styles.highlightsGrid}>
                       <div>
-                        <div style={styles.highlightHeading}>🚀 Top progressed</div>
+                        <div style={styles.highlightHeading}><Icon name="trending-up" size={14} style={{ marginRight: 6 }} />Top progressed</div>
                         {topProgressed.length === 0 && <div style={styles.highlightEmpty}>Not enough data yet.</div>}
                         {topProgressed.map((e) => (
                           <div key={e.name} style={styles.highlightRow}>
@@ -796,7 +797,7 @@ ${fonts}
                         ))}
                       </div>
                       <div>
-                        <div style={styles.highlightHeading}>🔍 Worth a review</div>
+                        <div style={styles.highlightHeading}><Icon name="search" size={14} style={{ marginRight: 6 }} />Worth a review</div>
                         {toReview.length === 0 && <div style={styles.highlightEmpty}>Not enough data yet.</div>}
                         {toReview.map((e) => (
                           <div key={e.name} style={styles.highlightRow}>
@@ -813,7 +814,7 @@ ${fonts}
                     {options.ttl && <div style={styles.metricSubheading}>Estimated 1RM</div>}
                     <div style={styles.highlightsGrid}>
                       <div>
-                        <div style={styles.highlightHeading}>🚀 Top progressed</div>
+                        <div style={styles.highlightHeading}><Icon name="trending-up" size={14} style={{ marginRight: 6 }} />Top progressed</div>
                         {strength.topProgressed.length === 0 && (
                           <div style={styles.highlightEmpty}>Not enough data yet.</div>
                         )}
@@ -825,7 +826,7 @@ ${fonts}
                         ))}
                       </div>
                       <div>
-                        <div style={styles.highlightHeading}>🔍 Worth a review</div>
+                        <div style={styles.highlightHeading}><Icon name="search" size={14} style={{ marginRight: 6 }} />Worth a review</div>
                         {strength.toReview.length === 0 && (
                           <div style={styles.highlightEmpty}>Not enough data yet.</div>
                         )}

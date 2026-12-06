@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import Icon from "@/components/ui/Icon";
 
 // After Stripe Checkout. Confirms the payment with the server (which
 // fulfils it if the webhook hasn't yet) and hands over the training-app
@@ -50,13 +51,13 @@ export default function StoreThanks() {
       <div style={s.card}>
         {!result ? (
           <>
-            <div style={s.big}>⏳</div>
+            <div style={{ ...s.big, color: "var(--mute)" }}><Icon name="hourglass" size={44} strokeWidth={1.5} /></div>
             <h1 style={s.title}>Confirming your payment…</h1>
             <p style={s.text}>This only takes a moment.</p>
           </>
         ) : result.status === "paid" ? (
           <>
-            <div style={s.big}>✅</div>
+            <div style={{ ...s.big, color: "#3FCF8E" }}><Icon name="check-circle" size={44} strokeWidth={1.5} /></div>
             <h1 style={s.title}>You&apos;re in!</h1>
             <p style={s.text}>
               <b>{result.programmeTitle}</b> is waiting in your training app. Open it, go to <b>My Programmes</b> and press <b>Start</b> when
@@ -71,13 +72,13 @@ export default function StoreThanks() {
           </>
         ) : result.status === "pending" ? (
           <>
-            <div style={s.big}>⏳</div>
+            <div style={{ ...s.big, color: "var(--mute)" }}><Icon name="hourglass" size={44} strokeWidth={1.5} /></div>
             <h1 style={s.title}>Payment still processing</h1>
             <p style={s.text}>Your payment is taking a little longer to confirm. You&apos;ll get an email with your app link as soon as it does.</p>
           </>
         ) : (
           <>
-            <div style={s.big}>⚠️</div>
+            <div style={{ ...s.big, color: "#F59E0B" }}><Icon name="alert" size={44} strokeWidth={1.5} /></div>
             <h1 style={s.title}>We couldn&apos;t complete your purchase</h1>
             <p style={s.text}>{result.reason?.includes("SEAT") ? "The coach can't take new athletes right now." : "Something went wrong setting up your programme."} If you were charged, it has been refunded in full.</p>
           </>

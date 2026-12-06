@@ -12,6 +12,7 @@ import PlanLock from "@/components/PlanLock";
 import { usePlanAllows } from "@/lib/billing/use-plan";
 import type { TestSession, TestMetric, TestBenchmark } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
+import Icon from "@/components/ui/Icon";
 
 function fmtShortDate(iso: string) {
   return new Date(iso + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
@@ -181,7 +182,7 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
 
         {mode === "csv" ? (
           <div style={s.csvPane}>
-            <div style={{ fontSize: 40 }}>📄</div>
+            <div style={{ color: "var(--mute)" }}><Icon name="file" size={40} strokeWidth={1.4} /></div>
             <div style={s.csvTitle}>Export raw testing data</div>
             <div style={s.csvDesc}>
               Downloads every logged trial across {sessions.length} test session{sessions.length !== 1 ? "s" : ""} as a CSV —
@@ -206,7 +207,7 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
               {athlete.id && view.latestSession && (
                 <button style={s.ghostBtn} onClick={openEmail}>✉️ Email report</button>
               )}
-              <button style={s.ghostBtn} onClick={() => printReport(`${athlete.name} - Testing Report`)}>🖨 Print / Save PDF</button>
+              <button style={s.ghostBtn} onClick={() => printReport(`${athlete.name} - Testing Report`)}><Icon name="printer" size={14} style={{ marginRight: 6 }} />Print / Save PDF</button>
             </div>
             {emailOpen && athlete.id && (
               <EmailReportDialog

@@ -8,6 +8,7 @@
 // athlete side (no auth session to identify the caller otherwise).
 
 import { useEffect, useState } from "react";
+import Icon from "@/components/ui/Icon";
 
 interface Props {
   audioPath: string;
@@ -37,12 +38,12 @@ export default function VoiceNotePlayer({ audioPath, durationSeconds, token, isM
   }, [audioPath, token]);
 
   if (error) {
-    return <div style={{ ...s.wrap, color: isMe ? "#0a1420cc" : "var(--mute)" }}>🎤 Voice note unavailable</div>;
+    return <div style={{ ...s.wrap, color: isMe ? "#0a1420cc" : "var(--mute)" }}><Icon name="mic" size={13} style={{ marginRight: 4 }} />Voice note unavailable</div>;
   }
 
   return (
     <div style={s.wrap}>
-      <span style={{ fontSize: 16 }}>🎤</span>
+      <span style={{ display: "inline-flex" }}><Icon name="mic" size={16} /></span>
       {url ? (
         <audio controls src={url} style={s.audio} />
       ) : (

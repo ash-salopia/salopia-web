@@ -10,6 +10,7 @@ import {
 } from "@/lib/data/forum";
 import FeatureRequestsRoom from "@/components/forum/FeatureRequestsRoom";
 import ThreadView from "@/components/forum/ThreadView";
+import Icon from "@/components/ui/Icon";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -269,14 +270,14 @@ export default function ForumPage() {
                       {threads.map((t) => (
                         <button key={t.id} style={st.threadRow} onClick={() => setUrl({ thread: t.id })}>
                           <div style={st.threadTop}>
-                            {t.pinned && <span style={st.pin}>📌</span>}
+                            {t.pinned && <span style={st.pin} title="Pinned"><Icon name="pin" size={13} /></span>}
                             {t.jc_source_type && <span style={st.jcChip}>{JC_SOURCE_LABEL[t.jc_source_type]}</span>}
                             <span style={st.threadTitle}>{t.title}</span>
                           </div>
                           <div style={st.threadMeta}>
                             <span>{t.coach?.name ?? "A coach"} · {timeAgo(t.last_activity_at)}</span>
                             <span>▲ {t.votes.length}</span>
-                            <span>💬 {t.replyCount}</span>
+                            <span><Icon name="chat" size={13} style={{ marginRight: 4 }} />{t.replyCount}</span>
                           </div>
                         </button>
                       ))}
