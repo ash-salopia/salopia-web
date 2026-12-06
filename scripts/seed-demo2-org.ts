@@ -4,7 +4,7 @@
 //
 //   Freya Collins    programme expired (last session 3 days ago)
 //   Ellie Robertson  one session comment
-//   Marcus Bell      one athlete message
+//   Marcus Bell      one athlete message (+ notes on his own sessions)
 //   Priya Shah       below 70% this week (+ report due)
 //   Callum Wright    below 70% this week (+ poor check-in today)
 //   Jordan Hayes     on track, PBs this week (+ test week due)
@@ -366,6 +366,24 @@ async function main() {
       }).eq("id", latestDone.id), "session comment");
     }
     if (spec.role === "message") {
+      // Notes on his last three sessions for his own athlete dashboard -
+      // already read, so the coach Dashboard keeps just Ellie's comment.
+      const recent = await must(sb.from("sessions").select("id, name").eq("athlete_id", athlete.id).lte("date", today).order("date", { ascending: false }).limit(3), "recent sessions") as { id: string; name: string }[];
+      const notes: Record<string, { text: string; reaction: string | null }> = {
+        "Upper A": { text: "Bench felt strong today - last set of 5 moved really well. Ready to go up next week 💪", reaction: "up" },
+        "Full Body Power": { text: "Legs were heavy after Saturday's match, took the box jumps a bit easier.", reaction: null },
+        "Lower A": { text: "Squats felt smooth, RDLs a bit tight in the hamstrings but fine once warm.", reaction: "up" },
+      };
+      for (let i = 0; i < recent.length; i++) {
+        const note = notes[recent[i].name];
+        if (!note) continue;
+        await must(sb.from("sessions").update({
+          athlete_notes: note.text,
+          athlete_notes_acknowledged: true,
+          ...(note.reaction ? { athlete_notes_reaction: note.reaction, athlete_notes_reaction_by: COACH_NAME, athlete_notes_reacted_at: new Date(now - (i + 1) * 20 * 3600e3).toISOString() } : {}),
+        }).eq("id", recent[i].id), "Marcus notes");
+      }
+
       await must(sb.from("direct_messages").insert({
         organisation_id: orgId, athlete_id: athlete.id, sender_type: "athlete", sender_id: athlete.id,
         sender_name: spec.name, body: "Hi coach, our match has moved to Saturday - can I swap Friday's session to Thursday?",
