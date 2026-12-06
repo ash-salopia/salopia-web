@@ -35,6 +35,19 @@ node scripts/seed-rir-demo.js            # "Priya Anand (RIR)" — fixed 1RMs + 
                                          #   placeholder shows live
 ```
 
+## `seed-demo-report-presets.mjs`
+
+Saved report presets on the demo account so a demo is "athlete -> Reports
+-> pick preset -> Generate": **Strength** (Jake Morrison), **VBT** (Marcus
+Webb), **Speed & power** (any sprint athlete, e.g. Ava Thompson), **Cardio
+& hybrid** (Marcus Vale), **Return to play** (Rico Alvarez) and **Full
+report** (Noah Patel / Jake Morrison). Upserts by name - the coach's own
+presets are never touched. Safe to re-run.
+
+```bash
+node --import tsx scripts/seed-demo-report-presets.mjs
+```
+
 ## `seed-demo-vbt.js`
 
 Keeps "Marcus Webb (VBT)" showing bar-speed data: from 1 Sep 2026 on it
