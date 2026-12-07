@@ -10,7 +10,7 @@
 // file only lays the numbers out.
 
 import { logoBacking } from "@/lib/logo-tone";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, groupRowsByMetric, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
@@ -125,14 +125,14 @@ export default function TestReportBody({
               </tr>
             </thead>
             <tbody>
-              {ratedRows.map(({ metric, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
+              {ratedRows.map(({ metric, key, label, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
                 const lower = metric.better_direction === "lower";
                 const delta = prev !== null ? latest - prev : null;
                 const improved = delta !== null ? (lower ? delta < 0 : delta > 0) : null;
                 return (
-                  <tr key={metric.id} style={s.tr}>
+                  <tr key={key} style={s.tr}>
                     <td style={{ ...s.td, textAlign: "left", fontWeight: 700 }}>
-                      {metric.name}
+                      {label}
                       {full && sparse && <span style={s.sparseMark} title="Limited research data for this age group">*</span>}
                     </td>
                     {compare
@@ -184,7 +184,7 @@ export default function TestReportBody({
               <div style={s.asymNote}>
                 {metric.screening_only
                   ? "Shown for asymmetry screening only — no published youth norms exist for this test. "
-                  : `Rated on the better ${isSingleLeg(metric) ? "leg" : "side"} in the table above. `}
+                  : `Each ${isSingleLeg(metric) ? "leg" : "side"} is rated separately in the table above. `}
                 {isSingleLeg(metric)
                   ? <>Asymmetry benchmarks: &lt;10% normal, 10–15% monitor, &gt;15% clinical concern (Donskov et al. 2021).</>
                   : <>Asymmetry guide: &lt;10% normal, 10–15% monitor, &gt;15% worth a closer look.</>}
@@ -195,14 +195,20 @@ export default function TestReportBody({
           {full && (
             <>
               <div data-section-title="true" style={{ ...s.sectionHeader, background: accent }}>Test Explanations &amp; Personalised Commentary</div>
-              {ratedRows.map((row) => {
-                const { metric } = row;
-                const rag = scopeRag(row) as RagStatus | null;
-                const commentary = row.zone ? row.zone.commentary
-                  : locked ? progressCommentary(metric, row.latest, row.prev, compare?.label ?? null)
-                  : ragCommentary(metric, rag);
-                const tint = row.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null;
-                if (!metric.what_it_measures && !commentary) return null;
+              {groupRowsByMetric(ratedRows).map((rows) => {
+                const { metric } = rows[0];
+                // One "your result" line per side for a per-side test; just
+                // one when both sides read the same.
+                const results = rows.map((row) => {
+                  const rag = scopeRag(row) as RagStatus | null;
+                  const text = row.zone ? row.zone.commentary
+                    : locked ? progressCommentary(metric, row.latest, row.prev, compare?.label ?? null)
+                    : ragCommentary(metric, rag);
+                  return { side: row.side, text, tint: row.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null };
+                }).filter((x) => x.text);
+                const same = results.length > 1 && results.every((x) => x.text === results[0].text);
+                const shown = same ? [{ ...results[0], side: undefined }] : results;
+                if (!metric.what_it_measures && !shown.length) return null;
                 return (
                   <div key={metric.id} style={s.explainBlock} data-keep="true">
                     <div style={{ ...s.explainName, color: accent, background: `${accent}18` }}>{metric.name.toUpperCase()}</div>
@@ -212,11 +218,11 @@ export default function TestReportBody({
                     {metric.why_it_matters && (
                       <div style={s.explainRow}><span style={{ ...s.explainLabel, color: accent }}>WHY IT MATTERS</span><span>{metric.why_it_matters}</span></div>
                     )}
-                    {commentary && (
-                      <div style={{ ...s.explainRow, background: tint ? tint + "18" : "transparent" }}>
-                        <span style={{ ...s.explainLabel, color: accent }}>YOUR RESULT</span><span>{commentary}</span>
+                    {shown.map((x) => (
+                      <div key={x.side ?? "all"} style={{ ...s.explainRow, background: x.tint ? x.tint + "18" : "transparent" }}>
+                        <span style={{ ...s.explainLabel, color: accent }}>{x.side ? `YOUR RESULT - ${x.side.toUpperCase()}` : same ? "YOUR RESULT - BOTH SIDES" : "YOUR RESULT"}</span><span>{x.text}</span>
                       </div>
-                    )}
+                    ))}
                   </div>
                 );
               })}

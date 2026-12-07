@@ -368,19 +368,21 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
     [athletes, historyFor, metrics, benchmarksByMetric, compareTo, normsOn]
   );
 
-  const ratedRow = (athleteId: string, metricId: string): TestReportRatedRow | undefined =>
-    views.get(athleteId)?.ratedRows.find((r) => r.metric.id === metricId);
+  // Columns are per rated row key: a per-side test (Side Plank, Grip...)
+  // gets a Left and a Right column.
+  const ratedRow = (athleteId: string, key: string): TestReportRatedRow | undefined =>
+    views.get(athleteId)?.ratedRows.find((r) => r.key === key);
 
   // Columns = metrics anyone has a rated result for, grouped.
   const { ratedMetrics, screenMetrics } = useMemo(() => {
-    const rated = new Map<string, TestMetric>();
+    const rated = new Map<string, { key: string; label: string; metric: TestMetric }>();
     const screen = new Map<string, TestMetric>();
     for (const v of views.values()) {
-      for (const r of v.ratedRows) rated.set(r.metric.id, r.metric);
+      for (const r of v.ratedRows) rated.set(r.key, { key: r.key, label: r.label, metric: r.metric });
       for (const r of v.asymmetryRows) screen.set(r.metric.id, r.metric);
     }
     return {
-      ratedMetrics: sortByMetricGroup([...rated.values()], (m) => m.name),
+      ratedMetrics: sortByMetricGroup([...rated.values()], (c) => c.label),
       screenMetrics: sortByMetricGroup([...screen.values()], (m) => m.name),
     };
   }, [views]);
@@ -390,8 +392,8 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
     const vals = nums.filter((v): v is number => v != null);
     return vals.length ? vals.reduce((x, y) => x + y, 0) / vals.length : null;
   };
-  const columnMean = (metricId: string) => mean(athletes.map((a) => ratedRow(a.id, metricId)?.latest));
-  const columnPrevMean = (metricId: string) => mean(athletes.map((a) => ratedRow(a.id, metricId)?.prev));
+  const columnMean = (key: string) => mean(athletes.map((a) => ratedRow(a.id, key)?.latest));
+  const columnPrevMean = (key: string) => mean(athletes.map((a) => ratedRow(a.id, key)?.prev));
 
   const print = () => {
     const el = document.getElementById("squad-summary-content");
@@ -438,15 +440,15 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                     <>
                       <tr>
                         <th rowSpan={2} style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
-                        {ratedMetrics.map((m) => (
-                          <th key={m.id} colSpan={3} style={{ ...st.sTh, ...st.sThGroup }}>
-                            {m.name}<div style={st.sThUnit}>{m.unit}</div>
+                        {ratedMetrics.map((c) => (
+                          <th key={c.key} colSpan={3} style={{ ...st.sTh, ...st.sThGroup }}>
+                            {c.label}<div style={st.sThUnit}>{c.metric.unit}</div>
                           </th>
                         ))}
                       </tr>
                       <tr>
-                        {ratedMetrics.map((m) => (
-                          <Fragment key={m.id}>
+                        {ratedMetrics.map((c) => (
+                          <Fragment key={c.key}>
                             <th style={{ ...st.sTh, ...st.sThSub, ...st.sThGroup }}>{COMPARE_SHORT[compareTo]}</th>
                             <th style={{ ...st.sTh, ...st.sThSub }}>Now</th>
                             <th style={{ ...st.sTh, ...st.sThSub }}>Δ</th>
@@ -457,8 +459,8 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                   ) : (
                     <tr>
                       <th style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
-                      {ratedMetrics.map((m) => (
-                        <th key={m.id} style={st.sTh}>{m.name}<div style={st.sThUnit}>{m.unit}</div></th>
+                      {ratedMetrics.map((c) => (
+                        <th key={c.key} style={st.sTh}>{c.label}<div style={st.sThUnit}>{c.metric.unit}</div></th>
                       ))}
                     </tr>
                   )}
@@ -471,12 +473,13 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                         <td style={{ ...st.sTd, ...st.sTdLeft }}>
                           {a.name}{age != null ? <span style={st.sAge}> · {age}y</span> : ""}
                         </td>
-                        {ratedMetrics.map((m) => {
-                          const row = ratedRow(a.id, m.id);
+                        {ratedMetrics.map((c) => {
+                          const m = c.metric;
+                          const row = ratedRow(a.id, c.key);
                           const rag = scopeRag(row);
                           const color = row?.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null;
                           const nowCell = (
-                            <td key={`${m.id}-now`} style={{ ...st.sTd, background: color ? color + "22" : "transparent", fontWeight: color ? 700 : 400 }}>
+                            <td key={`${c.key}-now`} style={{ ...st.sTd, background: color ? color + "22" : "transparent", fontWeight: color ? 700 : 400 }}>
                               {row ? row.latest : "—"}
                             </td>
                           );
@@ -484,7 +487,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                           const delta = row && row.prev != null ? row.latest - row.prev : null;
                           const improved = delta != null ? (m.better_direction === "lower" ? delta < 0 : delta > 0) : null;
                           return (
-                            <Fragment key={m.id}>
+                            <Fragment key={c.key}>
                               <td style={{ ...st.sTd, ...st.sTdGroup, color: "#6b7684" }}>{row?.prev ?? "—"}</td>
                               {nowCell}
                               <td style={{ ...st.sTd, fontWeight: 700, color: delta == null || delta === 0 ? "#9aa4b0" : improved ? "#2E9E5B" : "#E53935" }}>
@@ -498,14 +501,14 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                   })}
                   <tr>
                     <td style={{ ...st.sTd, ...st.sTdLeft, fontWeight: 700 }}>Squad avg</td>
-                    {ratedMetrics.map((m) => {
-                      const now = columnMean(m.id);
+                    {ratedMetrics.map((c) => {
+                      const now = columnMean(c.key);
                       if (!anyComparison) {
-                        return <td key={m.id} style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>;
+                        return <td key={c.key} style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>;
                       }
-                      const prev = columnPrevMean(m.id);
+                      const prev = columnPrevMean(c.key);
                       return (
-                        <Fragment key={m.id}>
+                        <Fragment key={c.key}>
                           <td style={{ ...st.sTd, ...st.sTdGroup, fontWeight: 700, color: "#6b7684" }}>{prev === null ? "—" : prev.toFixed(1)}</td>
                           <td style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>
                           <td style={st.sTd}>—</td>

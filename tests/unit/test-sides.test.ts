@@ -55,7 +55,7 @@ test("leaderboard ranks Side Plank on each athlete's better side; 505 stays off"
   assert.deepEqual(ranked, [["Jake", 95], ["Tom", 88]]);
 });
 
-test("report rates Side Plank on the better side, adds the left/right check, and keeps old no-side results", () => {
+test("report rates each side of Side Plank separately, adds the left/right check, and keeps old no-side results", () => {
   const plank = { id: "p", name: "Side Plank", unit: "s", better_direction: "higher", screening_only: false, is_bilateral: true } as unknown as TestMetric;
   assert.equal(hasSideAsymmetry(plank), true);
   const s = (id: string, date: string, results: { side: string | null; value: number }[]) =>
@@ -66,10 +66,22 @@ test("report rates Side Plank on the better side, adds the left/right check, and
     [plank],
     {},
   );
-  const row = view.ratedRows.find((r) => r.metric.id === "p")!;
-  assert.equal(row.latest, 90);
-  assert.equal(row.prev, 80);
+  const rows = view.ratedRows.filter((r) => r.metric.id === "p");
+  assert.deepEqual(rows.map((r) => [r.label, r.latest, r.prev]), [["Side Plank - Left", 70, 80], ["Side Plank - Right", 90, 80]]);
+  assert.notEqual(rows[0].key, rows[1].key);
   const asym = view.asymmetryRows.find((r) => r.metric.id === "p")!;
   assert.deepEqual([asym.left, asym.right], [70, 90]);
   assert.equal(asym.status, "concern"); // 22% difference
+});
+
+test("a session saved before the split keeps one Side Plank row", () => {
+  const plank = { id: "p", name: "Side Plank", unit: "s", better_direction: "higher", screening_only: false, is_bilateral: true } as unknown as TestMetric;
+  const view = buildTestReportView(
+    { sex: "female", date_of_birth: "2010-01-01" },
+    [{ id: "old", date: "2026-09-01", bodyweight_kg: null, results: [{ test_metric_id: "p", trial_number: 1, side: null, value: 75 }] } as unknown as TestSession],
+    [plank],
+    {},
+  );
+  assert.deepEqual(view.ratedRows.map((r) => [r.label, r.latest]), [["Side Plank", 75]]);
+  assert.equal(view.asymmetryRows.length, 0);
 });

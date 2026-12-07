@@ -207,8 +207,8 @@ function TestingTable({ view }: { view: TestReportView }) {
           const better = d != null && d !== 0 ? (lower ? d < 0 : d > 0) : null;
           const rag = r.eliteRag ?? r.popRag;
           return (
-            <tr key={r.metric.id} style={sx.tr}>
-              <td style={{ ...sx.td, textAlign: "left", fontWeight: 700 }}>{r.metric.name}</td>
+            <tr key={r.key} style={sx.tr}>
+              <td style={{ ...sx.td, textAlign: "left", fontWeight: 700 }}>{r.label}</td>
               {view.compare && <td style={{ ...sx.td, color: "var(--mute)" }}>{r.prev == null ? "-" : formatTestValue(r.prev, r.metric.unit)}</td>}
               <td style={{ ...sx.td, fontWeight: 800 }}>{formatTestValue(r.latest, r.metric.unit)}</td>
               {view.compare && <td style={{ ...sx.td, fontWeight: 700, color: better == null ? "var(--mute)" : better ? "#1baf7a" : "#e0566b" }}>{d == null ? "-" : d === 0 ? "0" : `${better ? "▲" : "▼"}${Math.abs(d).toFixed(2)}`}</td>}

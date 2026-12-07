@@ -741,6 +741,16 @@ export function ragCommentary(metric: TestMetric, rag: RagStatus | null): string
 // Single Leg CMJ-style left/right asymmetry index — a property of the PAIR
 // of results, not either leg individually. <10% normal, 10-15% monitor,
 // >15% clinical concern (Donskov et al. 2021).
+/** Rated rows grouped by test, in order - a per-side test's two rows together. */
+export function groupRowsByMetric(rows: TestReportRatedRow[]): TestReportRatedRow[][] {
+  const groups = new Map<string, TestReportRatedRow[]>();
+  for (const r of rows) {
+    if (!groups.has(r.metric.id)) groups.set(r.metric.id, []);
+    groups.get(r.metric.id)!.push(r);
+  }
+  return [...groups.values()];
+}
+
 export function asymmetryIndex(left: number, right: number): { pct: number; status: "normal" | "monitor" | "concern" } {
   const larger = Math.max(left, right);
   const smaller = Math.min(left, right);
@@ -757,6 +767,12 @@ export function asymmetryIndex(left: number, right: number): { pct: number; stat
 
 export interface TestReportRatedRow {
   metric: TestMetric;
+  /** Unique per row: the metric id, plus the side for per-side rows. */
+  key: string;
+  /** Row name: "Side Plank", or "Side Plank - Left" for a per-side row. */
+  label: string;
+  /** Left/right tests with a left-vs-right check get one row per side (0150). */
+  side?: "left" | "right";
   latest: number;
   prev: number | null;
   elite: TestBenchmark | null;
@@ -878,28 +894,56 @@ export function buildTestReportView(
   // N/kg value, so that row simply drops out.
   const visibleMetrics = sortByMetricGroup(metrics, (m) => m.name);
 
+  // A side's value in a session; results saved before the test was split
+  // by side (no side) stand in for both sides.
+  const sideValue = (session: TestSession, metric: TestMetric, side: "left" | "right"): number | null =>
+    bestTrial(session.results ?? [], metric, side) ?? bestTrial(session.results ?? [], metric, null);
+  const compareSideValue = (metric: TestMetric, side: "left" | "right"): number | null => {
+    if (compareTo.kind === "best") {
+      const vals = priors.map((s) => sideValue(s, metric, side)).filter((v): v is number => v !== null);
+      if (!vals.length) return null;
+      return metric.better_direction === "lower" ? Math.min(...vals) : Math.max(...vals);
+    }
+    return compareSession ? sideValue(compareSession, metric, side) : null;
+  };
+
+  const rateRow = (metric: TestMetric, latest: number, prev: number | null, side?: "left" | "right"): TestReportRatedRow => {
+    const key = side ? `${metric.id}:${side}` : metric.id;
+    const label = side ? `${metric.name} - ${side === "left" ? "Left" : "Right"}` : metric.name;
+    if (isDsi(metric)) {
+      return { metric, key, label, latest, prev, elite: null, population: null, eliteRag: null, popRag: null, zone: dsiZone(latest) };
+    }
+    const { elite, population } = normsLocked
+      ? { elite: null, population: null }
+      : matchBothBenchmarks(benchmarksByMetric[metric.id] ?? [], athlete.sex, athleteAge);
+    return {
+      metric, key, label, side, latest, prev, elite, population,
+      eliteRag: elite ? ragStatus(latest, metric, elite) : null,
+      popRag: population ? ragStatus(latest, metric, population) : null,
+      sparse: elite?.quality === "sparse" || population?.quality === "sparse",
+      // CMJ peak force has no norms - it's there for DSI.
+      unratedNote: !normsLocked && isCmjForce(metric) && !elite && !population ? "Used for DSI" : undefined,
+    };
+  };
+
   const ratedRows: TestReportRatedRow[] = visibleMetrics
     .filter((m) => !m.screening_only)
-    .map((metric) => {
-      const latest = latestSession ? sessionMetricValue(latestSession, metric, metrics) : null;
-      if (latest === null) return null;
-      const prev = compareValue(metric);
-      if (isDsi(metric)) {
-        return { metric, latest, prev, elite: null, population: null, eliteRag: null, popRag: null, zone: dsiZone(latest) };
+    .flatMap((metric): TestReportRatedRow[] => {
+      if (!latestSession) return [];
+      // Side Plank, Grip, single-leg / single-arm tests: one rated row per
+      // side, each against the same norm (Ash, 7 Dec 2026). A session
+      // saved before the split (no side) keeps a single row.
+      if (hasSideAsymmetry(metric)) {
+        const results = latestSession.results ?? [];
+        const sides = (["left", "right"] as const).filter((side) => bestTrial(results, metric, side) !== null);
+        if (sides.length) {
+          return sides.map((side) => rateRow(metric, bestTrial(results, metric, side)!, compareSideValue(metric, side), side));
+        }
       }
-      const { elite, population } = normsLocked
-        ? { elite: null, population: null }
-        : matchBothBenchmarks(benchmarksByMetric[metric.id] ?? [], athlete.sex, athleteAge);
-      return {
-        metric, latest, prev, elite, population,
-        eliteRag: elite ? ragStatus(latest, metric, elite) : null,
-        popRag: population ? ragStatus(latest, metric, population) : null,
-        sparse: elite?.quality === "sparse" || population?.quality === "sparse",
-        // CMJ peak force has no norms - it's there for DSI.
-        unratedNote: !normsLocked && isCmjForce(metric) && !elite && !population ? "Used for DSI" : undefined,
-      };
-    })
-    .filter(Boolean) as TestReportRatedRow[];
+      const latest = sessionMetricValue(latestSession, metric, metrics);
+      if (latest === null) return [];
+      return [rateRow(metric, latest, compareValue(metric))];
+    });
 
   // Absolute IMTP (kg) ignores body size, so a light athlete pulling a lot
   // reads as merely "Good". Once there's an N/kg value, that row carries

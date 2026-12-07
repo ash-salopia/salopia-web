@@ -8,7 +8,7 @@
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import BrandHeader from "@/components/reports/pdf/pdf-brand-header";
 import CreditFooter from "@/components/reports/pdf/pdf-credit-footer";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, groupRowsByMetric, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 
@@ -93,13 +93,13 @@ export default function TestReportPdf({
               {showPop && <Text style={[s.tCell, s.tHead, s.colNum]}>{ratingScope === "population" ? "Rating" : "Pop."}</Text>}
               {zoneCol && <Text style={[s.tCell, s.tHead, s.colNum]}>Zone</Text>}
             </View>
-            {ratedRows.map(({ metric, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
+            {ratedRows.map(({ metric, key, label, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
               const lower = metric.better_direction === "lower";
               const delta = prev !== null ? latest - prev : null;
               const improved = delta !== null ? (lower ? delta < 0 : delta > 0) : null;
               return (
-                <View key={metric.id} style={s.tRow} wrap={false}>
-                  <Text style={[s.tCell, s.colTest, s.bold]}>{metric.name}{sparse ? " *" : ""}</Text>
+                <View key={key} style={s.tRow} wrap={false}>
+                  <Text style={[s.tCell, s.colTest, s.bold]}>{label}{sparse ? " *" : ""}</Text>
                   {compare ? (
                     <>
                       <Text style={[s.tCell, s.colNum, { color: "#6b7684" }]}>{prev === null ? "—" : formatTestValue(prev, metric.unit)}</Text>
@@ -141,23 +141,31 @@ export default function TestReportPdf({
                 <Text style={[s.asymLine, s.bold, { color: ASYM_COLOR[status] }]}>
                   Asymmetry index: {pct.toFixed(1)}%{prevAsym ? ` (was ${prevAsym.pct.toFixed(1)}%)` : ""} — {status === "normal" ? "Normal range" : status === "monitor" ? "Monitor" : "Clinical concern"}
                 </Text>
-                <Text style={s.asymNote}>{metric.screening_only ? "Screening only — no published youth norms." : `Rated on the better ${isSingleLeg(metric) ? "leg" : "side"} in the table above.`} {isSingleLeg(metric) ? "Asymmetry: <10% normal, 10–15% monitor, >15% concern (Donskov et al. 2021)." : "Asymmetry guide: <10% normal, 10–15% monitor, >15% worth a closer look."}</Text>
+                <Text style={s.asymNote}>{metric.screening_only ? "Screening only — no published youth norms." : `Each ${isSingleLeg(metric) ? "leg" : "side"} is rated separately in the table above.`} {isSingleLeg(metric) ? "Asymmetry: <10% normal, 10–15% monitor, >15% concern (Donskov et al. 2021)." : "Asymmetry guide: <10% normal, 10–15% monitor, >15% worth a closer look."}</Text>
               </View>
             ))}
 
             <Text style={[s.sectionHeader, { backgroundColor: accent }]} minPresenceAhead={90}>Test Explanations &amp; Personalised Commentary</Text>
-            {ratedRows.map(({ metric, latest, prev, eliteRag, popRag, zone }) => {
-              const rag = ratingScope === "population" ? popRag : eliteRag;
-              const commentary = zone ? zone.commentary
-                : locked ? progressCommentary(metric, latest, prev, compare?.label ?? null)
-                : ragCommentary(metric, rag);
-              if (!metric.what_it_measures && !commentary) return null;
+            {groupRowsByMetric(ratedRows).map((rows) => {
+              const { metric } = rows[0];
+              const results = rows.map(({ side, latest, prev, eliteRag, popRag, zone }) => {
+                const rag = ratingScope === "population" ? popRag : eliteRag;
+                const text = zone ? zone.commentary
+                  : locked ? progressCommentary(metric, latest, prev, compare?.label ?? null)
+                  : ragCommentary(metric, rag);
+                return { side, text };
+              }).filter((x) => x.text);
+              const same = results.length > 1 && results.every((x) => x.text === results[0].text);
+              const shown = same ? [{ ...results[0], side: undefined }] : results;
+              if (!metric.what_it_measures && !shown.length) return null;
               return (
                 <View key={metric.id} style={s.explainBlock} wrap={false}>
                   <Text style={[s.explainName, { color: accent }]}>{metric.name.toUpperCase()}</Text>
                   {metric.what_it_measures ? <Text style={s.explainRow}><Text style={[s.explainLabel, { color: accent }]}>WHAT IT MEASURES  </Text>{metric.what_it_measures}</Text> : null}
                   {metric.why_it_matters ? <Text style={s.explainRow}><Text style={[s.explainLabel, { color: accent }]}>WHY IT MATTERS  </Text>{metric.why_it_matters}</Text> : null}
-                  {commentary ? <Text style={s.explainRow}><Text style={[s.explainLabel, { color: accent }]}>YOUR RESULT  </Text>{commentary}</Text> : null}
+                  {shown.map((x) => (
+                    <Text key={x.side ?? "all"} style={s.explainRow}><Text style={[s.explainLabel, { color: accent }]}>{x.side ? `YOUR RESULT - ${x.side.toUpperCase()}  ` : same ? "YOUR RESULT - BOTH SIDES  " : "YOUR RESULT  "}</Text>{x.text}</Text>
+                  ))}
                 </View>
               );
             })}
