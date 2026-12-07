@@ -273,11 +273,17 @@ export default function GroupTestGridPage() {
 
   const cols: Col[] = useMemo(() => {
     const metrics = detail?.battery?.metrics ?? [];
+    // A left/right test with values saved before it was split by side
+    // (Side Plank / Grip, 0150) also gets a "no side" column, so those
+    // values stay visible and editable.
+    const hasNoSide = (metricId: string) =>
+      (detail?.sessions ?? []).some((s) => (s.results ?? []).some((r) => r.test_metric_id === metricId && r.side == null));
     return metrics.flatMap((m) =>
       m.is_bilateral
         ? [
             { key: `${m.id}:L`, metric: m, side: "left" as Side, label: `${m.name} — L` },
             { key: `${m.id}:R`, metric: m, side: "right" as Side, label: `${m.name} — R` },
+            ...(hasNoSide(m.id) ? [{ key: `${m.id}:N`, metric: m, side: null as Side, label: `${m.name} — no side` }] : []),
           ]
         : [{ key: m.id, metric: m, side: null as Side, label: m.name }]
     );

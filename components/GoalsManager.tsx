@@ -12,6 +12,7 @@ import {
 import { listTestMetrics, latestTestValues } from "@/lib/data/testing";
 import type { TestMetric } from "@/types";
 import Icon from "@/components/ui/Icon";
+import { leaderboardMetricAllowed } from "@/lib/leaderboards";
 
 const REP_OPTIONS = [1, 2, 3, 4, 5, 6, 8, 10, 12, 15, 20];
 const REP_LABELS: Record<number, string> = {
@@ -70,7 +71,7 @@ export default function GoalsManager({ athleteId, athleteName, onClose }: Props)
       .catch(() => setError("Could not load goals"))
       .finally(() => setLoading(false));
     Promise.all([listTestMetrics(), latestTestValues(athleteId)])
-      .then(([ms, vals]) => { setTestMetrics(ms.filter((m) => !m.is_bilateral)); setTestValues(vals); })
+      .then(([ms, vals]) => { setTestMetrics(ms.filter(leaderboardMetricAllowed)); setTestValues(vals); })
       .catch(() => {});
   }, [athleteId]);
 

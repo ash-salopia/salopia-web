@@ -1578,10 +1578,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "bilateral-asymmetry",
     category: "testing",
     title: "Bilateral metrics & asymmetry",
-    summary: "Tick Bilateral (L/R) on the metric; reports then show a left/right imbalance screen.",
-    keywords: ["bilateral", "asymmetry", "left right", "imbalance", "limb"],
+    summary: "Left/right tests (Side Plank, Grip, Single Leg CMJ or any you tick) get Left and Right boxes and an imbalance check on the report.",
+    keywords: ["bilateral", "asymmetry", "left right", "imbalance", "limb", "side plank", "grip", "single leg", "single arm", "each side"],
     body: [
       { type: "p", text: "Mark a metric **Bilateral (L/R)** and test sessions get **Left** and **Right** columns. The test report includes an asymmetry section showing the percentage difference between sides, which is also summarised across a squad in the group Squad summary." },
+      { type: "p", text: "**Side Plank**, **Grip Strength** and **Single Leg CMJ** are recorded per side as standard. Their rating, leaderboards and test goals use the **better side**, and the report adds a left-vs-right check (under 10% normal, 10-15% monitor, over 15% worth a closer look). New tests with single leg, single arm, side plank or grip in the name start as left/right - untick it if you measure them another way." },
+      { type: "note", text: "Results saved before Side Plank and Grip were split by side still count. When you edit one of those sessions they show under **No side recorded**." },
     ],
   },
   {

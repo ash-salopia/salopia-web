@@ -10,7 +10,7 @@
 // file only lays the numbers out.
 
 import { logoBacking } from "@/lib/logo-tone";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
@@ -184,8 +184,10 @@ export default function TestReportBody({
               <div style={s.asymNote}>
                 {metric.screening_only
                   ? "Shown for asymmetry screening only — no published youth norms exist for this test. "
-                  : "Rated on the better leg in the table above. "}
-                Asymmetry benchmarks: &lt;10% normal, 10–15% monitor, &gt;15% clinical concern (Donskov et al. 2021).
+                  : `Rated on the better ${isSingleLeg(metric) ? "leg" : "side"} in the table above. `}
+                {isSingleLeg(metric)
+                  ? <>Asymmetry benchmarks: &lt;10% normal, 10–15% monitor, &gt;15% clinical concern (Donskov et al. 2021).</>
+                  : <>Asymmetry guide: &lt;10% normal, 10–15% monitor, &gt;15% worth a closer look.</>}
               </div>
             </div>
           ))}

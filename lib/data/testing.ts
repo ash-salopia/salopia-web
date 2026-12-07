@@ -537,6 +537,11 @@ export function imtpRelative(kg: number | null, bodyweightKg: number | null): nu
 // Zoned rather than rated - there's no published normative database.
 // Zones: Suchomel et al. (2015); Balsalobre-Fernandez et al. (2019).
 export const isSingleLeg = (m: TestMetric) => /single[\s-]*leg|\bsl\b/i.test(m.name);
+// Left/right tests that get the left-vs-right difference check on the
+// report: single-leg and single-arm tests, Side Plank and Grip (0150).
+// 505 and the FMS sided tests keep their own handling.
+export const hasSideAsymmetry = (m: TestMetric) =>
+  m.is_bilateral && (isSingleLeg(m) || /single[\s-]*arm|side\s*plank|grip/i.test(m.name));
 export const isDsi = (m: TestMetric) => /\bdsi\b|dynamic strength index/i.test(m.name);
 export const isCmjForce = (m: TestMetric) =>
   /\bcmj\b|countermovement/i.test(m.name) && /force/i.test(m.name) && m.unit.toLowerCase() === "kg";
@@ -908,10 +913,11 @@ export function buildTestReportView(
     }
   }
 
-  // Asymmetry screen: screening-only tests, plus Single Leg CMJ, which is
-  // rated on the better leg since 0130 but keeps its left/right screen.
+  // Asymmetry screen: screening-only tests, plus the rated left/right
+  // tests (Single Leg CMJ, Side Plank, Grip...) - rated on the better side
+  // but each keeps its left/right screen.
   const asymmetryRows: TestReportAsymRow[] = visibleMetrics
-    .filter((m) => m.screening_only || (m.is_bilateral && isSingleLeg(m)))
+    .filter((m) => m.screening_only || hasSideAsymmetry(m))
     .map((metric) => {
       if (!latestSession) return null;
       const left = bestTrial(latestSession.results ?? [], metric, "left");

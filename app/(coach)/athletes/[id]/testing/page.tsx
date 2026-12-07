@@ -40,7 +40,10 @@ export default function AthleteTestingPage() {
   const [logBodyweight, setLogBodyweight] = useState<string>("");
   const [logAge, setLogAge] = useState<string>("");
   const [logNotes, setLogNotes] = useState("");
-  const [logResults, setLogResults] = useState<Record<string, { left: string[]; right: string[]; single: string[] }>>({});
+  // `legacy` = a left/right test with values saved before it was split by
+  // side (Side Plank / Grip, 0150) - shown under the sides so they stay
+  // visible and editable, and saved back as no-side values.
+  const [logResults, setLogResults] = useState<Record<string, { left: string[]; right: string[]; single: string[]; legacy?: boolean }>>({});
   const [saving, setSaving] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
@@ -111,7 +114,8 @@ export default function AthleteTestingPage() {
     if (isBilateral) {
       const left = bySide("left");
       const right = bySide("right");
-      return { left: left.length ? left : [""], right: right.length ? right : [""], single: [""] };
+      const legacy = bySide(null);
+      return { left: left.length ? left : [""], right: right.length ? right : [""], single: legacy.length ? legacy : [""], legacy: legacy.length > 0 };
     }
     const single = bySide(null);
     return { left: [""], right: [""], single: single.length ? single : [""] };
@@ -181,6 +185,10 @@ export default function AthleteTestingPage() {
           const rightVals = res.right.map((v) => parseFloat(v)).filter((v) => !isNaN(v));
           await saveTrials({ testSessionId: sessionId, testMetricId: metric.id, side: "left", values: leftVals });
           await saveTrials({ testSessionId: sessionId, testMetricId: metric.id, side: "right", values: rightVals });
+          if (res.legacy) {
+            const oldVals = res.single.map((v) => parseFloat(v)).filter((v) => !isNaN(v));
+            await saveTrials({ testSessionId: sessionId, testMetricId: metric.id, side: null, values: oldVals });
+          }
         } else {
           const vals = res.single.map((v) => parseFloat(v)).filter((v) => !isNaN(v));
           await saveTrials({ testSessionId: sessionId, testMetricId: metric.id, side: null, values: vals });
@@ -441,6 +449,22 @@ export default function AthleteTestingPage() {
                               <button style={s.addTrialBtn} onClick={() => addTrial(metric.id, side)}>+ trial</button>
                             </div>
                           ))}
+                          {res.legacy && (
+                            <div style={{ flex: 1 }}>
+                              <div style={s.sideLabel} title="Saved before this test was recorded per side. Still counts in reports.">No side recorded</div>
+                              {res.single.map((v, i) => (
+                                <input
+                                  key={i}
+                                  type="number"
+                                  step="any"
+                                  placeholder={`Trial ${i + 1}`}
+                                  style={s.trialInput}
+                                  value={v}
+                                  onChange={(e) => updateTrialValue(metric.id, "single", i, e.target.value)}
+                                />
+                              ))}
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div>

@@ -40,6 +40,19 @@ export function leaderboardAgeBands(
   ];
 }
 
+// Left/right tests that still rank on one number - the better side
+// (Side Plank and Grip Strength, recorded per side since 0150). Other
+// left/right tests (505, Single Leg CMJ, FMS) stay off leaderboards and
+// test goals, as before.
+export function rankedOnBestSide(name: string): boolean {
+  return /side\s*plank|grip/i.test(name);
+}
+
+/** Can this test metric have a leaderboard / test goal? */
+export function leaderboardMetricAllowed(m: { name: string; is_bilateral: boolean }): boolean {
+  return !m.is_bilateral || rankedOnBestSide(m.name);
+}
+
 export function bandForAge(age: number | null, bands: AgeBand[]): AgeBand | null {
   if (age == null) return null;
   return bands.find((b) => age >= b.min && (b.max == null || age <= b.max)) ?? null;
@@ -307,7 +320,10 @@ export async function buildLeaderboards(
     const m = (Array.isArray(r.test_metrics) ? r.test_metrics[0] : r.test_metrics) as
       | { name: string; unit: string | null; better_direction: string; is_bilateral: boolean }
       | undefined;
-    if (!m || m.is_bilateral || r.side != null) continue;
+    if (!m) continue;
+    // One number per athlete: single-sided tests, plus the better side of
+    // Side Plank / Grip (bestTest below keeps the best value).
+    if ((m.is_bilateral || r.side != null) && !rankedOnBestSide(m.name)) continue;
     const athleteId = sessById.get(r.test_session_id as string);
     if (!athleteId) continue;
     testBests.push({

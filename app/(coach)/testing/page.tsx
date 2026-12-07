@@ -12,6 +12,7 @@ import type { TestBattery, TestMetric, TestBenchmark } from "@/types";
 import GroupTestingTab from "@/components/GroupTestingTab";
 import Link from "next/link";
 import Icon from "@/components/ui/Icon";
+import { looksOneSided } from "@/lib/test-sides";
 
 export default function TestingManagePage() {
   const planAllows = usePlanAllows();
@@ -236,7 +237,8 @@ function MetricsTab({ metrics, selectedId, onSelect, onReload }: {
     if (!newMetric.name.trim()) return;
     setSaving(true);
     try {
-      const m = await createTestMetric({ name: newMetric.name.trim(), unit: newMetric.unit.trim(), better_direction: newMetric.better_direction });
+      // Single-leg / single-arm / side plank / grip tests start as left/right.
+      const m = await createTestMetric({ name: newMetric.name.trim(), unit: newMetric.unit.trim(), better_direction: newMetric.better_direction, is_bilateral: looksOneSided(newMetric.name) });
       setNewMetric({ name: "", unit: "", better_direction: "higher" });
       setCreating(false);
       await onReload();

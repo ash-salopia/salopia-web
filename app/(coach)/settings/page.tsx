@@ -24,6 +24,7 @@ import SprintSettingsCard from "@/components/sprint/SprintSettingsCard";
 import { FORMULAS, type OneRMFormula, type WeightUnit } from "@/lib/one-rm";
 import { CHECKIN_CONDITIONS, CHECKIN_RULE_OPTIONS, DEFAULT_CHECKIN_RULES, type CheckInAction, type CheckInRules } from "@/lib/checkin";
 import type { OrgSettings, OneRMSource } from "@/lib/data/settings";
+import { leaderboardMetricAllowed } from "@/lib/leaderboards";
 
 const AUTOSAVE_DEBOUNCE_MS = 600;
 
@@ -52,7 +53,7 @@ export default function SettingsPage() {
   useEffect(() => {
     listOrgPbExerciseNames().then(setPbExerciseNames).catch(() => {});
     listTestMetrics()
-      .then((ms) => setLbTestMetrics(ms.filter((m) => !m.is_bilateral).map((m) => ({ id: m.id, name: m.name }))))
+      .then((ms) => setLbTestMetrics(ms.filter(leaderboardMetricAllowed).map((m) => ({ id: m.id, name: m.name }))))
       .catch(() => {});
   }, []);
 

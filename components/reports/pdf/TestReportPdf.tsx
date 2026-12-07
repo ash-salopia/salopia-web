@@ -8,7 +8,7 @@
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import BrandHeader from "@/components/reports/pdf/pdf-brand-header";
 import CreditFooter from "@/components/reports/pdf/pdf-credit-footer";
-import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, type TestReportView, type RatingScope } from "@/lib/data/testing";
+import { RAG_COLOR, RAG_LABEL, RAG_ORDER, ragCommentary, progressCommentary, formatTestValue, isSingleLeg, type TestReportView, type RatingScope } from "@/lib/data/testing";
 import type { RagStatus } from "@/types";
 import { DEFAULT_BRANDING, type ResolvedBranding } from "@/types/branding";
 
@@ -141,7 +141,7 @@ export default function TestReportPdf({
                 <Text style={[s.asymLine, s.bold, { color: ASYM_COLOR[status] }]}>
                   Asymmetry index: {pct.toFixed(1)}%{prevAsym ? ` (was ${prevAsym.pct.toFixed(1)}%)` : ""} — {status === "normal" ? "Normal range" : status === "monitor" ? "Monitor" : "Clinical concern"}
                 </Text>
-                <Text style={s.asymNote}>{metric.screening_only ? "Screening only — no published youth norms." : "Rated on the better leg in the table above."} Asymmetry: &lt;10% normal, 10–15% monitor, &gt;15% concern (Donskov et al. 2021).</Text>
+                <Text style={s.asymNote}>{metric.screening_only ? "Screening only — no published youth norms." : `Rated on the better ${isSingleLeg(metric) ? "leg" : "side"} in the table above.`} {isSingleLeg(metric) ? "Asymmetry: <10% normal, 10–15% monitor, >15% concern (Donskov et al. 2021)." : "Asymmetry guide: <10% normal, 10–15% monitor, >15% worth a closer look."}</Text>
               </View>
             ))}
 
