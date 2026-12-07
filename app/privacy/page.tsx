@@ -61,7 +61,7 @@ const SECTIONS: LegalSection[] = [
       "We don't sell personal data. We use these providers (sub-processors) to run VIS BUILD:",
       [
         "Supabase - database, file storage, log-in and log-in emails.",
-        "Vercel - hosting and running the app.",
+        "Vercel - hosting and running the app, and anonymous, cookie-free page-view statistics (Vercel Web Analytics).",
         "Anthropic - AI features (session building, report summaries, help assistant).",
         "OpenAI - voice transcription for voice-built sessions.",
         "Stripe - payments, subscriptions and Online Store sales (payments go to the selling coach's own Stripe account).",
@@ -97,6 +97,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Cookies",
     body: [
       "VIS BUILD only uses cookies and browser storage that are needed for the app to work - keeping you logged in, remembering your settings and storing unsent changes. We don't use advertising or tracking cookies.",
+      "We count page views with Vercel Web Analytics, which uses no cookies and doesn't identify you or follow you across sites. Private link details (athlete links, shared reports, screen links) are removed from page addresses before anything is counted.",
     ],
   },
   {
