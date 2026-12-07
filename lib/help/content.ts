@@ -253,12 +253,14 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "login-magic-link",
     category: "account",
     title: "How logging in works",
-    summary: "Enter your email, get a one-time link, tap it on the same device.",
+    summary: "Enter your email, then tap the one-time link on the same device, or type the code from the email.",
     keywords: ["login", "sign in", "magic link", "password", "forgot password", "reset password", "otp"],
     body: [
       { type: "p", text: "VIS BUILD has no passwords. To sign in, enter your email and click **Send sign-in link**. You'll get an email — open it on the device you want to be signed in on and tap the link." },
       { type: "p", text: "Your session then stays signed in on that device/browser until you sign out or clear site data." },
       { type: "tip", text: "Tap the link on your phone to sign in on your phone; tap it on your laptop to sign in there. It won't work if you request it on one device and open it on another." },
+      { type: "p", text: "**Or use the code.** The same email has a one-time code. Type it into the box under **Or type the code from the email** on the sign-in page - handy when you want to read the email on another device, or when your link says it has expired." },
+      { type: "note", text: "Some NHS, school, university and company inboxes check every link by opening it first, which uses up a sign-in link before you tap it. If that happens, use the code instead." },
     ],
   },
   {
@@ -273,6 +275,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Give it up to a minute or two — email can be slow.",
         "Make sure you typed the exact address your account uses (a typo sends the link nowhere).",
         "Request a new link — each one is single-use and the newest one is the only valid one.",
+        "Link says it has expired straight away? Your inbox may be opening links to check them. Type the code from the email instead.",
         `Still nothing after a few tries? Email **${SUPPORT}** from the address on your account.`,
       ] },
       { type: "note", text: "An old link stops working once you request a newer one, or after it's used once." },
