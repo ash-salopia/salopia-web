@@ -310,9 +310,11 @@ const TEST_VALUES: Record<string, { male: number[]; female: number[]; trials: nu
   "10m Sprint": { male: [1.74, 1.69], female: [1.92, 1.88], trials: 3 },
   "Countermovement Jump": { male: [41.2, 43.8], female: [31.5, 33.4], trials: 3 },
   "Reactive Strength Index (10-5)": { male: [1.92, 2.08], female: [1.61, 1.74], trials: 3 },
-  "Standing Broad Jump": { male: [2.48, 2.56], female: [2.02, 2.1], trials: 3 },
+  "Standing Broad Jump": { male: [248, 256], female: [202, 210], trials: 3 },
   "IMTP Peak Force (kg)": { male: [228, 241], female: [158, 166], trials: 2 },
   "505 Change of Direction": { male: [2.38, 2.31], female: [2.61, 2.55], trials: 2, bilateral: true },
+  "Side Plank": { male: [72, 84], female: [61, 70], trials: 1, bilateral: true },
+  "Grip Strength": { male: [44, 47], female: [29, 31], trials: 2, bilateral: true },
 };
 
 async function seedTesting(orgId: string, athleteId: string, sex: "male" | "female", bw: number, dates: string[]) {
