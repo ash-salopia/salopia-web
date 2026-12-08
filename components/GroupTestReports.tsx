@@ -395,13 +395,110 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
   const columnMean = (key: string) => mean(athletes.map((a) => ratedRow(a.id, key)?.latest));
   const columnPrevMean = (key: string) => mean(athletes.map((a) => ratedRow(a.id, key)?.prev));
 
+  type SummaryCol = (typeof ratedMetrics)[number];
+  const resultsTable = (cols: SummaryCol[], wrapHeaders = false) => {
+    const thWrap: React.CSSProperties = wrapHeaders ? { whiteSpace: "normal" } : {};
+    return (
+      <table style={st.sTable}>
+        <thead>
+          {anyComparison ? (
+            <>
+              <tr>
+                <th rowSpan={2} style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
+                {cols.map((c) => (
+                  <th key={c.key} colSpan={3} style={{ ...st.sTh, ...st.sThGroup, ...thWrap }}>
+                    {c.label}<div style={st.sThUnit}>{c.metric.unit}</div>
+                  </th>
+                ))}
+              </tr>
+              <tr>
+                {cols.map((c) => (
+                  <Fragment key={c.key}>
+                    <th style={{ ...st.sTh, ...st.sThSub, ...st.sThGroup }}>{COMPARE_SHORT[compareTo]}</th>
+                    <th style={{ ...st.sTh, ...st.sThSub }}>Now</th>
+                    <th style={{ ...st.sTh, ...st.sThSub }}>Δ</th>
+                  </Fragment>
+                ))}
+              </tr>
+            </>
+          ) : (
+            <tr>
+              <th style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
+              {cols.map((c) => (
+                <th key={c.key} style={{ ...st.sTh, ...thWrap }}>{c.label}<div style={st.sThUnit}>{c.metric.unit}</div></th>
+              ))}
+            </tr>
+          )}
+        </thead>
+        <tbody>
+          {athletes.map((a) => {
+            const age = views.get(a.id)?.athleteAge ?? null;
+            return (
+              <tr key={a.id}>
+                <td style={{ ...st.sTd, ...st.sTdLeft }}>
+                  {a.name}{age != null ? <span style={st.sAge}> · {age}y</span> : ""}
+                </td>
+                {cols.map((c) => {
+                  const m = c.metric;
+                  const row = ratedRow(a.id, c.key);
+                  const rag = scopeRag(row);
+                  const color = row?.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null;
+                  const nowCell = (
+                    <td key={`${c.key}-now`} style={{ ...st.sTd, background: color ? color + "22" : "transparent", fontWeight: color ? 700 : 400 }}>
+                      {row ? row.latest : "—"}
+                    </td>
+                  );
+                  if (!anyComparison) return nowCell;
+                  const delta = row && row.prev != null ? row.latest - row.prev : null;
+                  const improved = delta != null ? (m.better_direction === "lower" ? delta < 0 : delta > 0) : null;
+                  return (
+                    <Fragment key={c.key}>
+                      <td style={{ ...st.sTd, ...st.sTdGroup, color: "#6b7684" }}>{row?.prev ?? "—"}</td>
+                      {nowCell}
+                      <td style={{ ...st.sTd, fontWeight: 700, color: delta == null || delta === 0 ? "#9aa4b0" : improved ? "#2E9E5B" : "#E53935" }}>
+                        {delta == null ? "—" : delta === 0 ? "0" : `${improved ? "▲" : "▼"}${Math.abs(delta).toFixed(2)}`}
+                      </td>
+                    </Fragment>
+                  );
+                })}
+              </tr>
+            );
+          })}
+          <tr>
+            <td style={{ ...st.sTd, ...st.sTdLeft, fontWeight: 700 }}>Squad avg</td>
+            {cols.map((c) => {
+              const now = columnMean(c.key);
+              if (!anyComparison) {
+                return <td key={c.key} style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>;
+              }
+              const prev = columnPrevMean(c.key);
+              return (
+                <Fragment key={c.key}>
+                  <td style={{ ...st.sTd, ...st.sTdGroup, fontWeight: 700, color: "#6b7684" }}>{prev === null ? "—" : prev.toFixed(1)}</td>
+                  <td style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>
+                  <td style={st.sTd}>—</td>
+                </Fragment>
+              );
+            })}
+          </tr>
+        </tbody>
+      </table>
+    );
+  };
+
+  // Printed copy: A4 landscape only fits a few tests across, so the
+  // tests are split into blocks that run down the page instead.
+  const perPrintTable = anyComparison ? 4 : 8;
+  const printChunks: SummaryCol[][] = [];
+  for (let i = 0; i < ratedMetrics.length; i += perPrintTable) printChunks.push(ratedMetrics.slice(i, i + perPrintTable));
+
   const print = () => {
     const el = document.getElementById("squad-summary-content");
     if (!el) return;
     const w = window.open("", "_blank", "width=1100,height=1200");
     if (!w) return;
     w.document.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${groupSession.name} — Squad Testing Summary</title>
-<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0}@page{size:landscape;margin:12mm}table{border-collapse:collapse}${PRINT_FLOW_CSS}</style>
+<style>*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{margin:0;background:#fff;color:#16202a;font-family:-apple-system,BlinkMacSystemFont,"Inter",sans-serif}@page{size:landscape;margin:12mm}table{border-collapse:collapse}.screen-only{display:none!important}.print-only{display:block!important}${PRINT_FLOW_CSS}</style>
 </head><body>${el.innerHTML}</body></html>`);
     w.document.close();
     w.onload = () => { w.focus(); w.print(); };
@@ -433,92 +530,16 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
           {ratedMetrics.length === 0 ? (
             <div style={st.summaryEmpty}>No rated results entered for this session yet.</div>
           ) : (
-            <div style={{ overflowX: "auto" }}>
-              <table style={st.sTable}>
-                <thead>
-                  {anyComparison ? (
-                    <>
-                      <tr>
-                        <th rowSpan={2} style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
-                        {ratedMetrics.map((c) => (
-                          <th key={c.key} colSpan={3} style={{ ...st.sTh, ...st.sThGroup }}>
-                            {c.label}<div style={st.sThUnit}>{c.metric.unit}</div>
-                          </th>
-                        ))}
-                      </tr>
-                      <tr>
-                        {ratedMetrics.map((c) => (
-                          <Fragment key={c.key}>
-                            <th style={{ ...st.sTh, ...st.sThSub, ...st.sThGroup }}>{COMPARE_SHORT[compareTo]}</th>
-                            <th style={{ ...st.sTh, ...st.sThSub }}>Now</th>
-                            <th style={{ ...st.sTh, ...st.sThSub }}>Δ</th>
-                          </Fragment>
-                        ))}
-                      </tr>
-                    </>
-                  ) : (
-                    <tr>
-                      <th style={{ ...st.sTh, ...st.sThLeft }}>Athlete</th>
-                      {ratedMetrics.map((c) => (
-                        <th key={c.key} style={st.sTh}>{c.label}<div style={st.sThUnit}>{c.metric.unit}</div></th>
-                      ))}
-                    </tr>
-                  )}
-                </thead>
-                <tbody>
-                  {athletes.map((a) => {
-                    const age = views.get(a.id)?.athleteAge ?? null;
-                    return (
-                      <tr key={a.id}>
-                        <td style={{ ...st.sTd, ...st.sTdLeft }}>
-                          {a.name}{age != null ? <span style={st.sAge}> · {age}y</span> : ""}
-                        </td>
-                        {ratedMetrics.map((c) => {
-                          const m = c.metric;
-                          const row = ratedRow(a.id, c.key);
-                          const rag = scopeRag(row);
-                          const color = row?.zone ? row.zone.colour : rag ? RAG_COLOR[rag] : null;
-                          const nowCell = (
-                            <td key={`${c.key}-now`} style={{ ...st.sTd, background: color ? color + "22" : "transparent", fontWeight: color ? 700 : 400 }}>
-                              {row ? row.latest : "—"}
-                            </td>
-                          );
-                          if (!anyComparison) return nowCell;
-                          const delta = row && row.prev != null ? row.latest - row.prev : null;
-                          const improved = delta != null ? (m.better_direction === "lower" ? delta < 0 : delta > 0) : null;
-                          return (
-                            <Fragment key={c.key}>
-                              <td style={{ ...st.sTd, ...st.sTdGroup, color: "#6b7684" }}>{row?.prev ?? "—"}</td>
-                              {nowCell}
-                              <td style={{ ...st.sTd, fontWeight: 700, color: delta == null || delta === 0 ? "#9aa4b0" : improved ? "#2E9E5B" : "#E53935" }}>
-                                {delta == null ? "—" : delta === 0 ? "0" : `${improved ? "▲" : "▼"}${Math.abs(delta).toFixed(2)}`}
-                              </td>
-                            </Fragment>
-                          );
-                        })}
-                      </tr>
-                    );
-                  })}
-                  <tr>
-                    <td style={{ ...st.sTd, ...st.sTdLeft, fontWeight: 700 }}>Squad avg</td>
-                    {ratedMetrics.map((c) => {
-                      const now = columnMean(c.key);
-                      if (!anyComparison) {
-                        return <td key={c.key} style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>;
-                      }
-                      const prev = columnPrevMean(c.key);
-                      return (
-                        <Fragment key={c.key}>
-                          <td style={{ ...st.sTd, ...st.sTdGroup, fontWeight: 700, color: "#6b7684" }}>{prev === null ? "—" : prev.toFixed(1)}</td>
-                          <td style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>
-                          <td style={st.sTd}>—</td>
-                        </Fragment>
-                      );
-                    })}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
+            <>
+              <div className="screen-only" style={{ overflowX: "auto" }}>
+                {resultsTable(ratedMetrics)}
+              </div>
+              <div className="print-only" style={{ display: "none" }}>
+                {printChunks.map((cols, i) => (
+                  <div key={i} data-keep style={{ marginTop: i ? 16 : 0 }}>{resultsTable(cols, true)}</div>
+                ))}
+              </div>
+            </>
           )}
 
           {screenMetrics.length > 0 && (
