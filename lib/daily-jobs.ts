@@ -6,6 +6,7 @@ import { runStoreSeatReminders } from "@/lib/store/server";
 import { runAccountCleanup } from "@/lib/account-closure";
 import { runBetaReminders } from "@/lib/billing/beta-reminders";
 import { syncCatalogue } from "@/lib/exercise-video/musclewiki";
+import { refreshDemoAccount } from "@/lib/demo/daily-refresh";
 import { planAllows } from "@/lib/billing/features";
 
 // Once-a-day coach jobs, run from the existing morning cron (Vercel's
@@ -75,6 +76,15 @@ export async function runReportReminders(origin: string): Promise<number> {
 
 export async function runDailyCoachJobs(origin: string): Promise<Record<string, number>> {
   const out: Record<string, number> = {};
+  // The public demo: log yesterday, keep 8 weeks booked ahead, keep the
+  // community content within the last week (lib/demo/daily-refresh.ts).
+  try {
+    const r = await refreshDemoAccount();
+    out.demoLogged = Number(r.logged ?? 0);
+    out.demoBooked = Number(r.booked ?? 0);
+  } catch (e) {
+    console.error("[daily-jobs] demo refresh failed", e);
+  }
   try {
     out.reportReminders = await runReportReminders(origin);
   } catch (e) {

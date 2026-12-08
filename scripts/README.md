@@ -174,3 +174,16 @@ live site).
 accounts a Gym Screen link, four notices, a County Cup Final and an LA 2028
 Olympics countdown, three upcoming competitions and a fresh "Wall balls"
 challenge. Re-run before a demo so the competitions and challenge stay current.
+
+## Daily demo refresh (automatic)
+
+Every morning the cron runs `lib/demo/daily-refresh.ts` on the /demo account:
+logs yesterday's sessions (same rules as seed-demo-log-past.js), keeps 8 weeks
+of sessions booked ahead per athlete (repeating their latest 4-week block), and
+keeps chat, messages, announcements, reflections, challenge results,
+competitions, PB comments/reactions, check-ins and the Gym Screen countdown
+within the last week. Run it by hand with:
+
+    NODE_OPTIONS="--conditions=react-server" npx tsx scripts/refresh-demo.ts
+
+Demo 2 (screenshots) is not touched - re-run seed-demo2-org.ts for that.

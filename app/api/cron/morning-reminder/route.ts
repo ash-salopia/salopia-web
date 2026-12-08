@@ -31,6 +31,9 @@ export const dynamic = "force-dynamic";
 // No per-athlete timezone field exists yet (see 0063's migration
 // comment) - morning_reminder_time is compared against server/UTC
 // time, same simplification the evening cron already makes.
+// The daily jobs include the demo refresh - give them room.
+export const maxDuration = 60;
+
 export async function GET(req: NextRequest) {
   const auth = req.headers.get("authorization");
   if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
