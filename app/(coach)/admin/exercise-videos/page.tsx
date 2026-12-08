@@ -109,6 +109,7 @@ export default function ExerciseVideoAdminPage() {
   return (
     <div style={s.page}>
       <h1 style={s.h1}>Exercise videos (MuscleWiki)</h1>
+      <div style={{ marginBottom: 12 }}><a href="/admin/accounts" style={{ color: "var(--accent)", fontSize: 13, fontWeight: 700, textDecoration: "none" }}>→ Accounts admin (plans, limits, free accounts)</a></div>
       <p style={s.sub}>VIS BUILD admin only. Coaches never see this page.</p>
 
       {!stats.configured && (

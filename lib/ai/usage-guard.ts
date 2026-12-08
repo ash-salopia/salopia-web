@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { aiMonthlyAllowance } from "@/lib/billing/plans";
+import { monthStartUtc, allowanceResetLabel } from "@/lib/ai/allowance";
 import { createClient } from "@/lib/supabase-server";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 
@@ -97,10 +99,39 @@ export async function guardAIRequest(feature: AIFeature, req?: Request): Promise
     };
   }
 
+  // Organisation-wide monthly allowance (0151) - the ceiling that per-coach
+  // daily caps can't give when a plan has unlimited coaches. The demo keeps
+  // its own (lower) daily cap above instead.
+  if (!isDemo) {
+    const blocked = await monthlyAllowanceReached(service, coach.organisation_id);
+    if (blocked) {
+      return { ok: false, response: NextResponse.json({ error: blocked }, { status: 429 }) };
+    }
+  }
+
   const { error: logError } = await service
     .from("ai_usage")
     .insert({ coach_id: coach.id, organisation_id: coach.organisation_id, feature });
   if (logError) console.error("[ai-usage] log failed", logError.message);
 
   return { ok: true, coachId: coach.id, organisationId: coach.organisation_id };
+}
+
+// The organisation's AI actions this month against its allowance: the
+// admin override (org_admin, 0151) or its plan's. Returns the message to
+// show when it's used up, or null. Counter errors never block anyone.
+async function monthlyAllowanceReached(service: ReturnType<typeof createServiceRoleClient>, orgId: string): Promise<string | null> {
+  const [{ data: org }, { data: admin }] = await Promise.all([
+    service.from("organisations").select("plan").eq("id", orgId).maybeSingle(),
+    service.from("org_admin").select("ai_monthly_limit").eq("organisation_id", orgId).maybeSingle(),
+  ]);
+  const allowance = aiMonthlyAllowance(org?.plan ?? null, (admin as { ai_monthly_limit?: number | null } | null)?.ai_monthly_limit ?? null);
+  const { count, error } = await service
+    .from("ai_usage")
+    .select("id", { count: "exact", head: true })
+    .eq("organisation_id", orgId)
+    .gte("created_at", monthStartUtc().toISOString());
+  if (error) { console.error("[ai-usage] monthly count failed", error.message); return null; }
+  if ((count ?? 0) < allowance) return null;
+  return `Your organisation has used this month's AI allowance (${allowance.toLocaleString("en-GB")} AI actions). It resets on ${allowanceResetLabel()}. Need more? Email support@visbuild.co.uk.`;
 }

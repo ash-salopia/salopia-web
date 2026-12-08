@@ -31,6 +31,11 @@ export interface PlanTier {
   // Student: only buyable once VIS BUILD has verified the coach is a student
   // (organisations.student_verified_until, checked yearly).
   needsVerification?: boolean;
+  // AI actions per calendar month for the whole organisation (0151). A
+  // ceiling against runaway use - unlimited coaches otherwise means no
+  // organisation-wide limit. ~2p an action, so Performance is ~£60 worst
+  // case against £129. Admin → Accounts can override per organisation.
+  aiMonthlyAllowance: number;
 }
 
 export const PLAN_TIERS: PlanTier[] = [
@@ -44,6 +49,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Everything in the core product", "Live Group for up to 6 athletes", "Verified once a year"],
     priceIds: { month: process.env.STRIPE_PRICE_STUDENT_MONTHLY, year: process.env.STRIPE_PRICE_STUDENT_YEARLY },
     foundingEligible: true,
+    aiMonthlyAllowance: 300,
     needsVerification: true,
   },
   {
@@ -56,6 +62,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Full programming, delivery, testing and individual reporting", "Live Group for up to 6 athletes", "Athlete review presentations", "Your logo and colours, community tools"],
     priceIds: { month: process.env.STRIPE_PRICE_COACH_MONTHLY, year: process.env.STRIPE_PRICE_COACH_YEARLY },
     foundingEligible: true,
+    aiMonthlyAllowance: 600,
   },
   {
     id: "squad",
@@ -67,6 +74,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Live Group with no athlete limit", "Elite and population norm ratings on test reports", "Custom test batteries and bulk testing", "Squad Report, squad presentations, leaderboards and AI highlights", "Gym Screen TV display", "Resisted-sprint load-velocity profiles"],
     priceIds: { month: process.env.STRIPE_PRICE_SQUAD_MONTHLY, year: process.env.STRIPE_PRICE_SQUAD_YEARLY },
     foundingEligible: true,
+    aiMonthlyAllowance: 1500,
   },
   {
     id: "performance",
@@ -78,6 +86,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Force plate and CSV/PDF test import", "VBT load-velocity profiles", "Batch and scheduled reports", "Enhanced branded reports (coming soon)", "Percentiles and change scores (coming soon)"],
     priceIds: { month: process.env.STRIPE_PRICE_PERFORMANCE_MONTHLY, year: process.env.STRIPE_PRICE_PERFORMANCE_YEARLY },
     foundingEligible: false,
+    aiMonthlyAllowance: 3000,
   },
   {
     id: "organisation",
@@ -89,6 +98,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Full white-label", "Priority support", "Cross-squad analytics (coming soon)", "Departments (coming soon)"],
     priceIds: { month: process.env.STRIPE_PRICE_ORGANISATION_MONTHLY, year: process.env.STRIPE_PRICE_ORGANISATION_YEARLY },
     foundingEligible: false,
+    aiMonthlyAllowance: 6000,
   },
   {
     id: "network",
@@ -100,6 +110,7 @@ export const PLAN_TIERS: PlanTier[] = [
     highlights: ["Everything in Organisation", "Named support contact", "Network-wide benchmarks and reporting (coming soon)"],
     priceIds: { month: process.env.STRIPE_PRICE_NETWORK_MONTHLY, year: process.env.STRIPE_PRICE_NETWORK_YEARLY },
     foundingEligible: false,
+    aiMonthlyAllowance: 12000,
   },
 ];
 
@@ -115,6 +126,15 @@ export function getPlanTier(tierId: string): PlanTier | undefined {
 export function resolvePlan(plan?: string | null): PlanTier | null {
   const key = (plan ?? "trial").trim().toLowerCase();
   return getPlanTier(LEGACY[key] ?? key) ?? null;
+}
+
+/** The free beta / trial (no plan yet) - generous, but still a ceiling. */
+export const TRIAL_AI_MONTHLY_ALLOWANCE = 1500;
+
+/** Monthly AI actions for an organisation: the admin override, else its plan's. */
+export function aiMonthlyAllowance(plan: string | null | undefined, override?: number | null): number {
+  if (override != null && override >= 0) return override;
+  return resolvePlan(plan)?.aiMonthlyAllowance ?? TRIAL_AI_MONTHLY_ALLOWANCE;
 }
 
 export function planRank(id: PlanId): number {
