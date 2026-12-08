@@ -32,6 +32,9 @@ import { resolveIncrements } from "@/lib/load-increments";
 import { bandLabel, bandOf, isBandExercise } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import Icon from "@/components/ui/Icon";
+import { usePlanAllows } from "@/lib/billing/use-plan";
+import { setGymScreenSessionView } from "@/lib/data/gym-screen";
+import { mergeScreenSettings, sessionViewOn } from "@/lib/gym-screen";
 
 const TYPE_META: Record<SessionType, { label: string; color: string; dim: string }> = {
   strength:    { label: "Strength",    color: "#3B8BEB", dim: "#162743" },
@@ -265,10 +268,30 @@ export default function LiveGroupPage() {
     }).catch(() => {});
   }, []);
 
+  // Gym Screen Session view (Squad+): the TV shows these athletes'
+  // progress. Follows the Starred / Group choice while it's on.
+  const planAllows = usePlanAllows();
+  const [tvOn, setTvOn] = useState(false);
+  const [tvBusy, setTvBusy] = useState(false);
+  const tvAllowed = planAllows("gym_screen");
+  useEffect(() => {
+    if (!tvAllowed) return;
+    createClient().from("gym_screens").select("settings").maybeSingle().then(({ data }) => {
+      if (data) setTvOn(sessionViewOn(mergeScreenSettings(data.settings), new Date()));
+    }, () => {});
+  }, [tvAllowed]);
+  const setTv = async (on: boolean, m: "starred" | "group" = mode, g: string = selGroup || groups[0] || "") => {
+    setTvBusy(true);
+    try { await setGymScreenSessionView(on, m === "group" && g ? g : null); setTvOn(on); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not update the Gym Screen"); }
+    finally { setTvBusy(false); }
+  };
+
   const changeMode = (m: "starred" | "group") => {
     setMode(m); lsSet(LS_MODE, m);
     // Default to first group if none selected
     const g = selGroup || groups[0] || "";
+    if (tvOn) setTv(true, m, g);
     if (!selGroup && g) { setSelGroup(g); lsSet(LS_GROUP, g); }
     const shown = m === "starred"
       ? allAthletes.filter((a) => a.in_live_group)
@@ -280,6 +303,7 @@ export default function LiveGroupPage() {
 
   const changeGroup = (g: string) => {
     setSelGroup(g); lsSet(LS_GROUP, g);
+    if (tvOn) setTv(true, "group", g);
     const shown = allAthletes.filter((a) => sameGroup(a.group, g));
     const first = shown[0]?.id ?? "";
     setActiveTab(first); lsSet(LS_TAB, first);
@@ -775,6 +799,17 @@ export default function LiveGroupPage() {
           )}
           {mode === "group" && challengesEnabled && (
             <button style={s.refreshBtn} disabled={control.readOnly} onClick={() => setChallengePanelOpen(true)} title="Launch a challenge" aria-label="Launch a challenge"><Icon name="flag" size={16} /></button>
+          )}
+          {tvAllowed && (
+            <button
+              style={{ ...s.refreshBtn, display: "inline-flex", alignItems: "center", gap: 6, ...(tvOn ? { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--accent-dim)" } : {}) }}
+              disabled={tvBusy}
+              onClick={() => setTv(!tvOn)}
+              title={tvOn ? "The Gym Screen is showing this session's progress - tap to go back to the normal loop" : "Show everyone's progress on the Gym Screen"}
+              aria-pressed={tvOn}
+            >
+              <Icon name="tv" size={16} />{tvOn && <span style={{ fontSize: 12, fontWeight: 700 }}>On TV</span>}
+            </button>
           )}
           <button style={s.refreshBtn} onClick={load} title="Refresh">↻</button>
         </div>

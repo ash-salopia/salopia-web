@@ -9,7 +9,7 @@ import Icon, { type IconName } from "@/components/ui/Icon";
 import PlanLock from "@/components/PlanLock";
 import { usePlanAllows } from "@/lib/billing/use-plan";
 import {
-  ALL_SECTIONS, SECTION_LABEL, NOTICE_ICONS, NOTICE_TEMPLATES,
+  ALL_SECTIONS, SECTION_LABEL, NOTICE_ICONS, NOTICE_TEMPLATES, SESSION_VIEW_HOURS, sessionViewOn,
   type GymScreenSettings as Settings, type ScreenNotice, type ScreenSection,
 } from "@/lib/gym-screen";
 import {
@@ -40,6 +40,7 @@ export default function GymScreenSettings() {
   const [settings, setSettings] = useState<Settings | null>(null);
   const [slides, setSlides] = useState<ScreenNotice[]>([]);
   const [groups, setGroups] = useState<{ id: string; name: string }[]>([]);
+  const [athleteGroups, setAthleteGroups] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
   const [confirmReset, setConfirmReset] = useState(false);
@@ -49,11 +50,19 @@ export default function GymScreenSettings() {
   useEffect(() => {
     (async () => {
       try {
-        const [screen, list, { data: g }] = await Promise.all([
+        const [screen, list, { data: g }, { data: ag }] = await Promise.all([
           getOrCreateGymScreen(),
           listGymScreenSlides(),
           createClient().from("groups").select("id, name").order("name"),
+          createClient().from("athletes").select("group").eq("archived", false),
         ]);
+        // Athlete groups, as Live Group's Group mode lists them.
+        const named = new Map<string, string>();
+        for (const a of (ag ?? []) as { group: string | null }[]) {
+          const n = (a.group ?? "").trim();
+          if (n && !named.has(n.toLowerCase())) named.set(n.toLowerCase(), n);
+        }
+        setAthleteGroups([...named.values()].sort());
         setToken(screen.token);
         setSettings(screen.settings);
         setSlides(list);
@@ -155,6 +164,46 @@ export default function GymScreenSettings() {
         <div style={s.previewWrap}>
           <iframe key={previewKey} src={`/screen/${token}?preview=1`} title="Gym Screen preview" style={s.preview} />
         </div>
+      </div>
+
+      {/* Session view */}
+      <div style={s.card}>
+        <div style={s.cardTitle}><Icon name="live" size={16} style={{ marginRight: 8, color: "var(--mute)" }} />Session view</div>
+        <div style={s.muted}>
+          While a session is on, the TV can show everyone&apos;s progress instead of the loop: % of sets done, the exercise they&apos;re on
+          and who hasn&apos;t started logging yet. It updates every 15 seconds and goes back to the loop after {SESSION_VIEW_HOURS} hours.
+          Only progress is shown - no weights or notes.
+        </div>
+        <div style={s.linkRow}>
+          {sessionViewOn(settings, new Date()) ? (
+            <>
+              <span style={{ ...s.flash, fontSize: 13 }}>
+                On until {new Date(settings.sessionUntil!).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}
+              </span>
+              <button style={s.ghostBtn} onClick={() => updateSettings({ sessionUntil: null })}>Back to the loop</button>
+            </>
+          ) : (
+            <button style={s.primaryBtn} onClick={() => updateSettings({ sessionUntil: new Date(Date.now() + SESSION_VIEW_HOURS * 3600e3).toISOString() })}>
+              <Icon name="live" size={14} style={{ marginRight: 6 }} />Show this session on the TV
+            </button>
+          )}
+          <label style={{ ...s.optLabel, flexDirection: "row", alignItems: "center", gap: 8 }}>Show
+            <select
+              style={s.select}
+              value={settings.sessionWho === "screen" ? "screen" : settings.sessionLiveGroup ? `group:${settings.sessionLiveGroup}` : "live"}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "screen") updateSettings({ sessionWho: "screen", sessionLiveGroup: null });
+                else updateSettings({ sessionWho: "live", sessionLiveGroup: v.startsWith("group:") ? v.slice(6) : null });
+              }}
+            >
+              <option value="live">Live Group: starred athletes</option>
+              {athleteGroups.map((g) => <option key={g} value={`group:${g}`}>Live Group: {g}</option>)}
+              <option value="screen">{settings.groupId ? "This screen's group" : "Everyone"} training today</option>
+            </select>
+          </label>
+        </div>
+        <div style={s.rowHint}>You can also switch it on from Live Group.</div>
       </div>
 
       {/* What's on */}

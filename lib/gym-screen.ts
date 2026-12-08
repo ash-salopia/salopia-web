@@ -24,6 +24,12 @@ export interface GymScreenSettings {
   groupId: string | null;
   pbDays: number;
   firstNamesOnly: boolean;
+  /** Session view: the TV shows today's training progress instead of the loop until this time (null = off). */
+  sessionUntil: string | null;
+  /** Whose sessions: the Live Group, or the athletes this screen shows. */
+  sessionWho: "live" | "screen";
+  /** With "live": an athlete group (as Live Group's Group mode), or null for the starred athletes. */
+  sessionLiveGroup: string | null;
 }
 
 export const ALL_SECTIONS: ScreenSection[] = ["countdowns", "leaderboards", "pbs", "challenge", "notices", "competitions", "announcements"];
@@ -34,7 +40,13 @@ export const DEFAULT_SCREEN_SETTINGS: GymScreenSettings = {
   groupId: null,
   pbDays: 7,
   firstNamesOnly: true,
+  sessionUntil: null,
+  sessionWho: "live",
+  sessionLiveGroup: null,
 };
+
+/** How long Session view stays on before the TV goes back to the loop. */
+export const SESSION_VIEW_HOURS = 3;
 
 export function mergeScreenSettings(stored: unknown): GymScreenSettings {
   const s = (stored && typeof stored === "object" ? stored : {}) as Partial<GymScreenSettings>;
@@ -47,6 +59,9 @@ export function mergeScreenSettings(stored: unknown): GymScreenSettings {
     groupId: typeof s.groupId === "string" && s.groupId ? s.groupId : null,
     pbDays: days >= 1 && days <= 90 ? days : DEFAULT_SCREEN_SETTINGS.pbDays,
     firstNamesOnly: s.firstNamesOnly !== false,
+    sessionUntil: typeof s.sessionUntil === "string" && !Number.isNaN(Date.parse(s.sessionUntil)) ? s.sessionUntil : null,
+    sessionWho: s.sessionWho === "screen" ? "screen" : "live",
+    sessionLiveGroup: typeof s.sessionLiveGroup === "string" && s.sessionLiveGroup.trim() ? s.sessionLiveGroup.trim() : null,
   };
 }
 
@@ -185,4 +200,82 @@ export function screenName(fullName: string, firstNamesOnly: boolean, athleteFir
   const parts = fullName.trim().split(/\s+/);
   if (firstNamesOnly || athleteFirstNameOnly || parts.length < 2) return parts[0] ?? fullName;
   return `${parts[0]} ${parts[parts.length - 1][0]}`;
+}
+
+// ── Session view: today's training progress ──────────────────────────────────
+
+export function sessionViewOn(settings: GymScreenSettings, now: Date): boolean {
+  return !!settings.sessionUntil && Date.parse(settings.sessionUntil) > now.getTime();
+}
+
+export interface ScreenSessionExercise { label: string; done: number; total: number }
+export interface ScreenSessionAthlete {
+  name: string;
+  sessionName: string;
+  doneSets: number;
+  totalSets: number;
+  pct: number;
+  status: "not_started" | "in_progress" | "done";
+  /** The exercise they're on ("B1 Back Squat"), null when not started or finished. */
+  current: string | null;
+  exercises: ScreenSessionExercise[];
+  rpe: number | null;
+}
+export interface ScreenSessionData {
+  on: boolean;
+  locked?: boolean;
+  who: "live" | "screen";
+  /** The athlete group when Live Group is in Group mode. */
+  group: string | null;
+  athletes: ScreenSessionAthlete[];
+}
+
+export interface SessionExerciseRow {
+  name: string;
+  order: string | null;
+  sort_order: number | null;
+  log: { done?: boolean; weight?: string | null }[] | null;
+  opted_out: boolean | null;
+  use_percent_1rm: boolean | null;
+}
+
+/**
+ * Progress through one session, counted the same way as the athlete app's
+ * progress bar: a set counts once it's ticked, or once a weight is typed
+ * (unless the weight was pre-filled from %1RM). Skipped exercises don't count.
+ */
+export function summariseSession(
+  session: { name: string; rpe: number | null },
+  rows: SessionExerciseRow[],
+): Omit<ScreenSessionAthlete, "name"> {
+  const exercises = rows
+    .filter((e) => !e.opted_out)
+    .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
+    .map((e) => {
+      const log = e.log ?? [];
+      const done = log.filter((l) => l.done || (!e.use_percent_1rm && (l.weight ?? "").trim().length > 0)).length;
+      return { label: [e.order, e.name].filter(Boolean).join(" "), done, total: log.length };
+    })
+    .filter((e) => e.total > 0);
+  const totalSets = exercises.reduce((n, e) => n + e.total, 0);
+  const doneSets = exercises.reduce((n, e) => n + e.done, 0);
+  const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : session.rpe != null ? 100 : 0;
+  const finished = totalSets ? doneSets >= totalSets : session.rpe != null;
+  const status = finished ? "done" : doneSets > 0 ? "in_progress" : "not_started";
+  const current = status === "in_progress" ? exercises.find((e) => e.done < e.total)?.label ?? null : null;
+  return { sessionName: session.name, doneSets, totalSets, pct, status, current, exercises, rpe: session.rpe };
+}
+
+/** Of an athlete's sessions today, the one to show: the first not yet finished, else the last. */
+export function pickSessionToShow<T>(summaries: T[], isDone: (t: T) => boolean): T | null {
+  if (!summaries.length) return null;
+  return summaries.find((x) => !isDone(x)) ?? summaries[summaries.length - 1];
+}
+
+/** Athletes per page on the TV, and the grid for that many. */
+export const SESSION_PER_PAGE = 20;
+export function sessionGrid(count: number): { cols: number; size: "lg" | "md" | "sm" } {
+  if (count <= 4) return { cols: 2, size: "lg" };
+  if (count <= 9) return { cols: 3, size: "md" };
+  return { cols: 4, size: "sm" };
 }

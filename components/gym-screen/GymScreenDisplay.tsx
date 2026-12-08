@@ -10,14 +10,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import PBBadge from "@/components/ui/PBBadge";
 import {
-  buildScreenSlides, countdownParts, NOTICE_ICONS,
-  type ScreenData, type ScreenSlide, type ScreenNotice,
+  buildScreenSlides, countdownParts, NOTICE_ICONS, SESSION_PER_PAGE, sessionGrid,
+  type ScreenData, type ScreenSlide, type ScreenNotice, type ScreenSessionData, type ScreenSessionAthlete,
 } from "@/lib/gym-screen";
 
 const W = 1920;
 const H = 1080;
 const REFRESH_MS = 3 * 60 * 1000;
 const RELOAD_MS = 6 * 60 * 60 * 1000;
+// Session view (today's training progress) is checked far more often, so a
+// coach switching it on sees the TV change within seconds.
+const SESSION_MS = 15 * 1000;
 
 export default function GymScreenDisplay({ token, preview = false }: { token: string; preview?: boolean }) {
   const [data, setData] = useState<ScreenData | null>(null);
@@ -28,6 +31,8 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
   const [scale, setScale] = useState(0.5);
   const [cursorHidden, setCursorHidden] = useState(false);
   const [showHint, setShowHint] = useState(!preview);
+  const [session, setSession] = useState<ScreenSessionData | null>(null);
+  const [sessionPage, setSessionPage] = useState(0);
   const cacheKey = `vb:screen:${token}`;
 
   // ── Data: fetch, refresh, offline fallback ────────────────────────────────
@@ -54,6 +59,27 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
     const r = preview ? null : setTimeout(() => location.reload(), RELOAD_MS);
     return () => { clearInterval(t); if (r) clearTimeout(r); };
   }, [load, preview]);
+
+  // ── Session view ──────────────────────────────────────────────────────────
+  useEffect(() => {
+    let stop = false;
+    const poll = async () => {
+      try {
+        const res = await fetch(`/api/screen/${token}/session`, { cache: "no-store" });
+        if (res.ok && !stop) setSession(await res.json());
+      } catch { /* offline - keep what's showing */ }
+    };
+    poll();
+    const t = setInterval(poll, SESSION_MS);
+    return () => { stop = true; clearInterval(t); };
+  }, [token]);
+  const sessionOn = !!session?.on && !session.locked && !!data && !data.locked;
+  const sessionPages = Math.max(1, Math.ceil((session?.athletes.length ?? 0) / SESSION_PER_PAGE));
+  useEffect(() => {
+    if (!sessionOn || sessionPages <= 1) { setSessionPage(0); return; }
+    const t = setInterval(() => setSessionPage((p) => (p + 1) % sessionPages), (data?.settings.secondsPerSlide ?? 12) * 1000);
+    return () => clearInterval(t);
+  }, [sessionOn, sessionPages, data?.settings.secondsPerSlide]);
 
   // ── Clock (also drives the countdowns) ────────────────────────────────────
   useEffect(() => {
@@ -120,10 +146,10 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
   }, [slides.length]);
 
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || sessionOn) return;
     const t = setTimeout(() => advance(1), seconds * 1000);
     return () => clearTimeout(t);
-  }, [index, loop, slides.length, seconds, advance]);
+  }, [index, loop, slides.length, seconds, advance, sessionOn]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -176,6 +202,18 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
             <Centered title="Loading…" body="" />
           ) : data.locked ? (
             <Centered title="Gym Screen is on the Squad plan" body="Upgrade in Settings → Billing to switch this screen back on." />
+          ) : sessionOn && session ? (
+            <div className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
+              <SessionBoard
+                athletes={session.athletes.slice(sessionPage * SESSION_PER_PAGE, (sessionPage + 1) * SESSION_PER_PAGE)}
+                all={session.athletes}
+                who={session.who}
+                group={session.group}
+                page={sessionPage + 1}
+                pages={sessionPages}
+                accent={accent}
+              />
+            </div>
           ) : slide ? (
             <div key={`${slide.key}:${loop}`} className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
               <SlideView slide={slide} now={now} accent={accent} pbDays={data.settings.pbDays} />
@@ -186,13 +224,13 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
         {/* Footer: progress + credit */}
         <div style={st.footer}>
           <div style={st.dots}>
-            {slides.length > 1 && slides.length <= 24 && slides.map((s, i) => (
+            {!sessionOn && slides.length > 1 && slides.length <= 24 && slides.map((s, i) => (
               <span key={s.key} style={{ ...st.dot, background: i === index ? accent : "#2A3640" }} />
             ))}
           </div>
           {data?.branding.showCredit && <div style={st.credit}>Powered by VIS BUILD</div>}
         </div>
-        {slides.length > 1 && (
+        {!sessionOn && slides.length > 1 && (
           <div style={st.progressTrack}>
             <div key={`${index}:${loop}`} className="vb-screen-progress" style={{ ...st.progressBar, background: accent, animationDuration: `${seconds}s` }} />
           </div>
@@ -324,6 +362,91 @@ function SlideView({ slide, now, accent, pbDays }: { slide: ScreenSlide; now: Da
     case "empty":
       return <Centered title="Nothing to show yet" body="Turn on some slides or add a notice in Community → Gym Screen." />;
   }
+}
+
+// ── Session view ───────────────────────────────────────────────────────────────
+
+const DONE_GREEN = "#2E9E5B";
+
+function SessionBoard({ athletes, all, who, group, page, pages, accent }: {
+  athletes: ScreenSessionAthlete[]; all: ScreenSessionAthlete[]; who: "live" | "screen"; group: string | null; page: number; pages: number; accent: string;
+}) {
+  const started = all.filter((a) => a.status !== "not_started").length;
+  const finished = all.filter((a) => a.status === "done").length;
+  const avg = all.length ? Math.round(all.reduce((n, a) => n + a.pct, 0) / all.length) : 0;
+  const { cols, size } = sessionGrid(athletes.length);
+  return (
+    <>
+      <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 40 }}>
+        <div>
+          <Eyebrow accent={accent} icon="live">{group ?? (who === "live" ? "Live Group" : "Training today")}{pages > 1 ? ` · ${page}/${pages}` : ""}</Eyebrow>
+          <div style={{ ...st.title, fontSize: 72 }}>This session</div>
+        </div>
+        {all.length > 0 && (
+          <div style={{ display: "flex", gap: 22, paddingBottom: 8 }}>
+            <SessionStat label="Started" value={`${started}/${all.length}`} />
+            <SessionStat label="Finished" value={`${finished}`} colour={finished ? DONE_GREEN : undefined} />
+            <SessionStat label="Squad average" value={`${avg}%`} colour={accent} />
+          </div>
+        )}
+      </div>
+      {all.length === 0 ? (
+        <Centered
+          title="No sessions today yet"
+          body={who === "live" ? "Athletes in the Live Group with a session today will show here." : "Athletes with a session today will show here."}
+        />
+      ) : (
+        <div style={{ display: "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap: size === "sm" ? 12 : 20, marginTop: 20, alignContent: "start" }}>
+          {athletes.map((a, i) => <SessionCard key={`${a.name}-${i}`} a={a} size={size} accent={accent} />)}
+        </div>
+      )}
+    </>
+  );
+}
+
+function SessionStat({ label, value, colour }: { label: string; value: string; colour?: string }) {
+  return (
+    <div style={{ ...st.panel, padding: "14px 26px", gap: 0, alignItems: "flex-end" }}>
+      <div style={{ fontFamily: DISPLAY, fontSize: 56, fontWeight: 700, lineHeight: 1, color: colour ?? "#EEF3F6", fontVariantNumeric: "tabular-nums" }}>{value}</div>
+      <div style={{ fontSize: 18, fontWeight: 800, letterSpacing: "0.12em", textTransform: "uppercase", color: "#8796A3", marginTop: 6 }}>{label}</div>
+    </div>
+  );
+}
+
+function SessionCard({ a, size, accent }: { a: ScreenSessionAthlete; size: "lg" | "md" | "sm"; accent: string }) {
+  const f = size === "lg" ? 1.35 : size === "md" ? 1.1 : 0.85;
+  const colour = a.status === "done" ? DONE_GREEN : a.status === "in_progress" ? accent : "#5D6B76";
+  const line = a.status === "done"
+    ? (a.rpe != null ? `Finished · RPE ${a.rpe}` : "Finished")
+    : a.status === "not_started" ? "Not started" : a.current ?? "In progress";
+  return (
+    <div style={{ background: "#121B22", border: "1px solid #22303A", borderLeft: `6px solid ${colour}`, borderRadius: 18, padding: `${14 * f}px ${20 * f}px`, minWidth: 0 }}>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 14 }}>
+        <span style={{ flex: 1, minWidth: 0, fontSize: 32 * f, fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.name}</span>
+        <span style={{ fontFamily: DISPLAY, fontSize: 48 * f, fontWeight: 700, lineHeight: 1, color: colour, fontVariantNumeric: "tabular-nums" }}>{a.pct}%</span>
+      </div>
+      <div style={{ height: 10 * f, background: "#1D2830", borderRadius: 999, marginTop: 10 * f, overflow: "hidden" }}>
+        <div style={{ width: `${a.pct}%`, height: "100%", background: colour, borderRadius: 999, transition: "width 0.8s ease" }} />
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 10, marginTop: 10 * f, fontSize: 22 * f, color: a.status === "not_started" ? "#8796A3" : "#C9D3DA" }}>
+        {a.status === "done" && <Icon name="check-circle" size={24 * f} style={{ color: DONE_GREEN, flexShrink: 0 }} />}
+        <span style={{ flex: 1, minWidth: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{line}</span>
+        {a.totalSets > 0 && <span style={{ color: "#8796A3", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{a.doneSets}/{a.totalSets} sets</span>}
+      </div>
+      {a.exercises.length > 0 && (
+        <div style={{ display: "flex", gap: 5, marginTop: 10 * f }}>
+          {a.exercises.map((e, i) => (
+            <div key={i} title={e.label} style={{ flex: e.total, height: 8 * f, borderRadius: 3, background: "#1D2830", overflow: "hidden" }}>
+              <div style={{ width: `${(e.done / e.total) * 100}%`, height: "100%", background: e.done >= e.total ? DONE_GREEN : colour }} />
+            </div>
+          ))}
+        </div>
+      )}
+      {size !== "sm" && a.sessionName && (
+        <div style={{ fontSize: 18 * f, color: "#5D6B76", marginTop: 8 * f, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{a.sessionName}</div>
+      )}
+    </div>
+  );
 }
 
 function CountdownSlide({ notice, now, accent }: { notice: ScreenNotice; now: Date; accent: string }) {

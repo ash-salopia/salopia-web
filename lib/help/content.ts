@@ -2048,7 +2048,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "community",
     title: "Gym Screen (TV display)",
     summary: "Community → Gym Screen: a private link for the gym TV that loops leaderboards, PBs, challenges, competitions, countdowns and your notices.",
-    keywords: ["gym screen", "tv", "screen", "display", "screensaver", "monitor", "countdown", "notice", "fuelling", "reminder", "big screen", "leaderboard tv"],
+    keywords: ["gym screen", "tv", "screen", "display", "screensaver", "monitor", "countdown", "notice", "fuelling", "reminder", "big screen", "leaderboard tv", "session view", "session progress", "on tv", "completion", "who has logged"],
     body: [
       { type: "p", text: "**Community → Gym Screen** gives you a private link to open on the gym TV. It loops full-screen slides: **leaderboards**, the **PB wall**, the **current challenge**, **upcoming competitions**, **countdowns**, your **notices** and **pinned announcements**. Squad plan and above." },
       {
@@ -2060,6 +2060,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "p", text: "Under **What's on the screen**, tick the sections you want, put them in order and choose the seconds per slide, which group's athletes to show and how many days of PBs. **Countdowns** show a live timer to an event (a cup final, a competition). **Notices** are your own slides - start from a template (refuel, hydration, sleep, warm-up, log your session, workshop) and set **From / Until** dates to show one for a while." },
+      { type: "p", text: "**Session view** shows today's training on the TV instead of the loop: a card per athlete with the % of sets done, the exercise they're on, a bar per exercise and who hasn't started logging yet, plus how many have started and finished. Switch it on with the **TV button** at the top of **Live Group** (it shows the athletes Live Group is showing - Starred, or the group you've picked) or from **Community → Gym Screen → Session view**. It updates every 15 seconds and goes back to the loop after 3 hours, or when you tap the button again. Only progress is shown - no weights or notes." },
       { type: "note", text: "The screen shows first names only by default and never anything an athlete has hidden from the PB feed. **Reset link** makes a new link and stops the old one straight away - use it if the link has been shared somewhere it shouldn't be." },
       { type: "tip", text: "The screen refreshes itself every few minutes, keeps showing the last slides if the Wi-Fi drops, and keeps the TV awake while it's open." },
     ],

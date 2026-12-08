@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase-browser";
 import { getMyOrganisationId } from "@/lib/data/athletes";
-import { mergeScreenSettings, type GymScreenSettings, type ScreenNotice } from "@/lib/gym-screen";
+import { mergeScreenSettings, SESSION_VIEW_HOURS, type GymScreenSettings, type ScreenNotice } from "@/lib/gym-screen";
 
 // Coach side of the Gym Screen (0149): the screen link + settings and the
 // coach's own notices / countdowns. RLS scopes everything to the org.
@@ -78,4 +78,18 @@ export async function deleteGymScreenSlide(id: string): Promise<void> {
   const supabase = createClient();
   const { error } = await supabase.from("gym_screen_slides").delete().eq("id", id);
   if (error) throw error;
+}
+
+/**
+ * Session view from Live Group: on (for SESSION_VIEW_HOURS) showing the
+ * athletes Live Group is showing - starred, or one athlete group - or off.
+ * Reads the saved settings first so nothing else on the screen changes.
+ */
+export async function setGymScreenSessionView(on: boolean, liveGroup: string | null = null): Promise<GymScreenSettings> {
+  const { settings } = await getOrCreateGymScreen();
+  const next: GymScreenSettings = on
+    ? { ...settings, sessionUntil: new Date(Date.now() + SESSION_VIEW_HOURS * 3600e3).toISOString(), sessionWho: "live", sessionLiveGroup: liveGroup }
+    : { ...settings, sessionUntil: null };
+  await saveGymScreenSettings(next);
+  return next;
 }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScreenSlides, mergeScreenSettings, countdownParts, screenName, noticesShowing,
+  summariseSession, pickSessionToShow, sessionViewOn, type SessionExerciseRow,
   BOARDS_PER_LOOP, DEFAULT_SCREEN_SETTINGS, type ScreenData, type ScreenNotice,
 } from "@/lib/gym-screen";
 import { planAllows } from "@/lib/billing/features";
@@ -89,4 +90,52 @@ test("Gym Screen is Squad and up (beta keeps it)", () => {
   assert.equal(planAllows("coach", "gym_screen"), false);
   assert.equal(planAllows("squad", "gym_screen"), true);
   assert.equal(planAllows("trial", "gym_screen"), true);
+});
+
+// ── Session view ──────────────────────────────────────────────────────────────
+const ex = (o: Partial<SessionExerciseRow>): SessionExerciseRow => ({
+  name: "Squat", order: "A1", sort_order: 0, log: [], opted_out: false, use_percent_1rm: false, ...o,
+});
+
+test("Session view counts sets like the athlete app", () => {
+  const r = summariseSession({ name: "Lower A", rpe: null }, [
+    ex({ name: "Squat", order: "A1", sort_order: 0, log: [{ done: true }, { done: false, weight: "80" }, { done: false }] }),
+    // %1RM pre-filled weight doesn't count until ticked
+    ex({ name: "RDL", order: "B1", sort_order: 1, use_percent_1rm: true, log: [{ done: false, weight: "60" }, { done: false }] }),
+    // skipped exercise left out
+    ex({ name: "Lunge", order: "C1", sort_order: 2, opted_out: true, log: [{ done: false }] }),
+  ]);
+  assert.equal(r.doneSets, 2);
+  assert.equal(r.totalSets, 5);
+  assert.equal(r.pct, 40);
+  assert.equal(r.status, "in_progress");
+  assert.equal(r.current, "A1 Squat");
+  assert.deepEqual(r.exercises.map((e) => e.label), ["A1 Squat", "B1 RDL"]);
+});
+
+test("Session view status: not started, finished, and set-less sessions by RPE", () => {
+  assert.equal(summariseSession({ name: "", rpe: null }, [ex({ log: [{ done: false }] })]).status, "not_started");
+  const done = summariseSession({ name: "", rpe: 7 }, [ex({ log: [{ done: true }] })]);
+  assert.equal(done.status, "done");
+  assert.equal(done.current, null);
+  assert.equal(summariseSession({ name: "Run", rpe: 6 }, []).pct, 100);
+  assert.equal(summariseSession({ name: "Run", rpe: null }, []).status, "not_started");
+});
+
+test("Session view shows the first unfinished session of the day", () => {
+  const list = [{ id: "am", done: true }, { id: "pm", done: false }];
+  assert.equal(pickSessionToShow(list, (x) => x.done)?.id, "pm");
+  assert.equal(pickSessionToShow([{ id: "a", done: true }, { id: "b", done: true }], (x) => x.done)?.id, "b");
+  assert.equal(pickSessionToShow([], () => true), null);
+});
+
+test("Session view switches itself off", () => {
+  const now = new Date("2026-12-08T18:00:00Z");
+  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "2026-12-08T19:00:00Z" }), now), true);
+  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "2026-12-08T17:00:00Z" }), now), false);
+  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "nonsense" }), now), false);
+  const d = mergeScreenSettings({});
+  assert.equal(d.sessionWho, "live");
+  assert.equal(d.sessionLiveGroup, null);
+  assert.equal(mergeScreenSettings({ sessionWho: "screen", sessionLiveGroup: " U16 " }).sessionLiveGroup, "U16");
 });
