@@ -396,6 +396,18 @@ export function strengthBoardId(lift: string, mode: "absolute" | "relative"): st
 const COMPOUND = ["back squat", "front squat", "deadlift", "trap bar", "bench press", "overhead press", "military press", "power clean", "hang clean", "hip thrust"];
 const NOT_COMPOUND = ["dumbbell", "db ", "split", "goblet", "jump", "romanian", "single", "kettlebell", "landmine", "incline", "close grip"];
 
+/**
+ * Tests that can be a TV leaderboard: a performance score, ranked on one
+ * number. Movement screens (FMS, anything screening-only) and the DSI ratio
+ * aren't "higher is better" results, so they stay off. Left/right tests
+ * follow the leaderboard rule (only Side Plank / Grip, on the better side).
+ */
+export function tvBoardMetricAllowed(m: { name: string; screening_only?: boolean | null; is_bilateral?: boolean | null }): boolean {
+  if (m.screening_only) return false;
+  if (/^\s*(fms|dsi)\b/i.test(m.name)) return false;
+  return !m.is_bilateral || /side\s*plank|grip/i.test(m.name);
+}
+
 /** Key compound barbell lifts get an estimated-1RM board by default. */
 export function isKeyCompound(name: string): boolean {
   const n = ` ${name.toLowerCase()} `;

@@ -8,7 +8,7 @@ import { resolveDisplay, fetchAllRows } from "@/lib/gym-screen-server";
 import { challengeMetricUnit, type MetricKey } from "@/lib/cardio-metrics";
 import { resolveBranding, DEFAULT_BRANDING } from "@/types/branding";
 import {
-  screenName, boardsForPick, pbValue,
+  screenName, boardsForPick, pbValue, tvBoardMetricAllowed,
   type ScreenData, type ScreenBoard, type ScreenPB, type ScreenChallenge, type ScreenCompetition, type ScreenNotice,
 } from "@/lib/gym-screen";
 
@@ -130,7 +130,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
       });
       const rosterIds = roster.map((a) => a.id as string);
       const [{ data: metrics }, liftRows] = await Promise.all([
-        sb.from("test_metrics").select("id").eq("organisation_id", orgId),
+        sb.from("test_metrics").select("id, name, screening_only, is_bilateral").eq("organisation_id", orgId),
         fetchAllRows<{ exercise_name: string }>(() =>
           sb.from("personal_bests").select("exercise_name").in("athlete_id", rosterIds).in("pb_type", ["e1rm", "weight"]).not("weight_kg", "is", null).order("id")),
       ]);
@@ -140,7 +140,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
         if (n && !lifts.has(n.toLowerCase())) lifts.set(n.toLowerCase(), n);
       }
       const liftNames = [...lifts.values()].sort();
-      const metricIds = (metrics ?? []).map((m) => m.id as string);
+      const metricIds = (metrics ?? []).filter((m) => tvBoardMetricAllowed(m as never)).map((m) => m.id as string);
       const out: ScreenBoard[] = [];
       for (const pick of display.config.leaderboards) {
         const squad = pick.squad;

@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScreenSlides, mergeScreenSettings, countdownParts, screenName, noticesShowing,
-  summariseSession, pickSessionToShow, sessionState, mergeDisplayConfig, boardsForPick, isKeyCompound, strengthBoardId, type SessionExerciseRow,
+  summariseSession, pickSessionToShow, sessionState, mergeDisplayConfig, boardsForPick, isKeyCompound, strengthBoardId, tvBoardMetricAllowed, type SessionExerciseRow,
   BOARDS_PER_LOOP, DEFAULT_SCREEN_SETTINGS, type ScreenData, type ScreenNotice,
 } from "@/lib/gym-screen";
 import { planAllows } from "@/lib/billing/features";
@@ -181,4 +181,13 @@ test("TV leaderboards: estimated 1RM from either PB lane", async () => {
   assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: 100, reps: 5 }), 116.7);
   assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: 60, reps: 20 }), null); // too many reps to estimate
   assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: null, reps: 5 }), null);
+});
+
+test("TV leaderboards: movement screens and ratios stay off", () => {
+  assert.equal(tvBoardMetricAllowed({ name: "Countermovement Jump", screening_only: false, is_bilateral: false }), true);
+  assert.equal(tvBoardMetricAllowed({ name: "FMS Deep Squat", screening_only: false, is_bilateral: false }), false);
+  assert.equal(tvBoardMetricAllowed({ name: "FMS Shoulder Clearing Test", screening_only: true, is_bilateral: false }), false);
+  assert.equal(tvBoardMetricAllowed({ name: "DSI (CMJ/IMTP)", screening_only: false, is_bilateral: false }), false);
+  assert.equal(tvBoardMetricAllowed({ name: "Side Plank", screening_only: false, is_bilateral: true }), true);
+  assert.equal(tvBoardMetricAllowed({ name: "505 Change of Direction", screening_only: false, is_bilateral: true }), false);
 });

@@ -10,10 +10,9 @@ import { createClient } from "@/lib/supabase-browser";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import PlanLock from "@/components/PlanLock";
 import { usePlanAllows } from "@/lib/billing/use-plan";
-import { leaderboardMetricAllowed } from "@/lib/leaderboards";
 import {
   ALL_SECTIONS, SECTION_LABEL, NOTICE_ICONS, NOTICE_TEMPLATES, DISPLAY_MODE_LABEL, DISPLAY_MODE_HINT,
-  strengthBoardId, boardsForPick,
+  strengthBoardId, boardsForPick, tvBoardMetricAllowed,
   type GymScreenSettings as Settings, type ScreenNotice, type ScreenSection, type ScreenDisplay,
   type DisplayMode, type DisplayConfig, type LeaderboardPick,
 } from "@/lib/gym-screen";
@@ -81,7 +80,7 @@ export default function GymScreenSettings() {
           listGymScreenSlides(),
           sb.from("groups").select("id, name").order("name"),
           sb.from("athletes").select("group").eq("archived", false),
-          sb.from("test_metrics").select("id, name, is_bilateral").order("name"),
+          sb.from("test_metrics").select("id, name, is_bilateral, screening_only").order("name"),
         ]);
         setSettings(screen.settings);
         setLegacyToken(screen.token);
@@ -94,7 +93,7 @@ export default function GymScreenSettings() {
           if (n && !named.has(n.toLowerCase())) named.set(n.toLowerCase(), n);
         }
         setSquads([...named.values()].sort());
-        setMetrics(((m ?? []) as { id: string; name: string; is_bilateral: boolean }[]).filter(leaderboardMetricAllowed).map(({ id, name }) => ({ id, name })));
+        setMetrics(((m ?? []) as { id: string; name: string; is_bilateral: boolean; screening_only: boolean }[]).filter(tvBoardMetricAllowed).map(({ id, name }) => ({ id, name })));
 
         try {
           let tvs = await listDisplays();
