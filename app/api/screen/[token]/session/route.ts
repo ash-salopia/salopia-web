@@ -4,7 +4,7 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { planAllows } from "@/lib/billing/features";
 import { resolveDisplay, liveSessionState } from "@/lib/gym-screen-server";
 import {
-  screenName, summariseSession, pickSessionToShow, screenToday, pbValue,
+  screenName, summariseSession, pickSessionToShow, screenToday, pbValue, hiddenAsMinor,
   type ScreenSessionAthlete, type ScreenSessionData, type SessionExerciseRow, type ScreenPB,
 } from "@/lib/gym-screen";
 
@@ -34,11 +34,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   if (!planAllows(org?.plan, "gym_screen")) return NextResponse.json({ ...off, locked: true }, { headers });
 
   const now = new Date();
-  const { athletes, state } = await liveSessionState(sb, orgId, settings, now);
+  const today = screenToday(now);
+  const { athletes: scope, state } = await liveSessionState(sb, orgId, settings, now);
   const on = display.mode === "coach" ? state.showCoach : state.showAuto;
+  // A TV set to hide under-18s leaves them off the progress board and PBs
+  // (the session still switches the TV on - adults may be training too).
+  const athletes = display.config.hideMinors ? scope.filter((a) => !hiddenAsMinor(a.date_of_birth, today)) : scope;
   if (!on || !athletes.length) return NextResponse.json({ ...off, on }, { headers });
 
-  const today = screenToday(now);
   const ids = athletes.map((a) => a.id);
   const [{ data: sessions }, { data: pbRows }] = await Promise.all([
     sb.from("sessions")

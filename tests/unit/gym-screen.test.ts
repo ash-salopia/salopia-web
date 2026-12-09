@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScreenSlides, mergeScreenSettings, countdownParts, screenName, noticesShowing,
-  summariseSession, pickSessionToShow, sessionState, mergeDisplayConfig, boardsForPick, isKeyCompound, strengthBoardId, tvBoardMetricAllowed, type SessionExerciseRow,
+  summariseSession, pickSessionToShow, sessionState, mergeDisplayConfig, boardsForPick, isKeyCompound, strengthBoardId, tvBoardMetricAllowed, hiddenAsMinor, type SessionExerciseRow,
   BOARDS_PER_LOOP, DEFAULT_SCREEN_SETTINGS, type ScreenData, type ScreenNotice,
 } from "@/lib/gym-screen";
 import { planAllows } from "@/lib/billing/features";
@@ -190,4 +190,12 @@ test("TV leaderboards: movement screens and ratios stay off", () => {
   assert.equal(tvBoardMetricAllowed({ name: "DSI (CMJ/IMTP)", screening_only: false, is_bilateral: false }), false);
   assert.equal(tvBoardMetricAllowed({ name: "Side Plank", screening_only: false, is_bilateral: true }), true);
   assert.equal(tvBoardMetricAllowed({ name: "505 Change of Direction", screening_only: false, is_bilateral: true }), false);
+});
+
+test("TV under-18 setting: new TVs hide them, older TVs keep showing them", () => {
+  assert.equal(hiddenAsMinor("2009-12-10", "2026-12-09"), true);  // 16, turns 17 tomorrow
+  assert.equal(hiddenAsMinor("2008-12-09", "2026-12-09"), false); // 18 today
+  assert.equal(hiddenAsMinor(null, "2026-12-09"), true);          // no date of birth - might be a child
+  assert.equal(mergeDisplayConfig({}).hideMinors, false);
+  assert.equal(mergeDisplayConfig({ hideMinors: true }).hideMinors, true);
 });

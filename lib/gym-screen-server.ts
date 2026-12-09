@@ -51,14 +51,14 @@ export async function resolveDisplay(sb: SupabaseClient, token: string): Promise
   };
 }
 
-export interface ScopeAthlete { id: string; name: string; feed_first_name_only: boolean | null; hide_pbs_from_feed: boolean | null; pb_hidden: string[] | null }
+export interface ScopeAthlete { id: string; name: string; date_of_birth: string | null; feed_first_name_only: boolean | null; hide_pbs_from_feed: boolean | null; pb_hidden: string[] | null }
 
 /** The athletes Live Group is showing: starred, one athlete group, or everyone. */
 export async function sessionScopeAthletes(sb: SupabaseClient, orgId: string, settings: GymScreenSettings): Promise<ScopeAthlete[]> {
   const liveGroup = settings.sessionWho === "live" ? settings.sessionLiveGroup : null;
   let q = sb
     .from("athletes")
-    .select("id, name, feed_first_name_only, hide_pbs_from_feed, pb_hidden, group")
+    .select("id, name, date_of_birth, feed_first_name_only, hide_pbs_from_feed, pb_hidden, group")
     .eq("organisation_id", orgId)
     .eq("archived", false);
   if (settings.sessionWho === "live" && !liveGroup) q = q.eq("in_live_group", true);

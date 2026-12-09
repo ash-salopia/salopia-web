@@ -8,7 +8,7 @@ import { resolveDisplay, fetchAllRows } from "@/lib/gym-screen-server";
 import { challengeMetricUnit, type MetricKey } from "@/lib/cardio-metrics";
 import { resolveBranding, DEFAULT_BRANDING } from "@/types/branding";
 import {
-  screenName, boardsForPick, pbValue, tvBoardMetricAllowed,
+  screenName, boardsForPick, pbValue, tvBoardMetricAllowed, hiddenAsMinor,
   type ScreenData, type ScreenBoard, type ScreenPB, type ScreenChallenge, type ScreenCompetition, type ScreenNotice,
 } from "@/lib/gym-screen";
 
@@ -94,7 +94,9 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
     .select("id, name, sex, date_of_birth, bodyweight_kg, hide_pbs_from_feed, feed_first_name_only, pb_hidden, group")
     .eq("organisation_id", orgId)
     .eq("archived", false);
-  const roster = athleteRows ?? [];
+  // A TV set to hide under-18s never sees them - leaderboards, PB wall,
+  // challenge and competitions all read from this roster.
+  const roster = (athleteRows ?? []).filter((a) => !display.config.hideMinors || !hiddenAsMinor(a.date_of_birth as string | null, today));
   let athletes = roster;
   if (settings.groupId) {
     const { data: group } = await sb.from("groups").select("id").eq("id", settings.groupId).eq("organisation_id", orgId).maybeSingle();

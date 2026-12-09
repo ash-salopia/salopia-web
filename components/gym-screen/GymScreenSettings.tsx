@@ -98,7 +98,7 @@ export default function GymScreenSettings() {
         try {
           let tvs = await listDisplays();
           if (!tvs.length) {
-            tvs = [await createDisplay({ name: "Gym TV", mode: "auto", config: { sections: screen.settings.sections, groupId: screen.settings.groupId } })];
+            tvs = [await createDisplay({ name: "Gym TV", mode: "auto", config: { sections: screen.settings.sections, groupId: screen.settings.groupId, hideMinors: true } })];
           }
           setDisplays(tvs);
           setOpen(tvs[0]?.id ?? null);
@@ -156,7 +156,7 @@ export default function GymScreenSettings() {
       const d = await createDisplay({
         name: `TV ${displays.length + 1}`,
         mode: "slides",
-        config: { sections: ["leaderboards", "countdowns", "notices"], groupId: null, leaderboards: [{ squad: null, boards: null }] },
+        config: { sections: ["leaderboards", "countdowns", "notices"], groupId: null, leaderboards: [{ squad: null, boards: null }], hideMinors: true },
         sort_order: displays.length,
       });
       setDisplays((cur) => [...cur, d]);
@@ -433,6 +433,17 @@ function DisplayCard({ d, origin, open, onToggle, canDelete, groups, squads, lif
         <button style={s.ghostBtn} onClick={onToggle}>{open ? "Close" : d.mode === "coach" ? "Preview" : "Slides"}</button>
       </div>
       <div style={s.rowHint}>{DISPLAY_MODE_HINT[d.mode]}</div>
+      <label style={{ ...s.optLabel, flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>Under-18s on this TV
+        <select style={s.select} value={cfg.hideMinors ? "hide" : "show"} onChange={(e) => setCfg({ hideMinors: e.target.value === "hide" })} aria-label="Under-18s on this TV">
+          <option value="hide">Hide all under-18s</option>
+          <option value="show">Show (each athlete&apos;s own setting)</option>
+        </select>
+      </label>
+      <div style={s.rowHint}>
+        {cfg.hideMinors
+          ? "No one under 18 appears anywhere on this TV - leaderboards, PBs, competitions or the Live Group progress board - whatever their own settings. Athletes with no date of birth are hidden too. Use this for a public or mixed gym."
+          : "Under-18s show on the Live Group progress board. Their PBs and leaderboard places show only if their PBs aren't hidden - under-18s' PBs are hidden by default. Use this for a club or academy gym."}
+      </div>
       <div style={s.linkRow}>
         <code style={s.link}>{url}</code>
         <button style={s.primaryBtn} onClick={() => navigator.clipboard.writeText(url).then(onCopied, () => {})}>

@@ -3,6 +3,7 @@
 // the public screen API, the TV page and the coach's settings.
 
 import type { IconName } from "@/components/ui/Icon";
+import { ageInYears } from "@/lib/leaderboards";
 
 export type ScreenSection = "leaderboards" | "pbs" | "challenge" | "competitions" | "countdowns" | "notices" | "announcements";
 
@@ -357,6 +358,8 @@ export interface DisplayConfig {
   /** PBs, challenge, competitions and announcements from this community group only (null = everyone). */
   groupId: string | null;
   leaderboards: LeaderboardPick[];
+  /** Hide every under-18 from this TV, whatever their own settings (a public or mixed gym). */
+  hideMinors: boolean;
 }
 
 export interface ScreenDisplay {
@@ -379,7 +382,22 @@ export function mergeDisplayConfig(stored: unknown): DisplayConfig {
           boards: Array.isArray(p.boards) ? p.boards.filter((b): b is string => typeof b === "string") : null,
         }))
     : [];
-  return { sections: base.sections, groupId: base.groupId, leaderboards: picks.length ? picks : [{ squad: null, boards: null }] };
+  return {
+    sections: base.sections,
+    groupId: base.groupId,
+    leaderboards: picks.length ? picks : [{ squad: null, boards: null }],
+    // TVs from before this setting keep showing under-18s (as they did); new TVs are created with it on.
+    hideMinors: s.hideMinors === true,
+  };
+}
+
+/**
+ * Kept off a TV set to hide under-18s: anyone under 18 on `today`, and
+ * anyone with no date of birth (they might be).
+ */
+export function hiddenAsMinor(dateOfBirth: string | null | undefined, today: string): boolean {
+  const age = ageInYears(dateOfBirth ?? null, today);
+  return age == null || age < 18;
 }
 
 export function asDisplayMode(m: unknown): DisplayMode {
