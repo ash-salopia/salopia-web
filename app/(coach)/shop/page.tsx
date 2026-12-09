@@ -431,7 +431,7 @@ export default function ShopPage() {
 
         {products.map((p) => (
           <div key={p.id} style={{ ...s.row, opacity: p.active ? 1 : 0.55 }}>
-            <div style={{ minWidth: 0, flex: 1 }}>
+            <div style={s.rowMain}>
               <div style={{ fontWeight: 700 }}>{p.title}</div>
               <div style={s.muted}>
                 {audienceSummary(p) && <>{audienceSummary(p)}<br /></>}
@@ -461,7 +461,7 @@ export default function ShopPage() {
         ) : (
           purchases.map((p) => (
             <div key={p.id} style={s.row}>
-              <div style={{ minWidth: 0, flex: 1 }}>
+              <div style={s.rowMain}>
                 <div style={{ fontWeight: 700 }}>{p.buyer_name || p.buyer_email || "Customer"}</div>
                 <div style={s.muted}>
                   {(p.product_id && prodById[p.product_id]?.title) || "Programme"} · {new Date(p.paid_at ?? p.created_at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
@@ -590,5 +590,8 @@ const s: Record<string, React.CSSProperties> = {
   mini: { background: "transparent", color: "var(--text)", border: "1px solid var(--line)", borderRadius: 7, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer", whiteSpace: "nowrap" },
   pill: { fontSize: 10, fontWeight: 800, textTransform: "uppercase", border: "1px solid", borderRadius: 999, padding: "2px 8px" },
   row: { display: "flex", alignItems: "center", gap: 12, padding: "10px 0", borderTop: "1px solid var(--line)", flexWrap: "wrap" },
+  // Name/details take the row; on a phone the price and buttons wrap
+  // underneath instead of squeezing the name into a narrow column.
+  rowMain: { minWidth: 0, flex: "1 1 240px" },
   editBox: { background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 10, padding: 14, display: "flex", flexDirection: "column", gap: 10 },
 };
