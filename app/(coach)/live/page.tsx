@@ -191,7 +191,12 @@ export default function LiveGroupPage() {
       ).sort();
       setGroups(uniqueGroups);
 
-      const sessionData = await listSessionsForAthletes(all.map((a) => a.id));
+      // Yesterday to a week ahead is what Live Group shows; the year before
+      // is for "last time" (previous sets) on each exercise.
+      const sessionData = await listSessionsForAthletes(all.map((a) => a.id), {
+        from: addDays(todayISO(), -365),
+        to: addDays(todayISO(), 7),
+      });
       setSessions(sessionData);
 
       listLibrary().then(setLibrary).catch(() => {});
@@ -273,16 +278,24 @@ export default function LiveGroupPage() {
   const planAllows = usePlanAllows();
   const [tvOn, setTvOn] = useState(false);
   const [tvBusy, setTvBusy] = useState(false);
+  const [tvToken, setTvToken] = useState("");
   const tvAllowed = planAllows("gym_screen");
   useEffect(() => {
     if (!tvAllowed) return;
-    createClient().from("gym_screens").select("settings").maybeSingle().then(({ data }) => {
-      if (data) setTvOn(sessionViewOn(mergeScreenSettings(data.settings), new Date()));
+    createClient().from("gym_screens").select("token, settings").maybeSingle().then(({ data }) => {
+      if (data) { setTvOn(sessionViewOn(mergeScreenSettings(data.settings), new Date())); setTvToken(data.token); }
     }, () => {});
   }, [tvAllowed]);
   const setTv = async (on: boolean, m: "starred" | "group" = mode, g: string = selGroup || groups[0] || "") => {
     setTvBusy(true);
-    try { await setGymScreenSessionView(on, m === "group" && g ? g : null); setTvOn(on); }
+    try {
+      await setGymScreenSessionView(on, m === "group" && g ? g : null);
+      setTvOn(on);
+      if (!tvToken) {
+        const { data } = await createClient().from("gym_screens").select("token").maybeSingle();
+        if (data) setTvToken(data.token);
+      }
+    }
     catch (e) { setError(e instanceof Error ? e.message : "Could not update the Gym Screen"); }
     finally { setTvBusy(false); }
   };
@@ -816,6 +829,19 @@ export default function LiveGroupPage() {
       </div>
 
       {error && <div style={s.errorBox}>{error}</div>}
+
+      {tvOn && (
+        <div style={s.lockBanner}>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <Icon name="tv" size={16} />
+            The Gym Screen is showing {mode === "group" ? `${selGroup || groups[0]}'s` : "your starred athletes'"} progress today. It updates every 15 seconds.
+          </span>
+          <span style={{ display: "inline-flex", gap: 8 }}>
+            {tvToken && <a style={{ ...s.lockBtn, textDecoration: "none" }} href={`/screen/${tvToken}`} target="_blank" rel="noreferrer">Open screen ↗</a>}
+            <button style={{ ...s.refreshBtn, fontSize: 13 }} disabled={tvBusy} onClick={() => setTv(false)}>Turn off</button>
+          </span>
+        </div>
+      )}
 
       {/* Device control (plan device limit) */}
       {control.state === "handover" && (

@@ -152,16 +152,35 @@ export async function listSessionsForAthleteInRange(
 // query — used by the Live Group view, which needs every starred
 // athlete's sessions (with exercises, for the tappable set dots) at
 // once rather than fetching one athlete at a time.
-export async function listSessionsForAthletes(athleteIds: string[]): Promise<Session[]> {
+// Supabase returns at most 1,000 rows per request, so this pages through
+// them - a squad with a long history (or months booked ahead) otherwise
+// silently loses everything after the first 1,000 sessions, oldest first,
+// and Live Group shows "No upcoming sessions" (found 9 Dec 2026 on the
+// demo: 1,814 sessions, cut off at 13 Nov). `from` / `to` limit the dates.
+export async function listSessionsForAthletes(
+  athleteIds: string[],
+  range: { from?: string; to?: string } = {}
+): Promise<Session[]> {
   if (!athleteIds.length) return [];
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from("sessions")
-    .select("*, session_exercises(*)")
-    .in("athlete_id", athleteIds)
-    .order("date", { ascending: true });
-  if (error) throw error;
-  return (data ?? []).map((s) => ({
+  const PAGE = 1000;
+  const rows: any[] = [];
+  for (let start = 0; ; start += PAGE) {
+    let q = supabase
+      .from("sessions")
+      .select("*, session_exercises(*)")
+      .in("athlete_id", athleteIds);
+    if (range.from) q = q.gte("date", range.from);
+    if (range.to) q = q.lte("date", range.to);
+    const { data, error } = await q
+      .order("date", { ascending: true })
+      .order("id", { ascending: true })
+      .range(start, start + PAGE - 1);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < PAGE) break;
+  }
+  return rows.map((s) => ({
     ...s,
     exercises: (s.session_exercises ?? []).sort(
       (a: SessionExercise, b: SessionExercise) => a.sort_order - b.sort_order

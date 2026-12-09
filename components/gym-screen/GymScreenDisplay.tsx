@@ -565,5 +565,5 @@ const st: Record<string, React.CSSProperties> = {
   credit: { fontSize: 20, color: "#5D6B76", letterSpacing: "0.08em" },
   progressTrack: { position: "absolute", left: 0, right: 0, bottom: 0, height: 6, background: "#141E25" },
   progressBar: { height: "100%" },
-  hint: { position: "absolute", left: "50%", top: 170, transform: "translateX(-50%)", background: "#000000B3", color: "#EEF3F6", fontSize: 26, padding: "14px 28px", borderRadius: 999, pointerEvents: "none" },
+  hint: { position: "absolute", left: "50%", bottom: 110, transform: "translateX(-50%)", background: "#000000B3", color: "#EEF3F6", fontSize: 26, padding: "14px 28px", borderRadius: 999, pointerEvents: "none" },
 };
