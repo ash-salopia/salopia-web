@@ -24,8 +24,10 @@ export interface GymScreenSettings {
   groupId: string | null;
   pbDays: number;
   firstNamesOnly: boolean;
-  /** Session view: the TV shows today's training progress instead of the loop until this time (null = off). */
+  /** "Show now": the Live Group view is on until this time even before anyone logs (null = automatic). */
   sessionUntil: string | null;
+  /** "Hide this session": these of today's sessions stay off the TV (a later session still shows). */
+  sessionHide: { date: string; ids: string[] } | null;
   /** Whose sessions: the Live Group, or the athletes this screen shows. */
   sessionWho: "live" | "screen";
   /** With "live": an athlete group (as Live Group's Group mode), or null for the starred athletes. */
@@ -41,12 +43,13 @@ export const DEFAULT_SCREEN_SETTINGS: GymScreenSettings = {
   pbDays: 7,
   firstNamesOnly: true,
   sessionUntil: null,
+  sessionHide: null,
   sessionWho: "live",
   sessionLiveGroup: null,
 };
 
-/** How long Session view stays on before the TV goes back to the loop. */
-export const SESSION_VIEW_HOURS = 3;
+/** A Live Group session counts as running until this long after the last set logged. */
+export const SESSION_IDLE_MINUTES = 15;
 
 export function mergeScreenSettings(stored: unknown): GymScreenSettings {
   const s = (stored && typeof stored === "object" ? stored : {}) as Partial<GymScreenSettings>;
@@ -60,6 +63,9 @@ export function mergeScreenSettings(stored: unknown): GymScreenSettings {
     pbDays: days >= 1 && days <= 90 ? days : DEFAULT_SCREEN_SETTINGS.pbDays,
     firstNamesOnly: s.firstNamesOnly !== false,
     sessionUntil: typeof s.sessionUntil === "string" && !Number.isNaN(Date.parse(s.sessionUntil)) ? s.sessionUntil : null,
+    sessionHide: s.sessionHide && typeof s.sessionHide === "object" && typeof s.sessionHide.date === "string" && Array.isArray(s.sessionHide.ids)
+      ? { date: s.sessionHide.date, ids: s.sessionHide.ids.filter((x): x is string => typeof x === "string") }
+      : null,
     sessionWho: s.sessionWho === "screen" ? "screen" : "live",
     sessionLiveGroup: typeof s.sessionLiveGroup === "string" && s.sessionLiveGroup.trim() ? s.sessionLiveGroup.trim() : null,
   };
@@ -118,7 +124,7 @@ export function countdownParts(target: string, now: Date): { days: number; hours
 // ── What the screen API sends ─────────────────────────────────────────────────
 
 export interface ScreenBoardColumn { label: string; rows: { rank: number; name: string; value: string }[] }
-export interface ScreenBoard { id: string; title: string; subtitle: string; columns: ScreenBoardColumn[] }
+export interface ScreenBoard { id: string; title: string; subtitle: string; squad?: string | null; columns: ScreenBoardColumn[] }
 export interface ScreenPB { name: string; exercise: string; value: string; date: string }
 export interface ScreenChallenge { name: string; unit: string; rows: { rank: number; name: string; value: string }[] }
 export interface ScreenCompetition { name: string; title: string; date: string; location: string | null }
@@ -127,6 +133,9 @@ export interface ScreenAnnouncement { title: string; body: string }
 export interface ScreenData {
   locked?: boolean;
   orgName: string;
+  /** This TV's mode and name (0152). */
+  mode?: DisplayMode;
+  displayName?: string;
   branding: { displayName: string; logoUrl: string | null; primaryColor: string; showCredit: boolean };
   settings: GymScreenSettings;
   boards: ScreenBoard[];
@@ -204,8 +213,47 @@ export function screenName(fullName: string, firstNamesOnly: boolean, athleteFir
 
 // ── Session view: today's training progress ──────────────────────────────────
 
-export function sessionViewOn(settings: GymScreenSettings, now: Date): boolean {
-  return !!settings.sessionUntil && Date.parse(settings.sessionUntil) > now.getTime();
+/** Today's date where the gyms are (UK). */
+export function screenToday(now: Date): string {
+  return now.toLocaleDateString("en-CA", { timeZone: "Europe/London" });
+}
+
+export interface SessionActivity { id: string; lastLoggedAt: string | null }
+
+export interface SessionState {
+  /** Automatic TVs show the Live Group view. */
+  showAuto: boolean;
+  /** Coach boards show progress (a hidden session still shows to coaches). */
+  showCoach: boolean;
+  status: "running" | "shown" | "hidden" | "off";
+  lastLoggedAt: string | null;
+  /** Today's sessions with a set logged in the last SESSION_IDLE_MINUTES. */
+  recentIds: string[];
+}
+
+/**
+ * Whether a Live Group session is running: a set logged in the last 15
+ * minutes on one of today's sessions, or a coach pressed "Show now"
+ * (sessionUntil). "Hide this session" keeps the sessions that were going
+ * at the time off automatic TVs; a later session that day still shows.
+ */
+export function sessionState(settings: GymScreenSettings, activity: SessionActivity[], now: Date): SessionState {
+  const cutoff = now.getTime() - SESSION_IDLE_MINUTES * 60e3;
+  const times = activity.filter((a) => a.lastLoggedAt).map((a) => ({ id: a.id, t: Date.parse(a.lastLoggedAt!) }));
+  const recent = times.filter((x) => x.t > cutoff).map((x) => x.id);
+  const last = times.reduce<number | null>((m, x) => (m == null || x.t > m ? x.t : m), null);
+  const forced = !!settings.sessionUntil && Date.parse(settings.sessionUntil) > now.getTime();
+  const hidden = settings.sessionHide?.date === screenToday(now) ? new Set(settings.sessionHide.ids) : new Set<string>();
+  const visible = recent.filter((id) => !hidden.has(id));
+  const showAuto = forced || visible.length > 0;
+  const showCoach = forced || recent.length > 0;
+  return {
+    showAuto,
+    showCoach,
+    status: forced && !visible.length ? "shown" : visible.length ? "running" : recent.length ? "hidden" : "off",
+    lastLoggedAt: last == null ? null : new Date(last).toISOString(),
+    recentIds: recent,
+  };
 }
 
 export interface ScreenSessionExercise { label: string; done: number; total: number }
@@ -222,12 +270,17 @@ export interface ScreenSessionAthlete {
   rpe: number | null;
 }
 export interface ScreenSessionData {
+  /** This TV's mode. */
+  mode: DisplayMode;
+  /** Show the session on this TV now (per its mode). */
   on: boolean;
   locked?: boolean;
   who: "live" | "screen";
   /** The athlete group when Live Group is in Group mode. */
   group: string | null;
   athletes: ScreenSessionAthlete[];
+  /** PBs the session's athletes set today, for the Live Group view. */
+  pbsToday: ScreenPB[];
 }
 
 export interface SessionExerciseRow {
@@ -278,4 +331,98 @@ export function sessionGrid(count: number): { cols: number; size: "lg" | "md" | 
   if (count <= 4) return { cols: 2, size: "lg" };
   if (count <= 9) return { cols: 3, size: "md" };
   return { cols: 4, size: "sm" };
+}
+
+// ── TVs (0152): each has its own link and mode ───────────────────────────────
+
+export type DisplayMode = "auto" | "slides" | "coach";
+
+export const DISPLAY_MODE_LABEL: Record<DisplayMode, string> = {
+  auto: "Automatic",
+  slides: "Leaderboards & slides only",
+  coach: "Coach board",
+};
+
+export const DISPLAY_MODE_HINT: Record<DisplayMode, string> = {
+  auto: "Its slides, switching to the Live Group view (everyone's progress and today's PBs) while a session is running. Use this if you have one TV.",
+  slides: "Its slides all day and never switches - e.g. leaderboards on a second TV.",
+  coach: "Everyone's session progress only, for the coaches. Says when no session is running.",
+};
+
+/** One squad's leaderboards on a TV. squad null = the whole club; boards null = the default boards. */
+export interface LeaderboardPick { squad: string | null; boards: string[] | null }
+
+export interface DisplayConfig {
+  sections: ScreenSection[];
+  /** PBs, challenge, competitions and announcements from this community group only (null = everyone). */
+  groupId: string | null;
+  leaderboards: LeaderboardPick[];
+}
+
+export interface ScreenDisplay {
+  id: string;
+  name: string;
+  token: string;
+  mode: DisplayMode;
+  config: DisplayConfig;
+  sort_order: number;
+}
+
+export function mergeDisplayConfig(stored: unknown): DisplayConfig {
+  const s = (stored && typeof stored === "object" ? stored : {}) as Partial<DisplayConfig>;
+  const base = mergeScreenSettings(stored);
+  const picks = Array.isArray(s.leaderboards)
+    ? s.leaderboards
+        .filter((p): p is LeaderboardPick => !!p && typeof p === "object")
+        .map((p) => ({
+          squad: typeof p.squad === "string" && p.squad.trim() ? p.squad.trim() : null,
+          boards: Array.isArray(p.boards) ? p.boards.filter((b): b is string => typeof b === "string") : null,
+        }))
+    : [];
+  return { sections: base.sections, groupId: base.groupId, leaderboards: picks.length ? picks : [{ squad: null, boards: null }] };
+}
+
+export function asDisplayMode(m: unknown): DisplayMode {
+  return m === "slides" || m === "coach" ? m : "auto";
+}
+
+// ── TV leaderboards: estimated 1RM lifts and testing ─────────────────────────
+
+/** Board ids: "strength:<lift lowercased>:absolute|relative" (estimated 1RM) and "testing:<metric id>". */
+export function strengthBoardId(lift: string, mode: "absolute" | "relative"): string {
+  return `strength:${lift.trim().toLowerCase()}:${mode}`;
+}
+
+const COMPOUND = ["back squat", "front squat", "deadlift", "trap bar", "bench press", "overhead press", "military press", "power clean", "hang clean", "hip thrust"];
+const NOT_COMPOUND = ["dumbbell", "db ", "split", "goblet", "jump", "romanian", "single", "kettlebell", "landmine", "incline", "close grip"];
+
+/** Key compound barbell lifts get an estimated-1RM board by default. */
+export function isKeyCompound(name: string): boolean {
+  const n = ` ${name.toLowerCase()} `;
+  return COMPOUND.some((c) => n.includes(c)) && !NOT_COMPOUND.some((x) => n.includes(x));
+}
+
+/** The boards a pick shows: its ticks, or by default every key compound lift (kg) and every test. */
+export function boardsForPick(pick: LeaderboardPick, lifts: string[], metricIds: string[]): { lifts: { name: string; absolute: boolean; relative: boolean }[]; metricIds: string[] } {
+  if (!pick.boards) {
+    return { lifts: lifts.filter(isKeyCompound).map((name) => ({ name, absolute: true, relative: false })), metricIds };
+  }
+  const ticked = new Set(pick.boards);
+  return {
+    lifts: lifts
+      .map((name) => ({ name, absolute: ticked.has(strengthBoardId(name, "absolute")), relative: ticked.has(strengthBoardId(name, "relative")) }))
+      .filter((l) => l.absolute || l.relative),
+    metricIds: metricIds.filter((id) => ticked.has(`testing:${id}`)),
+  };
+}
+
+export function pbValue(p: { weight_kg: number | null; reps: number | null; time_seconds: number | null }): string {
+  if (p.time_seconds != null) {
+    const m = Math.floor(p.time_seconds / 60);
+    const s = Math.round(p.time_seconds % 60);
+    return m > 0 ? `${m}m ${s}s` : `${p.time_seconds}s`;
+  }
+  if (p.weight_kg != null) return `${p.weight_kg}kg${p.reps ? ` × ${p.reps}` : ""}`;
+  if (p.reps != null) return `${p.reps} reps`;
+  return "";
 }

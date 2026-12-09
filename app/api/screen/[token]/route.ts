@@ -4,18 +4,20 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 import { planAllows } from "@/lib/billing/features";
 import { selectOrgSettingsRow, mergeOrgSettings } from "@/lib/data/settings";
 import { buildLeaderboards, ageInYears, type LbAthlete, type LeaderboardBoard } from "@/lib/leaderboards";
+import { resolveDisplay, fetchAllRows } from "@/lib/gym-screen-server";
 import { challengeMetricUnit, type MetricKey } from "@/lib/cardio-metrics";
 import { resolveBranding, DEFAULT_BRANDING } from "@/types/branding";
 import {
-  mergeScreenSettings, screenName,
+  screenName, boardsForPick, pbValue,
   type ScreenData, type ScreenBoard, type ScreenPB, type ScreenChallenge, type ScreenCompetition, type ScreenNotice,
 } from "@/lib/gym-screen";
 
-// Data for the Gym Screen TV display (0149). Public - the TV has no login -
+// Data for a Gym Screen TV (0149 / 0152). Public - the TV has no login -
 // so the private token in the URL is the only key: it resolves to exactly
-// one organisation, and every read below is scoped to that organisation
-// (and to the chosen group). Read-only, first names by default, and
-// nothing an athlete has hidden from the feed.
+// one TV of one organisation, and every read below is scoped to that
+// organisation (and to the TV's group / squads). Read-only, first names by
+// default, and nothing an athlete has hidden from the feed. The slides are
+// that TV's own; the Live Group view comes from ./session.
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +28,7 @@ function columnLabel(sex: "male" | "female", band: string): string {
 }
 
 /** One TV slide per (board, age band) with at least two people on it. */
-function toScreenBoards(boards: LeaderboardBoard[], firstNamesOnly: boolean): ScreenBoard[] {
+function toScreenBoards(boards: LeaderboardBoard[], firstNamesOnly: boolean, squad: string | null): ScreenBoard[] {
   const out: ScreenBoard[] = [];
   for (const b of boards) {
     const bands = Array.from(new Set(b.entries.map((e) => e.bandLabel)));
@@ -44,25 +46,18 @@ function toScreenBoards(boards: LeaderboardBoard[], firstNamesOnly: boolean): Sc
         }))
         .filter((c) => c.rows.length > 0);
       out.push({
-        id: `${b.id}:${band}`,
+        id: `${squad ?? "club"}:${b.id}:${band}`,
         title: b.title,
-        subtitle: [b.mode === "relative" ? "Relative to bodyweight" : b.mode === "absolute" ? "Heaviest lift" : null, band === "18+" ? "Senior (18+)" : `Ages ${band}`].filter(Boolean).join(" · "),
+        subtitle: [
+          b.mode === "relative" ? "Estimated 1RM ÷ bodyweight" : b.mode === "absolute" ? "Estimated 1RM" : null,
+          band === "18+" ? "Senior (18+)" : `Ages ${band}`,
+        ].filter(Boolean).join(" · "),
+        squad,
         columns,
       });
     }
   }
   return out;
-}
-
-function pbValue(p: { pb_type: string; weight_kg: number | null; reps: number | null; time_seconds: number | null }): string {
-  if (p.time_seconds != null) {
-    const m = Math.floor(p.time_seconds / 60);
-    const s = Math.round(p.time_seconds % 60);
-    return m > 0 ? `${m}m ${s}s` : `${p.time_seconds}s`;
-  }
-  if (p.weight_kg != null) return `${p.weight_kg}kg${p.reps ? ` × ${p.reps}` : ""}`;
-  if (p.reps != null) return `${p.reps} reps`;
-  return "";
 }
 
 function addDays(iso: string, n: number): string {
@@ -74,19 +69,18 @@ function addDays(iso: string, n: number): string {
 export async function GET(_req: Request, ctx: { params: Promise<{ token: string }> }) {
   noStore();
   const { token } = await ctx.params;
-  if (!/^[a-f0-9]{32,64}$/.test(token ?? "")) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
-
   const sb = createServiceRoleClient();
-  const { data: screen } = await sb.from("gym_screens").select("organisation_id, settings").eq("token", token).maybeSingle();
-  if (!screen) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
-  const orgId = screen.organisation_id as string;
+  const resolved = await resolveDisplay(sb, token);
+  if (!resolved) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
+  const { orgId, display } = resolved;
 
   const { data: org } = await sb.from("organisations").select("name, tier, branding, plan").eq("id", orgId).single();
   const b = org ? resolveBranding({ name: org.name, tier: org.tier ?? "standard", branding: org.branding ?? {}, plan: org.plan }) : DEFAULT_BRANDING;
   const branding = { displayName: b.isPremium ? b.displayName : org?.name ?? b.displayName, logoUrl: b.logoUrl, primaryColor: b.primaryColor, showCredit: b.showReportCredit };
-  const settings = mergeScreenSettings(screen.settings);
+  // The shared settings, with this TV's own slides and group.
+  const settings = { ...resolved.settings, sections: display.config.sections, groupId: display.config.groupId };
 
-  const base: ScreenData = { orgName: org?.name ?? "", branding, settings, boards: [], pbs: [], challenge: null, competitions: [], announcements: [], notices: [] };
+  const base: ScreenData = { orgName: org?.name ?? "", branding, settings, mode: display.mode, displayName: display.name, boards: [], pbs: [], challenge: null, competitions: [], announcements: [], notices: [] };
   if (!planAllows(org?.plan, "gym_screen")) return NextResponse.json({ ...base, locked: true }, { headers: { "Cache-Control": "no-store" } });
 
   const row = await selectOrgSettingsRow(sb, orgId);
@@ -97,10 +91,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
   // Athletes in scope: the org's active roster, narrowed to the chosen group.
   const { data: athleteRows } = await sb
     .from("athletes")
-    .select("id, name, sex, date_of_birth, bodyweight_kg, hide_pbs_from_feed, feed_first_name_only, pb_hidden")
+    .select("id, name, sex, date_of_birth, bodyweight_kg, hide_pbs_from_feed, feed_first_name_only, pb_hidden, group")
     .eq("organisation_id", orgId)
     .eq("archived", false);
-  let athletes = athleteRows ?? [];
+  const roster = athleteRows ?? [];
+  let athletes = roster;
   if (settings.groupId) {
     const { data: group } = await sb.from("groups").select("id").eq("id", settings.groupId).eq("organisation_id", orgId).maybeSingle();
     if (group) {
@@ -120,9 +115,11 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
 
   const jobs: Promise<void>[] = [];
 
-  if (on.has("leaderboards") && orgSettings.leaderboards_enabled && ids.length) {
+  // Leaderboards: this TV's squads (athlete groups, as in Live Group), each
+  // with its ticked boards - estimated 1RM lifts and testing results.
+  if (on.has("leaderboards") && roster.length) {
     jobs.push((async () => {
-      const lbAthletes: LbAthlete[] = athletes.map((a) => ({
+      const lbAthlete = (a: (typeof roster)[number]): LbAthlete => ({
         id: a.id as string,
         name: (a.name as string) ?? "",
         sex: (a.sex as "male" | "female" | null) ?? null,
@@ -130,18 +127,36 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
         bodyweightKg: (a.bodyweight_kg as number | null) ?? null,
         hideFromFeed: !!a.hide_pbs_from_feed,
         firstNameOnly: settings.firstNamesOnly || !!a.feed_first_name_only,
-      }));
-      const { data: metrics } = await sb.from("test_metrics").select("id").eq("organisation_id", orgId);
-      const picked = orgSettings.leaderboards.test_metrics;
-      let metricIds = (metrics ?? []).map((m) => m.id as string);
-      if (picked) metricIds = metricIds.filter((id) => picked.includes(id));
-      const { boards } = await buildLeaderboards(
-        sb,
-        { strengthExercises: orgSettings.leaderboards.strength_exercises, testMetrics: picked },
-        lbAthletes,
-        { athleteIds: ids, metricIds: metricIds.length ? metricIds : none },
-      );
-      base.boards = toScreenBoards(boards, settings.firstNamesOnly);
+      });
+      const rosterIds = roster.map((a) => a.id as string);
+      const [{ data: metrics }, liftRows] = await Promise.all([
+        sb.from("test_metrics").select("id").eq("organisation_id", orgId),
+        fetchAllRows<{ exercise_name: string }>(() =>
+          sb.from("personal_bests").select("exercise_name").in("athlete_id", rosterIds).in("pb_type", ["e1rm", "weight"]).not("weight_kg", "is", null).order("id")),
+      ]);
+      const lifts = new Map<string, string>();
+      for (const r of liftRows) {
+        const n = (r.exercise_name ?? "").trim();
+        if (n && !lifts.has(n.toLowerCase())) lifts.set(n.toLowerCase(), n);
+      }
+      const liftNames = [...lifts.values()].sort();
+      const metricIds = (metrics ?? []).map((m) => m.id as string);
+      const out: ScreenBoard[] = [];
+      for (const pick of display.config.leaderboards) {
+        const squad = pick.squad;
+        const members = squad ? roster.filter((a) => ((a.group as string | null) ?? "").trim().toLowerCase() === squad.toLowerCase()) : roster;
+        if (!members.length) continue;
+        const chosen = boardsForPick(pick, liftNames, metricIds);
+        if (!chosen.lifts.length && !chosen.metricIds.length) continue;
+        const { boards } = await buildLeaderboards(
+          sb,
+          { strengthExercises: chosen.lifts, testMetrics: chosen.metricIds },
+          members.map(lbAthlete),
+          { athleteIds: members.map((a) => a.id as string), metricIds: chosen.metricIds.length ? chosen.metricIds : none, strengthBasis: "e1rm" },
+        );
+        out.push(...toScreenBoards(boards, settings.firstNamesOnly, squad));
+      }
+      base.boards = out;
     })());
   }
 

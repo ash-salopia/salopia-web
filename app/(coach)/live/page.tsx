@@ -33,8 +33,7 @@ import { bandLabel, bandOf, isBandExercise } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import Icon from "@/components/ui/Icon";
 import { usePlanAllows } from "@/lib/billing/use-plan";
-import { setGymScreenSessionView } from "@/lib/data/gym-screen";
-import { mergeScreenSettings, sessionViewOn } from "@/lib/gym-screen";
+import { getScreenSessionStatus, setScreenSession, type ScreenSessionStatus } from "@/lib/data/gym-screen";
 
 const TYPE_META: Record<SessionType, { label: string; color: string; dim: string }> = {
   strength:    { label: "Strength",    color: "#3B8BEB", dim: "#162743" },
@@ -52,6 +51,10 @@ function addDays(iso: string, n: number): string {
   const d = new Date(iso + "T12:00:00Z");
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
+}
+function minutesAgo(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
+  return m === 0 ? "just now" : m === 1 ? "1 min ago" : `${m} mins ago`;
 }
 function fmtDate(iso: string): string {
   const today = todayISO();
@@ -273,38 +276,48 @@ export default function LiveGroupPage() {
     }).catch(() => {});
   }, []);
 
-  // Gym Screen Session view (Squad+): the TV shows these athletes'
-  // progress. Follows the Starred / Group choice while it's on.
+  // Gym Screen Live Group view (Squad+, 0152): Automatic TVs switch to
+  // these athletes' progress once a set is logged, until 15 minutes after
+  // the last. The coach can show it early or hide this session. The TVs
+  // follow Live Group's Starred / Group choice.
   const planAllows = usePlanAllows();
-  const [tvOn, setTvOn] = useState(false);
-  const [tvBusy, setTvBusy] = useState(false);
-  const [tvToken, setTvToken] = useState("");
   const tvAllowed = planAllows("gym_screen");
+  const [tv, setTvStatus] = useState<ScreenSessionStatus | null>(null);
+  const [tvBusy, setTvBusy] = useState(false);
   useEffect(() => {
     if (!tvAllowed) return;
-    createClient().from("gym_screens").select("token, settings").maybeSingle().then(({ data }) => {
-      if (data) { setTvOn(sessionViewOn(mergeScreenSettings(data.settings), new Date())); setTvToken(data.token); }
-    }, () => {});
+    let stop = false;
+    const poll = () => getScreenSessionStatus().then((st) => { if (!stop && !st.locked) setTvStatus(st); }, () => {});
+    poll();
+    const t = setInterval(poll, 30000);
+    return () => { stop = true; clearInterval(t); };
   }, [tvAllowed]);
-  const setTv = async (on: boolean, m: "starred" | "group" = mode, g: string = selGroup || groups[0] || "") => {
+  const tvAction = async (action: "show" | "hide" | "auto") => {
     setTvBusy(true);
-    try {
-      await setGymScreenSessionView(on, m === "group" && g ? g : null);
-      setTvOn(on);
-      if (!tvToken) {
-        const { data } = await createClient().from("gym_screens").select("token").maybeSingle();
-        if (data) setTvToken(data.token);
-      }
-    }
+    try { setTvStatus(await setScreenSession(action)); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not update the Gym Screen"); }
     finally { setTvBusy(false); }
   };
+  // Keep the TVs on the athletes Live Group is showing (unless the coach
+  // chose "everyone training today" in Community -> Gym Screen).
+  const syncTvScope = (m: "starred" | "group", g: string) => {
+    if (!tv || tv.who !== "live") return;
+    const liveGroup = m === "group" && g ? g : null;
+    if (liveGroup === tv.group) return;
+    setScreenSession("scope", { who: "live", liveGroup }).then(setTvStatus, () => {});
+  };
+  const tvOnScreen = tv?.status === "running" || tv?.status === "shown";
+  useEffect(() => {
+    if (!loading) syncTvScope(mode, selGroup || groups[0] || "");
+    // Once Live Group has loaded and the TV status is known.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading, tv?.who]);
 
   const changeMode = (m: "starred" | "group") => {
     setMode(m); lsSet(LS_MODE, m);
     // Default to first group if none selected
     const g = selGroup || groups[0] || "";
-    if (tvOn) setTv(true, m, g);
+    syncTvScope(m, g);
     if (!selGroup && g) { setSelGroup(g); lsSet(LS_GROUP, g); }
     const shown = m === "starred"
       ? allAthletes.filter((a) => a.in_live_group)
@@ -316,7 +329,7 @@ export default function LiveGroupPage() {
 
   const changeGroup = (g: string) => {
     setSelGroup(g); lsSet(LS_GROUP, g);
-    if (tvOn) setTv(true, "group", g);
+    syncTvScope("group", g);
     const shown = allAthletes.filter((a) => sameGroup(a.group, g));
     const first = shown[0]?.id ?? "";
     setActiveTab(first); lsSet(LS_TAB, first);
@@ -813,15 +826,15 @@ export default function LiveGroupPage() {
           {mode === "group" && challengesEnabled && (
             <button style={s.refreshBtn} disabled={control.readOnly} onClick={() => setChallengePanelOpen(true)} title="Launch a challenge" aria-label="Launch a challenge"><Icon name="flag" size={16} /></button>
           )}
-          {tvAllowed && (
+          {tvAllowed && tv && (
             <button
-              style={{ ...s.refreshBtn, display: "inline-flex", alignItems: "center", gap: 6, ...(tvOn ? { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--accent-dim)" } : {}) }}
+              style={{ ...s.refreshBtn, display: "inline-flex", alignItems: "center", gap: 6, ...(tvOnScreen ? { borderColor: "var(--accent)", color: "var(--accent)", background: "var(--accent-dim)" } : {}) }}
               disabled={tvBusy}
-              onClick={() => setTv(!tvOn)}
-              title={tvOn ? "The Gym Screen is showing this session's progress - tap to go back to the normal loop" : "Show everyone's progress on the Gym Screen"}
-              aria-pressed={tvOn}
+              onClick={() => tvAction(tvOnScreen ? "hide" : "show")}
+              title={tvOnScreen ? "On the Gym Screen - tap to hide this session" : "Show everyone's progress on the Gym Screen now"}
+              aria-pressed={tvOnScreen}
             >
-              <Icon name="tv" size={16} />{tvOn && <span style={{ fontSize: 12, fontWeight: 700 }}>On TV</span>}
+              <Icon name="tv" size={16} />{tvOnScreen && <span style={{ fontSize: 12, fontWeight: 700 }}>On TV</span>}
             </button>
           )}
           <button style={s.refreshBtn} onClick={load} title="Refresh">↻</button>
@@ -830,15 +843,21 @@ export default function LiveGroupPage() {
 
       {error && <div style={s.errorBox}>{error}</div>}
 
-      {tvOn && (
+      {tv && tv.status !== "off" && (
         <div style={s.lockBanner}>
           <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
             <Icon name="tv" size={16} />
-            The Gym Screen is showing {mode === "group" ? `${selGroup || groups[0]}'s` : "your starred athletes'"} progress today. It updates every 15 seconds.
+            {tv.status === "hidden"
+              ? "This session is hidden from the Gym Screen. A later session today will still show."
+              : tv.status === "shown"
+                ? `On the Gym Screen now. It goes back to the slides if no one logs a set for ${tv.idleMinutes} minutes.`
+                : `On the Gym Screen: ${tv.sessionsLogging} ${tv.sessionsLogging === 1 ? "session" : "sessions"} logging${tv.lastLoggedAt ? `, last set ${minutesAgo(tv.lastLoggedAt)}` : ""}. Back to the slides ${tv.idleMinutes} minutes after the last set.`}
           </span>
           <span style={{ display: "inline-flex", gap: 8 }}>
-            {tvToken && <a style={{ ...s.lockBtn, textDecoration: "none" }} href={`/screen/${tvToken}`} target="_blank" rel="noreferrer">Open screen ↗</a>}
-            <button style={{ ...s.refreshBtn, fontSize: 13 }} disabled={tvBusy} onClick={() => setTv(false)}>Turn off</button>
+            <a style={{ ...s.refreshBtn, fontSize: 13, textDecoration: "none" }} href="/community?tab=screen">Screens</a>
+            {tv.status === "hidden"
+              ? <button style={s.lockBtn} disabled={tvBusy} onClick={() => tvAction("show")}>Show again</button>
+              : <button style={{ ...s.refreshBtn, fontSize: 13 }} disabled={tvBusy} onClick={() => tvAction("hide")}>Hide this session</button>}
           </span>
         </div>
       )}

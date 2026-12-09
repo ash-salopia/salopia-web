@@ -10,8 +10,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Icon, { type IconName } from "@/components/ui/Icon";
 import PBBadge from "@/components/ui/PBBadge";
 import {
-  buildScreenSlides, countdownParts, NOTICE_ICONS, SESSION_PER_PAGE, sessionGrid,
-  type ScreenData, type ScreenSlide, type ScreenNotice, type ScreenSessionData, type ScreenSessionAthlete,
+  buildScreenSlides, countdownParts, noticesShowing, NOTICE_ICONS, SESSION_PER_PAGE, PBS_PER_SLIDE, sessionGrid,
+  type ScreenData, type ScreenSlide, type ScreenNotice, type ScreenSessionData, type ScreenSessionAthlete, type ScreenPB,
 } from "@/lib/gym-screen";
 
 const W = 1920;
@@ -32,7 +32,7 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
   const [cursorHidden, setCursorHidden] = useState(false);
   const [showHint, setShowHint] = useState(!preview);
   const [session, setSession] = useState<ScreenSessionData | null>(null);
-  const [sessionPage, setSessionPage] = useState(0);
+  const [liveIdx, setLiveIdx] = useState(0);
   const cacheKey = `vb:screen:${token}`;
 
   // ── Data: fetch, refresh, offline fallback ────────────────────────────────
@@ -60,8 +60,12 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
     return () => { clearInterval(t); if (r) clearTimeout(r); };
   }, [load, preview]);
 
-  // ── Session view ──────────────────────────────────────────────────────────
+  // ── Live Group view (0152) ────────────────────────────────────────────────
+  // Automatic TVs and coach boards ask every 15s whether a session is
+  // running; slides-only TVs never switch.
+  const mode = data?.mode ?? "auto";
   useEffect(() => {
+    if (mode === "slides") { setSession(null); return; }
     let stop = false;
     const poll = async () => {
       try {
@@ -72,14 +76,31 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
     poll();
     const t = setInterval(poll, SESSION_MS);
     return () => { stop = true; clearInterval(t); };
-  }, [token]);
-  const sessionOn = !!session?.on && !session.locked && !!data && !data.locked;
-  const sessionPages = Math.max(1, Math.ceil((session?.athletes.length ?? 0) / SESSION_PER_PAGE));
+  }, [token, mode]);
+  const sessionOn = mode !== "slides" && !!session?.on && !session.locked && !!data && !data.locked;
+  const coachIdle = mode === "coach" && !!data && !data.locked && !sessionOn;
+
+  // Progress pages, with (on Automatic TVs) today's PBs and notices between.
+  const liveSlides = useMemo<LiveSlide[]>(() => {
+    if (!session) return [];
+    const pages = Math.max(1, Math.ceil(session.athletes.length / SESSION_PER_PAGE));
+    const progress: LiveSlide[] = Array.from({ length: pages }, (_, p) => ({ kind: "progress", page: p, pages }));
+    if (mode === "coach") return progress;
+    const extras: LiveSlide[] = [];
+    const pbPages = Math.min(2, Math.ceil(session.pbsToday.length / PBS_PER_SLIDE));
+    for (let p = 0; p < pbPages; p++) extras.push({ kind: "pbsToday", pbs: session.pbsToday.slice(p * PBS_PER_SLIDE, (p + 1) * PBS_PER_SLIDE), page: p + 1, pages: pbPages });
+    for (const n of noticesShowing(data?.notices ?? [], new Date().toISOString().slice(0, 10))) extras.push({ kind: "notice", notice: n });
+    if (!extras.length) return progress;
+    return extras.flatMap((e) => [...progress, e]);
+  }, [session, mode, data?.notices]);
+  const liveSlide = liveSlides.length ? liveSlides[liveIdx % liveSlides.length] : null;
   useEffect(() => {
-    if (!sessionOn || sessionPages <= 1) { setSessionPage(0); return; }
-    const t = setInterval(() => setSessionPage((p) => (p + 1) % sessionPages), (data?.settings.secondsPerSlide ?? 12) * 1000);
-    return () => clearInterval(t);
-  }, [sessionOn, sessionPages, data?.settings.secondsPerSlide]);
+    if (!sessionOn || liveSlides.length <= 1) { setLiveIdx(0); return; }
+    const secs = data?.settings.secondsPerSlide ?? 12;
+    // The progress board stays up twice as long as the other slides.
+    const t = setTimeout(() => setLiveIdx((i) => (i + 1) % liveSlides.length), (liveSlide?.kind === "progress" ? 2 : 1) * secs * 1000);
+    return () => clearTimeout(t);
+  }, [sessionOn, liveIdx, liveSlides.length, liveSlide?.kind, data?.settings.secondsPerSlide]);
 
   // ── Clock (also drives the countdowns) ────────────────────────────────────
   useEffect(() => {
@@ -146,10 +167,10 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
   }, [slides.length]);
 
   useEffect(() => {
-    if (slides.length <= 1 || sessionOn) return;
+    if (slides.length <= 1 || sessionOn || mode === "coach") return;
     const t = setTimeout(() => advance(1), seconds * 1000);
     return () => clearTimeout(t);
-  }, [index, loop, slides.length, seconds, advance, sessionOn]);
+  }, [index, loop, slides.length, seconds, advance, sessionOn, mode]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -202,18 +223,26 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
             <Centered title="Loading…" body="" />
           ) : data.locked ? (
             <Centered title="Gym Screen is on the Squad plan" body="Upgrade in Settings → Billing to switch this screen back on." />
-          ) : sessionOn && session ? (
-            <div className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
-              <SessionBoard
-                athletes={session.athletes.slice(sessionPage * SESSION_PER_PAGE, (sessionPage + 1) * SESSION_PER_PAGE)}
-                all={session.athletes}
-                who={session.who}
-                group={session.group}
-                page={sessionPage + 1}
-                pages={sessionPages}
-                accent={accent}
-              />
+          ) : sessionOn && session && liveSlide ? (
+            <div key={`live:${liveSlide.kind}:${liveIdx}`} className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
+              {liveSlide.kind === "progress" ? (
+                <SessionBoard
+                  athletes={session.athletes.slice(liveSlide.page * SESSION_PER_PAGE, (liveSlide.page + 1) * SESSION_PER_PAGE)}
+                  all={session.athletes}
+                  who={session.who}
+                  group={session.group}
+                  page={liveSlide.page + 1}
+                  pages={liveSlide.pages}
+                  accent={accent}
+                />
+              ) : liveSlide.kind === "pbsToday" ? (
+                <SlideView slide={{ kind: "pbs", key: "pbs-today", pbs: liveSlide.pbs, page: liveSlide.page, pages: liveSlide.pages }} now={now} accent={accent} pbDays={0} />
+              ) : (
+                <SlideView slide={{ kind: "notice", key: "notice", notice: liveSlide.notice }} now={now} accent={accent} pbDays={0} />
+              )}
             </div>
+          ) : coachIdle ? (
+            <Centered title="No session running" body="Everyone's progress shows here as soon as someone in the Live Group logs a set." />
           ) : slide ? (
             <div key={`${slide.key}:${loop}`} className="vb-screen-fade" style={{ position: "absolute", inset: "0 90px", display: "flex", flexDirection: "column" }}>
               <SlideView slide={slide} now={now} accent={accent} pbDays={data.settings.pbDays} />
@@ -224,13 +253,13 @@ export default function GymScreenDisplay({ token, preview = false }: { token: st
         {/* Footer: progress + credit */}
         <div style={st.footer}>
           <div style={st.dots}>
-            {!sessionOn && slides.length > 1 && slides.length <= 24 && slides.map((s, i) => (
+            {!sessionOn && !coachIdle && slides.length > 1 && slides.length <= 24 && slides.map((s, i) => (
               <span key={s.key} style={{ ...st.dot, background: i === index ? accent : "#2A3640" }} />
             ))}
           </div>
           {data?.branding.showCredit && <div style={st.credit}>Powered by VIS BUILD</div>}
         </div>
-        {!sessionOn && slides.length > 1 && (
+        {!sessionOn && !coachIdle && slides.length > 1 && (
           <div style={st.progressTrack}>
             <div key={`${index}:${loop}`} className="vb-screen-progress" style={{ ...st.progressBar, background: accent, animationDuration: `${seconds}s` }} />
           </div>
@@ -259,7 +288,7 @@ function SlideView({ slide, now, accent, pbDays }: { slide: ScreenSlide; now: Da
       const b = slide.board;
       return (
         <>
-          <Eyebrow accent={accent} icon="medal">Leaderboard</Eyebrow>
+          <Eyebrow accent={accent} icon="medal">Leaderboard{b.squad ? ` · ${b.squad}` : ""}</Eyebrow>
           <div style={st.title}>{b.title}</div>
           <div style={st.subtitle}>{b.subtitle}</div>
           <div style={{ display: "grid", gridTemplateColumns: `repeat(${b.columns.length}, 1fr)`, gap: 48, marginTop: 36 }}>
@@ -282,8 +311,8 @@ function SlideView({ slide, now, accent, pbDays }: { slide: ScreenSlide; now: Da
     case "pbs":
       return (
         <>
-          <Eyebrow accent={accent} badge>Personal bests · last {pbDays} days{slide.pages > 1 ? ` · ${slide.page}/${slide.pages}` : ""}</Eyebrow>
-          <div style={st.title}>New PBs</div>
+          <Eyebrow accent={accent} badge>Personal bests · {pbDays === 0 ? "today" : `last ${pbDays} days`}{slide.pages > 1 ? ` · ${slide.page}/${slide.pages}` : ""}</Eyebrow>
+          <div style={st.title}>{pbDays === 0 ? "Today's PBs" : "New PBs"}</div>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 28, marginTop: 40 }}>
             {slide.pbs.map((p, i) => (
               <div key={i} style={st.pbCard}>
@@ -364,7 +393,12 @@ function SlideView({ slide, now, accent, pbDays }: { slide: ScreenSlide; now: Da
   }
 }
 
-// ── Session view ───────────────────────────────────────────────────────────────
+// ── Live Group view ────────────────────────────────────────────────────────────
+
+type LiveSlide =
+  | { kind: "progress"; page: number; pages: number }
+  | { kind: "pbsToday"; pbs: ScreenPB[]; page: number; pages: number }
+  | { kind: "notice"; notice: ScreenNotice };
 
 const DONE_GREEN = "#2E9E5B";
 

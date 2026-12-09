@@ -276,6 +276,16 @@ export function computeLeaderboards(
   return boards.sort((a, b) => a.source.localeCompare(b.source) || a.title.localeCompare(b.title) || a.mode.localeCompare(b.mode));
 }
 
+/** Estimated 1RM from a PB row: the e1rm lane as stored, or Epley on a heaviest-weight set of 1-12 reps. */
+export function e1rmOfPB(p: Record<string, unknown>): number | null {
+  if (p.pb_type === "e1rm") return p.e1rm_kg == null ? null : Number(p.e1rm_kg);
+  const w = p.weight_kg == null ? null : Number(p.weight_kg);
+  if (w == null || !(w > 0)) return null;
+  const reps = p.reps == null ? 1 : Number(p.reps);
+  if (!(reps >= 1) || reps > 12) return null;
+  return Math.round(w * (1 + reps / 30) * 10) / 10; // Epley, as lib/pb-detect.ts
+}
+
 // ── Data assembly (client-agnostic) ──────────────────────────────────────────
 // Runs the four reads and hands the rows to computeLeaderboards. `supabase`
 // is any Supabase client (browser or service-role) — this module stays free
@@ -291,25 +301,54 @@ export async function buildLeaderboards(
   supabase: QueryClient,
   config: LbConfig,
   athletes: LbAthlete[],
-  opts: { athleteIds?: string[]; metricIds?: string[] } = {}
+  opts: { athleteIds?: string[]; metricIds?: string[]; strengthBasis?: "heaviest" | "e1rm" } = {}
 ): Promise<{ boards: LeaderboardBoard[]; bands: AgeBand[] }> {
   // pb_type='weight' explicitly (0110 added 'e1rm'/'volume' lanes that
   // also carry a non-null weight_kg for display elsewhere) - the
-  // leaderboard is specifically about heaviest weight ever lifted.
-  let pbQ = supabase.from("personal_bests").select("athlete_id, exercise_name, weight_kg").eq("pb_type", "weight").not("weight_kg", "is", null);
-  let sessQ = supabase.from("test_sessions").select("id, athlete_id");
-  let resultQ = supabase.from("test_results").select("value, side, test_metric_id, test_session_id, test_metrics(name, unit, better_direction, is_bilateral)");
+  // leaderboard is specifically about heaviest weight ever lifted. The Gym
+  // Screen's lift boards rank estimated 1RM instead, so a heavy single
+  // doesn't beat a strong set of five: the best of the e1rm lane (e1rm_kg)
+  // and Epley on each heaviest-weight PB (weight x reps, up to 12 reps -
+  // the e1rm lane only exists from 0110, so older lifts come from here).
+  const e1rm = opts.strengthBasis === "e1rm";
+  const pbQ = () => {
+    let q = e1rm
+      ? supabase.from("personal_bests").select("id, athlete_id, exercise_name, pb_type, weight_kg, reps, e1rm_kg").in("pb_type", ["e1rm", "weight"])
+      : supabase.from("personal_bests").select("athlete_id, exercise_name, weight_kg").eq("pb_type", "weight").not("weight_kg", "is", null);
+    if (opts.athleteIds) q = q.in("athlete_id", opts.athleteIds);
+    return q.order("id");
+  };
+  const sessQ = () => {
+    let q = supabase.from("test_sessions").select("id, athlete_id");
+    if (opts.athleteIds) q = q.in("athlete_id", opts.athleteIds);
+    return q.order("id");
+  };
+  const resultQ = () => {
+    let q = supabase.from("test_results").select("id, value, side, test_metric_id, test_session_id, test_metrics(name, unit, better_direction, is_bilateral)");
+    if (opts.metricIds) q = q.in("test_metric_id", opts.metricIds);
+    return q.order("id");
+  };
   let benchQ = supabase.from("test_benchmarks").select("age_min, age_max");
-  if (opts.athleteIds) { pbQ = pbQ.in("athlete_id", opts.athleteIds); sessQ = sessQ.in("athlete_id", opts.athleteIds); }
-  if (opts.metricIds) { resultQ = resultQ.in("test_metric_id", opts.metricIds); benchQ = benchQ.in("test_metric_id", opts.metricIds); }
-  const [pbRes, sessRes, resultRes, benchRes] = await Promise.all([pbQ, sessQ, resultQ, benchQ]);
+  if (opts.metricIds) benchQ = benchQ.in("test_metric_id", opts.metricIds);
+  // Paged: Supabase returns at most 1,000 rows per request.
+  const all = async (make: () => any): Promise<{ data: Record<string, unknown>[] }> => { // eslint-disable-line @typescript-eslint/no-explicit-any
+    const out: Record<string, unknown>[] = [];
+    for (let p = 0; p < 50; p++) {
+      const { data, error } = await make().range(p * 1000, p * 1000 + 999);
+      if (error || !data) break;
+      out.push(...data);
+      if (data.length < 1000) break;
+    }
+    return { data: out };
+  };
+  const [pbRes, sessRes, resultRes, benchRes] = await Promise.all([all(pbQ), all(sessQ), all(resultQ), benchQ]);
 
   const bands = leaderboardAgeBands((benchRes.data ?? []) as { age_min: number | null; age_max: number | null }[]);
 
   const strengthPBs: LbStrengthPB[] = ((pbRes.data ?? []) as Record<string, unknown>[]).map((p) => ({
     athleteId: p.athlete_id as string,
     exerciseName: p.exercise_name as string,
-    weightKg: p.weight_kg as number | null,
+    weightKg: e1rm ? e1rmOfPB(p) : (p.weight_kg as number | null),
   }));
 
   const sessById = new Map<string, string>(

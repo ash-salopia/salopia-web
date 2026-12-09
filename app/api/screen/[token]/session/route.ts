@@ -2,17 +2,18 @@ import { NextResponse } from "next/server";
 import { unstable_noStore as noStore } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { planAllows } from "@/lib/billing/features";
+import { resolveDisplay, liveSessionState } from "@/lib/gym-screen-server";
 import {
-  mergeScreenSettings, screenName, sessionViewOn, summariseSession, pickSessionToShow,
-  type ScreenSessionAthlete, type ScreenSessionData, type SessionExerciseRow,
+  screenName, summariseSession, pickSessionToShow, screenToday, pbValue,
+  type ScreenSessionAthlete, type ScreenSessionData, type SessionExerciseRow, type ScreenPB,
 } from "@/lib/gym-screen";
 
-// Gym Screen Session view: today's training progress for the Live Group
-// (or the screen's athletes). Polled by the TV every few seconds, so it's
-// kept small: when Session view is off it answers after one read. Same
-// rules as the main screen API - the private token resolves to one
-// organisation and every read is scoped to it. Progress only: no loads,
-// no notes, first names by default.
+// Gym Screen Live Group view: today's training progress for the Live Group
+// (or everyone training today). Polled by each TV every 15 seconds. A
+// session is running from the first set logged until 15 minutes after the
+// last (sessions.last_logged_at, 0152), or while a coach has pressed "Show
+// now". Automatic TVs switch to it; coach boards always show it; slides-only
+// TVs never ask. Progress only: no loads, no notes, first names by default.
 
 export const dynamic = "force-dynamic";
 
@@ -21,45 +22,41 @@ const headers = { "Cache-Control": "no-store" };
 export async function GET(_req: Request, ctx: { params: Promise<{ token: string }> }) {
   noStore();
   const { token } = await ctx.params;
-  if (!/^[a-f0-9]{32,64}$/.test(token ?? "")) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
-
   const sb = createServiceRoleClient();
-  const { data: screen } = await sb.from("gym_screens").select("organisation_id, settings").eq("token", token).maybeSingle();
-  if (!screen) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
-  const orgId = screen.organisation_id as string;
-  const settings = mergeScreenSettings(screen.settings);
+  const resolved = await resolveDisplay(sb, token);
+  if (!resolved) return NextResponse.json({ error: "Screen not found" }, { status: 404 });
+  const { orgId, display, settings } = resolved;
   const liveGroup = settings.sessionWho === "live" ? settings.sessionLiveGroup : null;
-  const off: ScreenSessionData = { on: false, who: settings.sessionWho, group: liveGroup, athletes: [] };
-  if (!sessionViewOn(settings, new Date())) return NextResponse.json(off, { headers });
+  const off: ScreenSessionData = { mode: display.mode, on: false, who: settings.sessionWho, group: liveGroup, athletes: [], pbsToday: [] };
+  if (display.mode === "slides") return NextResponse.json(off, { headers });
 
   const { data: org } = await sb.from("organisations").select("plan").eq("id", orgId).single();
   if (!planAllows(org?.plan, "gym_screen")) return NextResponse.json({ ...off, locked: true }, { headers });
 
-  // "live" matches what Live Group shows: its starred athletes, or (in
-  // Group mode) everyone whose athlete group is the chosen one.
-  let q = sb.from("athletes").select("id, name, feed_first_name_only, group").eq("organisation_id", orgId).eq("archived", false);
-  if (settings.sessionWho === "live" && !liveGroup) q = q.eq("in_live_group", true);
-  const { data: athleteRows } = await q;
-  let athletes = athleteRows ?? [];
-  if (liveGroup) athletes = athletes.filter((a) => ((a.group as string | null) ?? "").trim().toLowerCase() === liveGroup.toLowerCase());
-  if (settings.sessionWho === "screen" && settings.groupId) {
-    const { data: group } = await sb.from("groups").select("id").eq("id", settings.groupId).eq("organisation_id", orgId).maybeSingle();
-    if (group) {
-      const { data: members } = await sb.from("group_members").select("athlete_id").eq("group_id", group.id);
-      const ids = new Set((members ?? []).map((m) => m.athlete_id as string));
-      athletes = athletes.filter((a) => ids.has(a.id as string));
-    }
-  }
-  if (!athletes.length) return NextResponse.json({ ...off, on: true }, { headers });
+  const now = new Date();
+  const { athletes, state } = await liveSessionState(sb, orgId, settings, now);
+  const on = display.mode === "coach" ? state.showCoach : state.showAuto;
+  if (!on || !athletes.length) return NextResponse.json({ ...off, on }, { headers });
 
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Europe/London" });
-  const { data: sessions } = await sb
-    .from("sessions")
-    .select("id, athlete_id, name, rpe, sort_order, session_source, session_exercises(name, order, sort_order, log, opted_out, use_percent_1rm)")
-    .in("athlete_id", athletes.map((a) => a.id as string))
-    .eq("date", today)
-    .neq("session_source", "athlete_logged")
-    .order("sort_order");
+  const today = screenToday(now);
+  const ids = athletes.map((a) => a.id);
+  const [{ data: sessions }, { data: pbRows }] = await Promise.all([
+    sb.from("sessions")
+      .select("id, athlete_id, name, rpe, sort_order, session_source, session_exercises(name, order, sort_order, log, opted_out, use_percent_1rm)")
+      .in("athlete_id", ids)
+      .eq("date", today)
+      .neq("session_source", "athlete_logged")
+      .order("sort_order"),
+    display.mode === "auto"
+      ? sb.from("personal_bests")
+          .select("athlete_id, exercise_name, pb_type, weight_kg, reps, time_seconds, date, created_at")
+          .in("athlete_id", ids)
+          .in("pb_type", ["weight", "bw_reps", "bw_time"])
+          .eq("date", today)
+          .order("created_at", { ascending: false })
+          .limit(60)
+      : Promise.resolve({ data: [] as Record<string, unknown>[] }),
+  ]);
 
   const byAthlete = new Map<string, Omit<ScreenSessionAthlete, "name">[]>();
   for (const s of sessions ?? []) {
@@ -71,12 +68,30 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
     byAthlete.set(s.athlete_id as string, list);
   }
 
+  const nameOf = (a: (typeof athletes)[number]) => screenName(a.name, settings.firstNamesOnly, !!a.feed_first_name_only);
   const out: ScreenSessionAthlete[] = [];
   for (const a of athletes) {
-    const pick = pickSessionToShow(byAthlete.get(a.id as string) ?? [], (x) => x.status === "done");
+    const pick = pickSessionToShow(byAthlete.get(a.id) ?? [], (x) => x.status === "done");
     if (!pick) continue;
-    out.push({ name: screenName(a.name as string, settings.firstNamesOnly, !!a.feed_first_name_only), ...pick });
+    out.push({ name: nameOf(a), ...pick });
   }
   out.sort((x, y) => x.name.localeCompare(y.name));
-  return NextResponse.json({ on: true, who: settings.sessionWho, group: liveGroup, athletes: out } satisfies ScreenSessionData, { headers });
+
+  // Today's PBs from these athletes - never anything they've hidden.
+  const byId = new Map(athletes.map((a) => [a.id, a]));
+  const seen = new Set<string>();
+  const pbsToday: ScreenPB[] = [];
+  for (const p of pbRows ?? []) {
+    const a = byId.get(p.athlete_id as string);
+    if (!a || a.hide_pbs_from_feed) continue;
+    const ex = (p.exercise_name as string) ?? "";
+    if ((a.pb_hidden ?? []).some((h) => h.toLowerCase() === ex.toLowerCase())) continue;
+    const k = `${a.id}::${ex.toLowerCase()}`;
+    if (seen.has(k)) continue;
+    seen.add(k);
+    pbsToday.push({ name: nameOf(a), exercise: ex, value: pbValue(p as never), date: p.date as string });
+    if (pbsToday.length >= 18) break;
+  }
+
+  return NextResponse.json({ ...off, on: true, athletes: out, pbsToday } satisfies ScreenSessionData, { headers });
 }

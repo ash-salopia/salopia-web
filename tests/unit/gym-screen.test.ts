@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildScreenSlides, mergeScreenSettings, countdownParts, screenName, noticesShowing,
-  summariseSession, pickSessionToShow, sessionViewOn, type SessionExerciseRow,
+  summariseSession, pickSessionToShow, sessionState, mergeDisplayConfig, boardsForPick, isKeyCompound, strengthBoardId, type SessionExerciseRow,
   BOARDS_PER_LOOP, DEFAULT_SCREEN_SETTINGS, type ScreenData, type ScreenNotice,
 } from "@/lib/gym-screen";
 import { planAllows } from "@/lib/billing/features";
@@ -129,13 +129,56 @@ test("Session view shows the first unfinished session of the day", () => {
   assert.equal(pickSessionToShow([], () => true), null);
 });
 
-test("Session view switches itself off", () => {
-  const now = new Date("2026-12-08T18:00:00Z");
-  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "2026-12-08T19:00:00Z" }), now), true);
-  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "2026-12-08T17:00:00Z" }), now), false);
-  assert.equal(sessionViewOn(mergeScreenSettings({ sessionUntil: "nonsense" }), now), false);
-  const d = mergeScreenSettings({});
-  assert.equal(d.sessionWho, "live");
-  assert.equal(d.sessionLiveGroup, null);
-  assert.equal(mergeScreenSettings({ sessionWho: "screen", sessionLiveGroup: " U16 " }).sessionLiveGroup, "U16");
+test("Live Group view: on from a set logged until 15 minutes after the last", () => {
+  const now = new Date("2026-12-09T10:00:00Z");
+  const st = mergeScreenSettings({});
+  const at = (minsAgo: number) => new Date(now.getTime() - minsAgo * 60e3).toISOString();
+  assert.equal(sessionState(st, [{ id: "a", lastLoggedAt: null }], now).status, "off");
+  const running = sessionState(st, [{ id: "a", lastLoggedAt: at(3) }, { id: "b", lastLoggedAt: null }], now);
+  assert.equal(running.status, "running");
+  assert.equal(running.showAuto, true);
+  assert.deepEqual(running.recentIds, ["a"]);
+  assert.equal(sessionState(st, [{ id: "a", lastLoggedAt: at(16) }], now).showAuto, false);
+});
+
+test("Live Group view: Show now, and Hide this session (a later session still shows)", () => {
+  const now = new Date("2026-12-09T10:00:00Z");
+  const at = (minsAgo: number) => new Date(now.getTime() - minsAgo * 60e3).toISOString();
+  const shown = sessionState(mergeScreenSettings({ sessionUntil: at(-10) }), [], now);
+  assert.equal(shown.status, "shown");
+  assert.equal(shown.showAuto, true);
+  const hide = mergeScreenSettings({ sessionHide: { date: "2026-12-09", ids: ["am"] } });
+  const hidden = sessionState(hide, [{ id: "am", lastLoggedAt: at(2) }], now);
+  assert.equal(hidden.status, "hidden");
+  assert.equal(hidden.showAuto, false);
+  assert.equal(hidden.showCoach, true); // coaches still see it
+  assert.equal(sessionState(hide, [{ id: "am", lastLoggedAt: at(2) }, { id: "pm", lastLoggedAt: at(1) }], now).showAuto, true);
+  // yesterday's hide doesn't count today
+  assert.equal(sessionState(mergeScreenSettings({ sessionHide: { date: "2026-12-08", ids: ["am"] } }), [{ id: "am", lastLoggedAt: at(2) }], now).showAuto, true);
+});
+
+test("TV leaderboards: defaults are key compound lifts in kg plus every test", () => {
+  assert.equal(isKeyCompound("Barbell Back Squat"), true);
+  assert.equal(isKeyCompound("Trap Bar Deadlift"), true);
+  assert.equal(isKeyCompound("Romanian Deadlift"), false);
+  assert.equal(isKeyCompound("Dumbbell Bench Press"), false);
+  assert.equal(isKeyCompound("Bulgarian Split Squat"), false);
+  const lifts = ["Barbell Back Squat", "Bicep Curl", "Bench Press"];
+  const d = boardsForPick({ squad: null, boards: null }, lifts, ["m1", "m2"]);
+  assert.deepEqual(d.lifts.map((l) => l.name), ["Barbell Back Squat", "Bench Press"]);
+  assert.deepEqual(d.metricIds, ["m1", "m2"]);
+  const picked = boardsForPick({ squad: "U16", boards: [strengthBoardId("Bench Press", "relative"), "testing:m2"] }, lifts, ["m1", "m2"]);
+  assert.deepEqual(picked.lifts, [{ name: "Bench Press", absolute: false, relative: true }]);
+  assert.deepEqual(picked.metricIds, ["m2"]);
+  const cfg = mergeDisplayConfig({ sections: ["leaderboards"], leaderboards: [{ squad: " U16 ", boards: null }] });
+  assert.deepEqual(cfg.leaderboards, [{ squad: "U16", boards: null }]);
+  assert.deepEqual(mergeDisplayConfig({}).leaderboards, [{ squad: null, boards: null }]);
+});
+
+test("TV leaderboards: estimated 1RM from either PB lane", async () => {
+  const { e1rmOfPB } = await import("@/lib/leaderboards");
+  assert.equal(e1rmOfPB({ pb_type: "e1rm", e1rm_kg: 112.5, weight_kg: 100, reps: 4 }), 112.5);
+  assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: 100, reps: 5 }), 116.7);
+  assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: 60, reps: 20 }), null); // too many reps to estimate
+  assert.equal(e1rmOfPB({ pb_type: "weight", weight_kg: null, reps: 5 }), null);
 });

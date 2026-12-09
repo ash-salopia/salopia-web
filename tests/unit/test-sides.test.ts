@@ -24,7 +24,7 @@ function fakeDb(tables: Record<string, unknown[]>) {
   return {
     from(table: string) {
       const q: Record<string, unknown> = {};
-      for (const m of ["select", "eq", "not", "in", "gte", "lte", "order", "limit"]) q[m] = () => q;
+      for (const m of ["select", "eq", "not", "in", "gte", "lte", "order", "limit", "range"]) q[m] = () => q;
       q.then = (res: (v: { data: unknown[] }) => unknown) => res({ data: tables[table] ?? [] });
       return q;
     },
