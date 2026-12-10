@@ -41,6 +41,7 @@ export default function SprintStationPage() {
   const [settings, setSettings] = useState<SprintSettings | null>(null);
   const [scheduled, setScheduled] = useState<StationAthlete[]>([]);
   const [everyone, setEveryone] = useState<Omit<StationAthlete, "exercises">[]>([]);
+  const [logged, setLogged] = useState<string[]>([]); // sprints already logged on this date
   const [extra, setExtra] = useState<string[]>([]); // athletes added by hand today
   const [presc, setPresc] = useState<Map<string, SprintPrescription>>(new Map());
   const [selected, setSelected] = useState<string | null>(null);
@@ -59,8 +60,9 @@ export default function SprintStationPage() {
       setSettings(st);
       setScheduled(sched.scheduled);
       setEveryone(sched.all);
+      setLogged(sched.logged);
       setPending(un);
-      const ids = [...new Set([...sched.scheduled.map((a) => a.id), ...extra])];
+      const ids = [...new Set([...sched.scheduled.map((a) => a.id), ...sched.logged, ...extra])];
       setPresc(await listCurrentPrescriptions(ids).catch(() => new Map()));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't load");
@@ -101,20 +103,20 @@ export default function SprintStationPage() {
   }, [selected]);
 
   const clearRoster = () => {
-    if (extra.length && !confirm(`Clear the ${extra.length} athlete${extra.length === 1 ? "" : "s"} you added? Athletes with a sprint in today's programme stay.`)) return;
+    if (extra.length && !confirm(`Clear the ${extra.length} athlete${extra.length === 1 ? "" : "s"} you added? Athletes with a sprint in the programme or already logged on this date stay.`)) return;
     setExtra([]);
     setSelected(null);
   };
 
   const roster = useMemo(() => {
     const list = [...scheduled];
-    for (const id of extra) {
+    for (const id of [...logged, ...extra]) {
       if (list.some((a) => a.id === id)) continue;
       const a = everyone.find((x) => x.id === id);
       if (a) list.push({ ...a, exercises: [] });
     }
     return list;
-  }, [scheduled, extra, everyone]);
+  }, [scheduled, logged, extra, everyone]);
 
   const athlete = roster.find((a) => a.id === selected) ?? null;
   const conditions: Condition[] = useMemo(() => {
@@ -210,8 +212,8 @@ export default function SprintStationPage() {
       {tab === "station" && (
         <>
           <div style={s.muted}>
-            {scheduled.length
-              ? "Athletes with a sprint exercise in today's programme are listed. Add anyone else below."
+            {scheduled.length || logged.length
+              ? "Athletes with a sprint in the programme or already logged on this date are listed. Add anyone else below."
               : "No sprint exercises in anyone's programme on this date - add athletes below to record sprints."}
             {" "}This screen only shows names and sprint results, so it's safe to pass the tablet round.
           </div>
@@ -235,6 +237,19 @@ export default function SprintStationPage() {
                 <div style={s.athName}>{athlete.name}</div>
                 <Link href={`/athletes/${athlete.id}/sprints`} style={s.link}>Sprint profile →</Link>
               </div>
+              {(() => {
+                // Sled sprints at 2+ loads logged as training on this date:
+                // likely a sled test - counted as one on the sprint profile.
+                const day = history.filter((a) => a.date === date);
+                const loads = new Set(day.filter((a) => a.kind !== "unresisted").map((a) => Number(a.total_kg))).size;
+                if (loads < 2 || day.some((a) => a.context === "testing")) return null;
+                return (
+                  <div style={s.muted}>
+                    Was this a sled test? These sprints are saved as training.{" "}
+                    <Link href={`/athletes/${athlete.id}/sprints?date=${date}`} style={s.link}>Count {date} as a formal test →</Link>
+                  </div>
+                );
+              })()}
               <div style={s.chips}>
                 {conditions.map((c, i) => (
                   <button key={`${c.kind}-${c.exerciseId ?? "free"}`} style={{ ...s.condBtn, ...(cond === c ? s.chipOn : {}) }} onClick={() => setCondIdx(i)}>

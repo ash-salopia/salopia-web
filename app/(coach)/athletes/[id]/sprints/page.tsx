@@ -12,7 +12,7 @@ import {
   removeSprintAttempt, setSprintContext, addSprintPrescription, addSprintLibraryEntries, listSprintExternal, refreshSprintBaselines,
 } from "@/lib/data/sprints";
 import {
-  testTable, testDates, testPoints, interpolateLoad, zoneFor, averageVelocity, attemptReduction, progressionFlags,
+  testTable, testDates, sprintDays, testPoints, interpolateLoad, zoneFor, averageVelocity, attemptReduction, progressionFlags,
   dailyBests, comparableKey, loadLabel, timeImprovementPct, nextAttemptNo, addedFromTotal, isNewPB, formal,
   distancesOn, guidelineFor, defaultZone, cautionPct, ageOn,
   DECISION_LABEL, SPRINT_KIND_LABEL, fmtDist, reductionLabel, conditionLabel,
@@ -72,7 +72,11 @@ export default function AthleteSprintsPage() {
       setExternal(ext);
       setName(ath.data?.name ?? "");
       setDob(ath.data?.date_of_birth ?? null);
-      setTestDate((d) => d || testDates(at)[0] || todayISO());
+      // ?date= from the Sprint Station opens that day.
+      const fromUrl = new URLSearchParams(window.location.search).get("date");
+      const urlDate = fromUrl && /^\d{4}-\d{2}-\d{2}$/.test(fromUrl) ? fromUrl : "";
+      setTestDate((d) => d || urlDate || testDates(at)[0] || todayISO());
+      if (urlDate) setTimeout(() => document.getElementById("formal-sled-test")?.scrollIntoView(), 50);
     } catch (e) {
       const msg = e instanceof Error ? e.message : "Couldn't load";
       setError(/sprint_/.test(msg) ? "The sprint tables aren't set up yet - run migration 0143 in the Supabase SQL editor." : msg);
@@ -269,6 +273,7 @@ export default function AthleteSprintsPage() {
             {flags.map((f, i) => (
               <div key={i} style={{ ...s.flag, borderColor: f.kind === "increase" ? "#22C55E66" : f.kind === "reduce" ? "#EF444466" : "#F59E0B66" }}>
                 {f.kind === "increase" ? "↑" : f.kind === "reduce" ? "↓" : "!"} {f.text}
+                {f.date && <button style={s.linkBtn} onClick={() => { setTestDate(f.date!); document.getElementById("formal-sled-test")?.scrollIntoView({ behavior: "smooth" }); }}>Open {f.date}</button>}
                 {(f.kind === "increase" || f.kind === "reduce") && (
                   <button style={s.linkBtn} onClick={() => openForm({ decision: f.kind as SprintDecision })}>Review</button>
                 )}
@@ -336,13 +341,17 @@ export default function AthleteSprintsPage() {
       </section>
 
       {/* Formal testing */}
-      <section style={s.card}>
+      <section style={s.card} id="formal-sled-test">
         <div style={s.cardHead}>
           <div style={s.cardTitle}>Formal sled test</div>
           <div style={s.btnRow}>
-            <select style={s.input} value={testDates(attempts).includes(testDate) ? testDate : ""} onChange={(e) => e.target.value && setTestDate(e.target.value)}>
-              <option value="">Past tests…</option>
-              {testDates(attempts).map((d) => <option key={d} value={d}>{d}</option>)}
+            <select style={s.input} value={sprintDays(attempts).some((d) => d.date === testDate) ? testDate : ""} onChange={(e) => e.target.value && setTestDate(e.target.value)}>
+              <option value="">Past sprint days…</option>
+              {sprintDays(attempts).map((d) => (
+                <option key={d.date} value={d.date}>
+                  {d.date} · {d.isTest ? "formal test" : "training"}{d.loads ? ` · ${d.loads} sled load${d.loads === 1 ? "" : "s"}` : ""}
+                </option>
+              ))}
             </select>
             <input type="date" style={s.input} value={testDate} onChange={(e) => setTestDate(e.target.value)} />
           </div>
@@ -350,7 +359,7 @@ export default function AthleteSprintsPage() {
         {testDate && dayAttempts.length > 0 && !dayIsTest && (
           <div style={s.estBox}>
             <div style={s.text}>
-              The sprints on {testDate} were logged as training (e.g. on the Sprint Station). If this was a sled test, count it as one so it&apos;s listed under Past tests and the re-test reminder counts from it. Times and results don&apos;t change.
+              The sprints on {testDate} were logged as training (e.g. on the Sprint Station). If this was a sled test, count it as one so it shows as a formal test and the re-test reminder counts from it. Times and results don&apos;t change.
             </div>
             <button style={s.secondaryBtn} disabled={marking} onClick={countDayAsTest}>{marking ? "Saving…" : "Count this day as a formal test"}</button>
           </div>

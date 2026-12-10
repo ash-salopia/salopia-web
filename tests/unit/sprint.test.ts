@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   averageVelocity, velocityReductionPct, timeImprovementPct, findBaseline, baselineUpdates, attemptReduction,
-  isNewPB, testTable, interpolateLoad, testPoints, zoneFor, progressionFlags, buildSprintReport, attemptFeedback,
+  isNewPB, testTable, sprintDays, likelyTestDay, interpolateLoad, testPoints, zoneFor, progressionFlags, buildSprintReport, attemptFeedback,
   DEFAULT_SPRINT_SETTINGS, DEFAULT_SPRINT_ZONES, normaliseSprintSettings, nextAttemptNo,
   type SprintAttempt, type SprintPrescription,
 } from "@/lib/sprint";
@@ -116,6 +116,23 @@ test("progression flags: suggest increasing after repeated low reductions with a
   // A recent Testing result (e.g. "10m Sprint") is a baseline too.
   const withTesting = progressionFlags([], presc, DEFAULT_SPRINT_SETTINGS, "2026-12-01", { external: [{ date: "2026-11-25", distance_m: 10, time_s: 1.95 }] }).map((f) => f.kind);
   assert.deepEqual(withTesting, ["retest"]);
+});
+
+test("sprint days and a training day that looks like a sled test", () => {
+  const day = (date: string, context: "training" | "testing") => [
+    att({ kind: "unresisted", date, time_s: 1.9, context }),
+    att({ date, added_kg: 0, time_s: 2.5, context }),
+    att({ date, added_kg: 5, time_s: 2.7, context }),
+  ];
+  const training = day("2026-12-09", "training");
+  const days = sprintDays([...day("2026-11-01", "testing"), ...training]);
+  assert.deepEqual(days.map((d) => [d.date, d.isTest, d.loads]), [["2026-12-09", false, 2], ["2026-11-01", true, 2]]);
+  assert.equal(likelyTestDay([...day("2026-11-01", "testing"), ...training]), "2026-12-09");
+  // Older than the last formal test, or only one sled load: not suggested.
+  assert.equal(likelyTestDay([...day("2026-11-01", "training"), ...day("2026-12-09", "testing")]), null);
+  assert.equal(likelyTestDay([att({ date: "2026-12-09", added_kg: 0, time_s: 2.5 })]), null);
+  const flag = progressionFlags(training, null, DEFAULT_SPRINT_SETTINGS, "2026-12-10").find((f) => f.kind === "retest");
+  assert.equal(flag?.date, "2026-12-09");
 });
 
 test("feedback after an attempt and the report summary", () => {

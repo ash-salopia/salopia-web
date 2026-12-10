@@ -486,6 +486,35 @@ export function testDates(attempts: SprintAttempt[]): string[] {
   return [...new Set(attempts.filter((a) => a.context === "testing").map((a) => a.date))].sort().reverse();
 }
 
+// Every day with sprints, newest first, for picking a day on the profile.
+// `loads` = how many different sled loads had a valid, competent sprint.
+export interface SprintDay {
+  date: string;
+  isTest: boolean;
+  loads: number;
+  attempts: number;
+}
+
+export function sprintDays(attempts: SprintAttempt[]): SprintDay[] {
+  const byDate = new Map<string, SprintAttempt[]>();
+  for (const a of attempts) byDate.set(a.date, [...(byDate.get(a.date) ?? []), a]);
+  return [...byDate.entries()]
+    .map(([date, list]) => ({
+      date,
+      isTest: list.some((a) => a.context === "testing"),
+      loads: new Set(list.filter((a) => isSled(a.kind) && qualifies(a)).map((a) => Number(a.total_kg))).size,
+      attempts: new Set(list.map((a) => `${a.kind}|${a.total_kg}|${a.attempt_no}`)).size,
+    }))
+    .sort((x, y) => (x.date < y.date ? 1 : -1));
+}
+
+// A training day that looks like a sled test (sprints at 2+ sled loads),
+// newer than the last formal test - suggested so it can be counted as one.
+export function likelyTestDay(attempts: SprintAttempt[]): string | null {
+  const lastTest = testDates(attempts)[0] ?? "";
+  return sprintDays(attempts).find((d) => !d.isTest && d.loads >= 2 && d.date > lastTest)?.date ?? null;
+}
+
 // ── Training view ────────────────────────────────────────────────────────────
 
 export interface DayBest {
@@ -541,6 +570,8 @@ export type FlagKind = "increase" | "reduce" | "baseline" | "retest";
 export interface ProgressionFlag {
   kind: FlagKind;
   text: string;
+  /** A day to open (a training day that looks like a sled test). */
+  date?: string;
 }
 
 export function progressionFlags(
@@ -560,7 +591,10 @@ export function progressionFlags(
   }
   const tests = testDates(attempts);
   const retestWeeks = opts.retestWeeks ?? 12;
-  if (!tests.length) {
+  const likely = likelyTestDay(attempts);
+  if (likely) {
+    flags.push({ kind: "retest", date: likely, text: `Sprints on ${likely} were at several sled loads but logged as training. If that was a sled test, open the day and count it as one.` });
+  } else if (!tests.length) {
     flags.push({ kind: "retest", text: "No formal sled test yet - a load-velocity test shows which loads suit this athlete." });
   } else if (dayNum(today) - dayNum(tests[0]) > retestWeeks * 7) {
     flags.push({ kind: "retest", text: `Last formal sled test was ${Math.floor((dayNum(today) - dayNum(tests[0])) / 7)} weeks ago - consider repeating it.` });

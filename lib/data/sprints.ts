@@ -187,11 +187,14 @@ export interface StationAthlete {
   exercises: { id: string; session_id: string; name: string; sprint_kind: SprintKind; sets: number; reps: number; distance: string }[];
 }
 
-export async function listStationAthletes(date: string): Promise<{ scheduled: StationAthlete[]; all: Omit<StationAthlete, "exercises">[] }> {
+export async function listStationAthletes(date: string): Promise<{ scheduled: StationAthlete[]; all: Omit<StationAthlete, "exercises">[]; logged: string[] }> {
   const supabase = createClient();
-  const [{ data: athletes, error: aErr }, { data: sessions, error: sErr }] = await Promise.all([
+  const [{ data: athletes, error: aErr }, { data: sessions, error: sErr }, { data: loggedRows }] = await Promise.all([
     supabase.from("athletes").select("id, name, \"group\", date_of_birth").eq("archived", false).order("name"),
     supabase.from("sessions").select("id, athlete_id, session_exercises(id, name, sprint_kind, sets, reps, distance, opted_out)").eq("date", date),
+    // Anyone with sprints already logged on this date (added by hand on a
+    // tablet, or self-logged) - so going back to a day shows them again.
+    supabase.from("sprint_attempts").select("athlete_id").eq("date", date),
   ]);
   if (aErr) throw aErr;
   if (sErr && !/sprint_kind/.test(sErr.message)) throw sErr;
@@ -210,7 +213,9 @@ export async function listStationAthletes(date: string): Promise<{ scheduled: St
       byId.set(a.id, row);
     }
   }
-  return { scheduled: [...byId.values()].sort((x, y) => x.name.localeCompare(y.name)), all };
+  const logged = [...new Set(((loggedRows ?? []) as { athlete_id: string }[]).map((r) => r.athlete_id))]
+    .filter((id) => all.some((a) => a.id === id));
+  return { scheduled: [...byId.values()].sort((x, y) => x.name.localeCompare(y.name)), all, logged };
 }
 
 // ── Library: the three sprint exercises ───────────────────────────────────
