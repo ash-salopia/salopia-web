@@ -108,8 +108,14 @@ export default function SprintTrainingPanel({
   const pb = personalBest(history, like);
   const latest = [...history].filter(sameLoad).filter((a) => Number(a.distance_m) === main)
     .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at))[0] ?? null;
+  // Unresisted: the latest Testing result at this distance (e.g. "10m
+  // Sprint", best trial that day) - shown for reference and as the target
+  // until a sprint PB is logged here. Kept apart from sprint PBs.
+  const lastTest = sledKind ? null : external
+    .filter((e) => Number(e.distance_m) === main && e.date <= date)
+    .sort((a, b) => b.date.localeCompare(a.date) || a.time_s - b.time_s)[0] ?? null;
   const target = prescription?.target_time_s && Number(prescription.total_kg) === total && main === prescription.distance_m
-    ? prescription.target_time_s : pb ? Number(pb.time_s) : null;
+    ? prescription.target_time_s : pb ? Number(pb.time_s) : lastTest ? lastTest.time_s : null;
   const zoneMin = prescription?.zone_min_pct ?? (guideline === "youth" ? settings.youth_zone_min : settings.default_zone_min);
   const zoneMax = prescription?.zone_max_pct ?? (guideline === "youth" ? settings.youth_zone_max : settings.default_zone_max);
   const baseline = sledKind ? findBaseline(history, { date, distance_m: main }, settings.baseline_days, external) : null;
@@ -151,7 +157,8 @@ export default function SprintTrainingPanel({
         {sledKind && <Card label="Sled" value={kg(total)} sub={`${kg(sled)} sled + ${kg(addedKg)}`} strong />}
         <Card label={`Previous · ${dl(main)}`} value={prev ? `${fmt(Number(prev.best.time_s))}s` : "-"} sub={prev ? shortDate(prev.date) : "no previous"} />
         <Card label={`PB · ${dl(main)}`} value={pb ? `${fmt(Number(pb.time_s))}s` : "-"} sub={pb ? shortDate(pb.date) : "first time"} />
-        <Card label="Target" value={target ? `${fmt(target)}s` : "-"} sub={sledKind ? `${zoneMin}-${zoneMax}% reduction` : "beat your best"} />
+        <Card label="Target" value={target ? `${fmt(target)}s` : "-"} sub={sledKind ? `${zoneMin}-${zoneMax}% reduction` : pb || !lastTest ? "beat your best" : "beat your test"} />
+        {lastTest && <Card label={`Testing · ${dl(main)}`} value={`${fmt(lastTest.time_s)}s`} sub={shortDate(lastTest.date)} />}
         {sledKind && (
           <Card
             label={`Unresisted ${dl(main)}`}
