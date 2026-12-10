@@ -9,7 +9,7 @@ import SprintLVChart from "@/components/sprint/SprintLVChart";
 import SprintSettingsButton from "@/components/sprint/SprintSettingsButton";
 import {
   getSprintSettings, listSprintAttempts, listSprintPrescriptions, addSprint, editSprintAttempt,
-  removeSprintAttempt, addSprintPrescription, addSprintLibraryEntries, listSprintExternal, refreshSprintBaselines,
+  removeSprintAttempt, setSprintContext, addSprintPrescription, addSprintLibraryEntries, listSprintExternal, refreshSprintBaselines,
 } from "@/lib/data/sprints";
 import {
   testTable, testDates, testPoints, interpolateLoad, zoneFor, averageVelocity, attemptReduction, progressionFlags,
@@ -50,6 +50,8 @@ export default function AthleteSprintsPage() {
   const [extraLoads, setExtraLoads] = useState<number[]>([]);
   const [customLoad, setCustomLoad] = useState("");
   const [showAll, setShowAll] = useState(false);
+  const [markedTest, setMarkedTest] = useState<{ date: string; ids: string[] } | null>(null);
+  const [marking, setMarking] = useState(false);
   const [form, setForm] = useState<PrescForm | null>(null);
 
   const load = useCallback(async () => {
@@ -128,6 +130,38 @@ export default function AthleteSprintsPage() {
     }, input.times, settings);
     setAttempts(await listSprintAttempts(athleteId));
     return saved;
+  };
+
+  // Sprints logged as training (e.g. on the Sprint Station) on a day that
+  // was really a sled test: relabel them so the day counts as a formal test.
+  const dayAttempts = attempts.filter((a) => a.date === testDate);
+  const dayIsTest = dayAttempts.some((a) => a.context === "testing");
+  const countDayAsTest = async () => {
+    setMarking(true);
+    setError("");
+    try {
+      const ids = await setSprintContext(dayAttempts.filter((a) => a.context !== "testing").map((a) => a.id), "testing");
+      setMarkedTest({ date: testDate, ids });
+      setAttempts(await listSprintAttempts(athleteId));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't mark this day as a test");
+    } finally {
+      setMarking(false);
+    }
+  };
+  const undoCountDayAsTest = async () => {
+    if (!markedTest) return;
+    setMarking(true);
+    setError("");
+    try {
+      await setSprintContext(markedTest.ids, "training");
+      setMarkedTest(null);
+      setAttempts(await listSprintAttempts(athleteId));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't undo");
+    } finally {
+      setMarking(false);
+    }
   };
 
   const patch = async (a: SprintAttempt, p: Parameters<typeof editSprintAttempt>[1]) => {
@@ -313,6 +347,20 @@ export default function AthleteSprintsPage() {
             <input type="date" style={s.input} value={testDate} onChange={(e) => setTestDate(e.target.value)} />
           </div>
         </div>
+        {testDate && dayAttempts.length > 0 && !dayIsTest && (
+          <div style={s.estBox}>
+            <div style={s.text}>
+              The sprints on {testDate} were logged as training (e.g. on the Sprint Station). If this was a sled test, count it as one so it&apos;s listed under Past tests and the re-test reminder counts from it. Times and results don&apos;t change.
+            </div>
+            <button style={s.secondaryBtn} disabled={marking} onClick={countDayAsTest}>{marking ? "Saving…" : "Count this day as a formal test"}</button>
+          </div>
+        )}
+        {markedTest && markedTest.date === testDate && dayIsTest && (
+          <div style={{ ...s.flash, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <span>{markedTest.date} now counts as a formal test.</span>
+            <button style={s.linkBtn} disabled={marking} onClick={undoCountDayAsTest}>Undo</button>
+          </div>
+        )}
         <div style={s.muted}>
           Record the unresisted sprint first, then the empty sled, then heavier loads as competency allows - skip any load that isn&apos;t appropriate. The fastest valid, competent attempt at each load is used.
         </div>

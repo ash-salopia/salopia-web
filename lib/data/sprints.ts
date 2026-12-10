@@ -81,6 +81,21 @@ export async function editSprintAttempt(id: string, patch: AttemptPatch, setting
   return updateAttempt(createClient(), id, { ...patch, ...extra }, settings);
 }
 
+// "Count this day as a formal test": relabels sprints already logged
+// (e.g. on the Sprint Station as training) as testing, or back again for
+// Undo. Only the label changes - times, checks and baselines stay as they
+// are. Returns the ids changed.
+export async function setSprintContext(ids: string[], context: "training" | "testing"): Promise<string[]> {
+  if (!ids.length) return [];
+  const { data, error } = await createClient()
+    .from("sprint_attempts")
+    .update({ context })
+    .in("id", ids)
+    .select("id");
+  if (error) throw error;
+  return (data ?? []).map((r: { id: string }) => r.id);
+}
+
 export async function removeSprintAttempt(id: string, settings: SprintSettings): Promise<void> {
   return deleteAttempt(createClient(), id, settings);
 }

@@ -1527,6 +1527,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Then choose each sled load (15, 20, 25, 30, 35 kg by default - type any other total in **Other kg total**, or skip loads that aren't appropriate) and enter attempts. The sled weight can be changed for a different sled.",
         "The table shows the fastest valid, competent attempt at each load with velocity and velocity reduction, and the graph plots velocity against total sled mass.",
         "The **estimated** sled mass for the athlete's target zone is worked out between measured loads only (never beyond them) and clearly marked as estimated. Nothing is prescribed until you save a prescription.",
+        "Logged a sled test on the **Sprint Station** as normal training? Pick that date under Formal sled test and press **Count this day as a formal test** - the day is then listed under Past tests and the re-test reminder counts from it. Times and results don't change (Undo is there straight after).",
       ] },
       { type: "subhead", text: "Competent vs valid" },
       { type: "p", text: "**Competent** is about technique - posture and mechanics held with no breakdown. **Valid** is about the time - clean start, gates fired properly, the sled ran freely. Both must be ticked for a sprint to count for PBs and reports." },
