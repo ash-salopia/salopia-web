@@ -548,11 +548,13 @@ export function progressionFlags(
   prescription: SprintPrescription | null,
   settings: SprintSettings,
   today: string,
-  opts: { retestWeeks?: number } = {}
+  opts: { retestWeeks?: number; external?: ExternalBaseline[] } = {}
 ): ProgressionFlag[] {
   const flags: ProgressionFlag[] = [];
   const distance = prescription?.distance_m ?? settings.distance_m;
-  const baseline = findBaseline(attempts, { date: today, distance_m: distance }, settings.baseline_days);
+  // Testing results (e.g. "10m Sprint") count as a baseline here too, as
+  // they do in the formal test table.
+  const baseline = findBaseline(attempts, { date: today, distance_m: distance }, settings.baseline_days, opts.external ?? []);
   if (!baseline) {
     flags.push({ kind: "baseline", text: `No unresisted ${fmtDist(distance, settings.distance_unit)} sprint in the last ${settings.baseline_days} days - record one so velocity reduction can be worked out.` });
   }

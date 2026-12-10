@@ -113,6 +113,9 @@ test("progression flags: suggest increasing after repeated low reductions with a
   assert.deepEqual(flags.map((f) => f.kind), ["increase"]);
   const none = progressionFlags([], presc, DEFAULT_SPRINT_SETTINGS, "2026-12-01").map((f) => f.kind);
   assert.deepEqual(none, ["baseline", "retest"]);
+  // A recent Testing result (e.g. "10m Sprint") is a baseline too.
+  const withTesting = progressionFlags([], presc, DEFAULT_SPRINT_SETTINGS, "2026-12-01", { external: [{ date: "2026-11-25", distance_m: 10, time_s: 1.95 }] }).map((f) => f.kind);
+  assert.deepEqual(withTesting, ["retest"]);
 });
 
 test("feedback after an attempt and the report summary", () => {

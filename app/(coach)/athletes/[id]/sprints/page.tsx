@@ -84,7 +84,7 @@ export default function AthleteSprintsPage() {
   const dayDistances = useMemo(() => distancesOn(attempts, testDate), [attempts, testDate]);
   const shownDist = resDist != null && dayDistances.includes(resDist) ? resDist : (settings && dayDistances.includes(settings.distance_m) ? settings.distance_m : dayDistances[0] ?? settings?.distance_m ?? 10);
   const table = useMemo(() => (settings && testDate ? testTable(attempts, testDate, settings.baseline_days, shownDist, external) : []), [attempts, testDate, settings, shownDist, external]);
-  const flags = useMemo(() => (settings ? progressionFlags(attempts, current, settings, todayISO()) : []), [attempts, current, settings]);
+  const flags = useMemo(() => (settings ? progressionFlags(attempts, current, settings, todayISO(), { external }) : []), [attempts, current, settings, external]);
 
   if (loading) return <div style={s.page}><div style={s.muted}>Loading…</div></div>;
   if (!settings) return <div style={s.page}><div style={s.errorBox}>{error || "Couldn't load"}</div></div>;
