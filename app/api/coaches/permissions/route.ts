@@ -7,8 +7,11 @@ import { createServiceRoleClient } from "@/lib/supabase-service";
 // can_message (1-to-1 messages, group chat, announcements). Service
 // role for the same reason as store-access/route.ts: the coaches guard
 // trigger blocks signed-in coaches changing these columns directly.
-const FIELDS = ["can_export", "can_message"] as const;
+// Coach review (0153): can_review, and review_mode ('off' | 'after' |
+// 'before' - whether this coach's work is reviewed, and held until approved).
+const FIELDS = ["can_export", "can_message", "can_review", "review_mode"] as const;
 type Field = (typeof FIELDS)[number];
+const REVIEW_MODES = ["off", "after", "before"];
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -22,7 +25,8 @@ export async function POST(req: NextRequest) {
   }
 
   const { coachId, field, value } = await req.json().catch(() => ({}));
-  if (!coachId || !FIELDS.includes(field) || typeof value !== "boolean") {
+  const okValue = field === "review_mode" ? REVIEW_MODES.includes(value) : typeof value === "boolean";
+  if (!coachId || !FIELDS.includes(field) || !okValue) {
     return NextResponse.json({ error: "Missing coachId, field or value" }, { status: 400 });
   }
 
@@ -39,12 +43,12 @@ export async function POST(req: NextRequest) {
     .from("coaches")
     .update({ [field as Field]: value })
     .eq("id", coachId)
-    .select("id, can_export, can_message")
+    .select(field === "review_mode" || field === "can_review" ? "id, review_mode, can_review" : "id, can_export, can_message")
     .single();
   if (error) {
     const missing = error.code === "42703" || error.code === "PGRST204";
     return NextResponse.json(
-      { error: missing ? "Run migration 0134 in Supabase first." : error.message },
+      { error: missing ? `Run migration ${field === "review_mode" || field === "can_review" ? "0153" : "0134"} in Supabase first.` : error.message },
       { status: missing ? 503 : 500 }
     );
   }

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { heldSessionIds } from "@/lib/review-server";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { sendPushToAthlete } from "@/lib/push/send";
 import { runDailyCoachJobs } from "@/lib/daily-jobs";
@@ -78,14 +79,16 @@ export async function GET(req: NextRequest) {
 
   const { data: sessions } = await service
     .from("sessions")
-    .select("athlete_id, name, session_exercises(id)")
+    .select("id, athlete_id, name, session_exercises(id)")
     .in("athlete_id", dueIds)
     .eq("date", today)
     .eq("session_source", "programme")
     .eq("is_primer", false);
 
+  const held = await heldSessionIds(service, today);
   const athletesWithSession = new Map<string, string>(); // athlete_id -> session name
   for (const sess of sessions ?? []) {
+    if (held.has(sess.id)) continue; // waiting for coach review - not visible yet
     if (((sess as any).session_exercises ?? []).length > 0 && !athletesWithSession.has(sess.athlete_id)) {
       athletesWithSession.set(sess.athlete_id, sess.name);
     }

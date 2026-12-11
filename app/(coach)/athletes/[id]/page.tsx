@@ -1,4 +1,5 @@
 "use client";
+import { reviewTag } from "@/lib/review";
 import { reorderSessionsOnDay, copySessionToDates, reactToSessionNote, acknowledgeSessionNote } from "@/lib/data/sessions";
 import { compareSameDay } from "@/lib/session-order";
 import { reportAiBody } from "@/lib/report-ai-request";
@@ -1149,6 +1150,14 @@ export default function AthleteDetailPage() {
                             {hasAthleteNote(session) && <span style={styles.athleteNoteDot} title="Athlete left a note on this session" />}
                             {session.name}
                           </div>
+                          {(() => {
+                            const tag = reviewTag(session);
+                            return tag && (
+                              <span style={{ ...styles.reviewTag, ...(tag.tone === "back" ? styles.reviewTagBack : {}) }} title={session.review_hold ? "Hidden from the athlete until a reviewer approves it" : "Waiting for a reviewer - the athlete can see it"}>
+                                {tag.text}
+                              </span>
+                            );
+                          })()}
                           {session.type === "recovery" ? (
                             <div style={{ fontSize: 10, color: "var(--mute)" }}>{recoverySessionCardLine(session)}</div>
                           ) : session.exercises && session.exercises.length > 0 && (
@@ -1222,6 +1231,7 @@ export default function AthleteDetailPage() {
                         </div>
                         <button style={{ ...styles.calSessionChip, background: meta.color + "22", borderColor: meta.color + "66", color: meta.color, flex: 1 }} onClick={e => { e.stopPropagation(); if (session.id) router.push(`/athletes/${athleteId}/sessions/${session.id}`); }} title={hasAthleteNote(session) ? `${session.name} — athlete left a note` : (session.type === "recovery" ? `${session.name} - ${recoverySessionCardLine(session)}` : session.name)}>
                           {hasAthleteNote(session) && <span style={styles.athleteNoteDot} />}
+                          {reviewTag(session) && <span title={reviewTag(session)!.text}>{session.review_hold ? "⏸ " : "⏳ "}</span>}
                           {session.name.length > 12 ? session.name.slice(0, 11) + "…" : session.name}
                         </button>
                         <button style={styles.copySessionBtn} onClick={e => { e.stopPropagation(); setCopyModal({ sessionId: session.id, sessionName: session.name, sessionDate: session.date }); }} title="Copy">⧉</button>
@@ -1856,6 +1866,8 @@ const styles: Record<string, React.CSSProperties> = {
   calSessionChip: { fontSize: 10, fontWeight: 700, borderRadius: 4, padding: "2px 5px", border: "1px solid", lineHeight: 1.4, cursor: "pointer", overflow: "hidden", whiteSpace: "nowrap" as const },
   milestoneCard: { background: "var(--accent-dim)", border: "1px dashed var(--accent)66", borderRadius: 6, padding: "5px 8px", fontSize: 11, fontWeight: 700, color: "var(--accent)" },
   milestoneChip: { fontSize: 10, fontWeight: 700, borderRadius: 4, padding: "2px 5px", border: "1px dashed var(--accent)66", background: "var(--accent-dim)", color: "var(--accent)", lineHeight: 1.4, overflow: "hidden", whiteSpace: "nowrap" as const, textOverflow: "ellipsis" },
+  reviewTag: { alignSelf: "flex-start", fontSize: 9.5, fontWeight: 800, color: "#F59E0B", border: "1px solid #F59E0B88", borderRadius: 999, padding: "0 6px", marginTop: 2 },
+  reviewTagBack: { color: "#EF4444", borderColor: "#EF444488" },
   athleteNoteDot: { display: "inline-block", width: 9, height: 9, borderRadius: "50%", background: "#FF8A00", boxShadow: "0 0 0 1.5px var(--panel), 0 0 5px #FF8A00", marginRight: 5, flexShrink: 0, verticalAlign: "middle" as const },
   typeDot: { width: 8, height: 8, borderRadius: 4, flexShrink: 0 },
   sessionName: { fontWeight: 700, fontSize: 14, color: "var(--text)" },

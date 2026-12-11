@@ -3,6 +3,7 @@ import { unstable_noStore as noStore } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { planAllows } from "@/lib/billing/features";
 import { resolveDisplay, liveSessionState } from "@/lib/gym-screen-server";
+import { heldSessionIds } from "@/lib/review-server";
 import {
   screenName, summariseSession, pickSessionToShow, screenToday, pbValue, hiddenAsMinor,
   type ScreenSessionAthlete, type ScreenSessionData, type SessionExerciseRow, type ScreenPB,
@@ -61,8 +62,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ token: string 
       : Promise.resolve({ data: [] as Record<string, unknown>[] }),
   ]);
 
+  const held = await heldSessionIds(sb, today); // coach review: not visible to athletes yet
   const byAthlete = new Map<string, Omit<ScreenSessionAthlete, "name">[]>();
   for (const s of sessions ?? []) {
+    if (held.has(s.id as string)) continue;
     const list = byAthlete.get(s.athlete_id as string) ?? [];
     list.push(summariseSession(
       { name: (s.name as string) ?? "", rpe: (s.rpe as number | null) ?? null },

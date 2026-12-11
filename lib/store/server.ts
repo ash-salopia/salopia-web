@@ -129,14 +129,21 @@ export async function getStoreForOrg(organisationId: string): Promise<PublicStor
 
 async function buildStore(service: Service, org: Record<string, any>): Promise<PublicStore> {
   noStore();
-  const { data: products } = await service
+  const { data: listed } = await service
     .from("store_products")
     .select("*")
     .eq("organisation_id", org.id)
     .eq("active", true)
     .order("sort_order")
     .order("created_at");
-  const programmeIds = Array.from(new Set((products ?? []).map((p) => p.programme_id)));
+  // Coach review (0153): a programme held until approved isn't on sale.
+  const listedIds = Array.from(new Set((listed ?? []).map((p) => p.programme_id)));
+  const { data: heldRows, error: heldErr } = listedIds.length
+    ? await service.from("programmes").select("id").in("id", listedIds).eq("review_hold", true).neq("review_status", "approved")
+    : { data: [] as { id: string }[], error: null };
+  const held = new Set(heldErr ? [] : (heldRows ?? []).map((r) => r.id as string));
+  const products = (listed ?? []).filter((p) => !held.has(p.programme_id));
+  const programmeIds = Array.from(new Set(products.map((p) => p.programme_id)));
   const { data: sessions } = programmeIds.length
     ? await service.from("programme_sessions").select("programme_id, day_offset").in("programme_id", programmeIds)
     : { data: [] as { programme_id: string; day_offset: number }[] };

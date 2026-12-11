@@ -1,4 +1,5 @@
 import { toExerciseRow, toPrescription } from "@/lib/prescription";
+import { assertNotHeld } from "@/lib/data/review";
 import { createClient } from "@/lib/supabase-browser";
 import { getMyOrganisationId } from "@/lib/data/athletes";
 import { datesInRange, dayOfWeekUTC } from "@/lib/date-utils";
@@ -83,6 +84,7 @@ function generateShareCode(length = 8): string {
 // that safe to detect via the insert's own error rather than a
 // separate existence check.
 export async function publishTemplate(id: string, expiresInDays: number | null): Promise<{ share_code: string; share_expires_at: string | null }> {
+  await assertNotHeld("templates", id);
   const supabase = createClient();
   const share_expires_at = expiresInDays ? new Date(Date.now() + expiresInDays * 86_400_000).toISOString() : null;
 
@@ -217,6 +219,7 @@ export async function loadTemplateForAthlete(
   start: string,
   end: string
 ): Promise<LoadTemplateResult> {
+  await assertNotHeld("templates", templateId);
   const template = await getTemplate(templateId);
   if (!template) throw new Error("Template not found");
 

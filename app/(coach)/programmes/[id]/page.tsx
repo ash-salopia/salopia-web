@@ -1,5 +1,6 @@
 "use client";
 
+import ReviewBanner from "@/components/ReviewBanner";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
@@ -385,6 +386,7 @@ export default function ProgrammeDetailPage() {
         ← All programmes
       </button>
 
+      <ReviewBanner kind="programmes" id={programmeId} />
       {flash && <div style={styles.flashBox}>{flash}</div>}
       {undo.pending && (
         <UndoBanner

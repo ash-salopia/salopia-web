@@ -2522,6 +2522,46 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "coach-review",
+    category: "settings",
+    title: "Coach review: check other coaches' sessions, programmes and templates",
+    summary: "Have a reviewer confirm, edit or send back work written by newer coaches - reviewed after, or held from athletes until approved.",
+    keywords: ["review", "approve", "approval", "check programme", "sign off", "junior coach", "intern", "assistant coach", "held", "send back", "quality control", "mentor"],
+    body: [
+      { type: "p", text: "Coach review lets a reviewer check work written by other coaches - confirm it, edit it, or send it back with a note - before or after athletes get it." },
+      { type: "subhead", text: "Set it up (owner)" },
+      {
+        type: "steps",
+        items: [
+          "**Settings → Coach review**: switch on what goes through review - **Athlete sessions**, **Programmes** and/or **Templates**.",
+          "**Settings → Team**, for each coach: **Work not reviewed**, **Reviewed after** (athletes see it straight away; it sits in the review queue) or **Held until approved** (athletes don't see a held session until it's approved; a held programme or template can't be assigned, loaded, shared or sold).",
+          "Tick **Can review others** for anyone who should review as well as you. The owner can always review, and the owner's own work is never reviewed.",
+        ],
+      },
+      { type: "subhead", text: "Reviewing" },
+      {
+        type: "steps",
+        items: [
+          "Open **Review** in the sidebar (the number is what's waiting). Sessions are grouped by coach and athlete, so a programme loaded onto an athlete can be confirmed in one go with **Confirm all**.",
+          "**Open / edit** takes you to the session, programme or template - change anything you like. It stays in review, and the coach sees exactly what you changed (e.g. Back Squat: sets 4 → 5).",
+          "Press **✓ Confirm** (optionally with a note), or **Send back** with a note saying what to change. The same buttons are on the banner at the top of the session, programme or template.",
+          "Nobody can approve their own work - another reviewer (or the owner) has to.",
+        ],
+      },
+      { type: "subhead", text: "For the coach being reviewed" },
+      {
+        type: "steps",
+        items: [
+          "Your work goes for review automatically when you save it - nothing extra to press. Logging sets, RPE or moving a session to another day doesn't send it again.",
+          "**Review → My work** shows what's waiting, what was approved (with any changes the reviewer made) and what was sent back. You get a push notification when a decision is made, if push is switched on.",
+          "Sent back: make the changes and save - it goes back for review on its own.",
+          "Calendar cards show **In review**, **Held · in review** or **Sent back**.",
+        ],
+      },
+      { type: "note", text: "Held sessions are also left out of the athlete's reminders and the gym TV until they're approved. Approving a held session shows it to the athlete straight away." },
+    ],
+  },
+  {
     id: "invite-coach-troubleshooting",
     category: "settings",
     title: "Coach invite problems",

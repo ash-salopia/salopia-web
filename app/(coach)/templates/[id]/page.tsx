@@ -1,5 +1,6 @@
 "use client";
 
+import ReviewBanner from "@/components/ReviewBanner";
 import { useEffect, useState } from "react";
 import { useRouter, useParams } from "next/navigation";
 import {
@@ -150,6 +151,7 @@ export default function TemplateDetailPage() {
         ← All templates
       </button>
 
+      <ReviewBanner kind="templates" id={templateId} />
       {flash && <div style={styles.flashBox}>{flash}</div>}
       {undo.pending && (
         <UndoBanner

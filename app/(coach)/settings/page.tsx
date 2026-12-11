@@ -4,6 +4,7 @@ import BillingSettings from "@/components/BillingSettings";
 import BrandingSettings from "@/components/BrandingSettings";
 import CoachProfileSettings from "@/components/CoachProfileSettings";
 import TeamSettings from "@/components/TeamSettings";
+import { REVIEW_KINDS, REVIEW_KIND_LABEL, normaliseReviewSettings } from "@/lib/review";
 import CollapsibleSection from "@/components/CollapsibleSection";
 import CloseAccountSettings from "@/components/CloseAccountSettings";
 import PlanLock from "@/components/PlanLock";
@@ -1384,6 +1385,41 @@ export default function SettingsPage() {
         </div>
       </CollapsibleSection>
 
+      {/* ── Coach review (0153) ── */}
+      <CollapsibleSection title="Coach review">
+        <div style={s.card}>
+          <div style={s.cardDesc}>
+            Have another coach check work before (or after) athletes get it - confirm it, edit it, or send it back with a note.
+            Choose what goes through review here, then in <b>Team</b> below pick whose work is reviewed (reviewed after, or held
+            until approved) and who can review. Your own work as owner is never held.
+          </div>
+          {REVIEW_KINDS.map((k) => {
+            const on = normaliseReviewSettings(settings.review)[k];
+            return (
+              <div key={k} style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
+                <div>
+                  <div style={s.cardLabel}>{REVIEW_KIND_LABEL[k]}</div>
+                  <div style={s.cardDesc}>
+                    {k === "sessions"
+                      ? "Sessions put on an athlete's calendar - built, copied, or loaded from a programme or template. Held sessions are hidden from the athlete app until approved."
+                      : k === "programmes"
+                        ? "Programmes in the Programmes library. A held programme can't be assigned, loaded or sold until approved."
+                        : "Templates in the Templates library. A held template can't be loaded or shared until approved."}
+                  </div>
+                </div>
+                <button
+                  style={{ ...s.toggleSwitch, background: on ? "var(--accent)" : "var(--panel2)" }}
+                  onClick={() => setSettings((prev) => ({ ...prev, review: { ...normaliseReviewSettings(prev.review), [k]: !on } }))}
+                  aria-label={`Review ${REVIEW_KIND_LABEL[k].toLowerCase()}`}
+                >
+                  <div style={{ ...s.toggleThumb, transform: on ? "translateX(20px)" : "translateX(0)" }} />
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </CollapsibleSection>
+
       </fieldset>
 
       {orgId && (
@@ -1392,6 +1428,7 @@ export default function SettingsPage() {
           role={coachRole}
           coachSeatLimit={coachSeatLimit}
           exportAccess={settings.export_access}
+          reviewEnabled={Object.values(normaliseReviewSettings(settings.review)).some(Boolean)}
         />
       )}
       {/* #billing: target of every "Upgrade" link (lib/billing/live-group-limits.ts UPGRADE_HREF) */}

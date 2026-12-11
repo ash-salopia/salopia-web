@@ -61,7 +61,11 @@ export async function setCoachStoreAccess(coachId: string, canManageStore: boole
 }
 
 // Per-coach export / messaging switches (0134). Owner only, service-role route.
-export async function setCoachPermission(coachId: string, field: "can_export" | "can_message", value: boolean): Promise<void> {
+export async function setCoachPermission(
+  coachId: string,
+  field: "can_export" | "can_message" | "can_review" | "review_mode",
+  value: boolean | "off" | "after" | "before"
+): Promise<void> {
   const res = await fetch("/api/coaches/permissions", {
     method: "POST",
     headers: { "Content-Type": "application/json" },

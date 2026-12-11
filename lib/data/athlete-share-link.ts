@@ -63,7 +63,10 @@ export async function getAthleteSessions(athleteId: string): Promise<Session[]> 
     // Final tie-break so same-day sessions never swap (0145).
     .order("created_at", { ascending: true });
   if (error) throw error;
-  const sessions: Session[] = (data ?? []).map((s) => ({
+  // Coach review (0153): a session held until a reviewer approves it
+  // isn't shown to the athlete yet.
+  const visible = (data ?? []).filter((s) => !(s.review_hold === true && s.review_status !== "approved"));
+  const sessions: Session[] = visible.map((s) => ({
     ...s,
     exercises: (s.session_exercises ?? []).sort(
       (a: SessionExercise, b: SessionExercise) => a.sort_order - b.sort_order

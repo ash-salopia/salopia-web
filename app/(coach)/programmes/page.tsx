@@ -1,5 +1,6 @@
 "use client";
 
+import { reviewTag, type ReviewState } from "@/lib/review";
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { listProgrammes, deleteProgramme, createProgramme } from "@/lib/data/programmes";
@@ -122,7 +123,14 @@ export default function ProgrammesPage() {
             <div key={p.id} style={styles.row} onClick={() => router.push(`/programmes/${p.id}`)}>
               <div style={styles.rowAvatar}><Icon name="calendar" size={16} /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={styles.rowName}>{p.name}</div>
+                <div style={styles.rowName}>
+                  {p.name}
+                  {reviewTag(p as ReviewState) && (
+                    <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 800, color: reviewTag(p as ReviewState)!.tone === "back" ? "#EF4444" : "#F59E0B", border: "1px solid currentColor", borderRadius: 999, padding: "0 7px", verticalAlign: "middle" }}>
+                      {reviewTag(p as ReviewState)!.text}
+                    </span>
+                  )}
+                </div>
                 <div style={styles.rowMeta}>
                   {p.sessions?.length ?? 0} session{(p.sessions?.length ?? 0) !== 1 ? "s" : ""} ·{" "}
                   {p.assigned_to?.length ?? 0} assigned

@@ -1,4 +1,5 @@
 import type { Level } from "@/lib/store/match";
+import { assertNotHeld } from "@/lib/data/review";
 import { createClient } from "@/lib/supabase-browser";
 
 // Coach-side data for the Programme Store (0124). Only the owner and
@@ -144,6 +145,7 @@ export async function listStoreProducts(): Promise<StoreProductRow[]> {
 export async function saveStoreProduct(p: { id?: string; programme_id: string; title: string; description: string; price_pence: number; active: boolean } & ProductAttributes): Promise<StoreProductRow> {
   const { supabase, orgId } = await myOrg();
   if (!p.title.trim()) throw new Error("Give the programme a title.");
+  if (p.active) await assertNotHeld("programmes", p.programme_id);
   if (!(p.price_pence >= 50)) throw new Error("The price must be at least £0.50.");
   const {
     data: { user },

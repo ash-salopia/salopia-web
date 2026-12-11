@@ -12,6 +12,7 @@ import CollapsibleSection from "@/components/CollapsibleSection";
 import CoachAthleteAssignModal from "@/components/CoachAthleteAssignModal";
 import { setCoachAthleteAccess, setCoachStoreAccess, setCoachPermission, listCoachAssignedAthleteIds } from "@/lib/data/coach-access";
 import type { ExportAccess } from "@/lib/coach-permissions";
+import type { ReviewMode } from "@/lib/review";
 
 interface Coach {
   id: string;
@@ -24,6 +25,8 @@ interface Coach {
   can_manage_store?: boolean;
   can_export?: boolean; // 0134
   can_message?: boolean; // 0134, missing = true
+  review_mode?: ReviewMode; // 0153
+  can_review?: boolean; // 0153
 }
 
 interface Props {
@@ -32,9 +35,11 @@ interface Props {
   coachSeatLimit: number | null;
   /** Settings -> Coach permissions -> Data export. The per-coach export tick only applies on "owner". */
   exportAccess?: ExportAccess;
+  /** Settings -> Coach review has at least one kind of work switched on (0153). */
+  reviewEnabled?: boolean;
 }
 
-export default function TeamSettings({ orgId, role, coachSeatLimit, exportAccess = "owner" }: Props) {
+export default function TeamSettings({ orgId, role, coachSeatLimit, exportAccess = "owner", reviewEnabled = false }: Props) {
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [loading, setLoading] = useState(true);
   const [inviteOpen, setInviteOpen] = useState(false);
@@ -117,6 +122,15 @@ export default function TeamSettings({ orgId, role, coachSeatLimit, exportAccess
       setCoaches((prev) => prev.map((c) => (c.id === coach.id ? { ...c, can_manage_store: on } : c)));
     } catch (e) {
       alert(e instanceof Error ? e.message : "Could not update store access");
+    }
+  }
+
+  async function handleReviewChange(coach: Coach, field: "review_mode" | "can_review", value: ReviewMode | boolean) {
+    try {
+      await setCoachPermission(coach.id, field, value);
+      setCoaches((prev) => prev.map((c) => (c.id === coach.id ? { ...c, [field]: value } : c)));
+    } catch (e) {
+      alert(e instanceof Error ? e.message : "Could not update this coach");
     }
   }
 
@@ -219,6 +233,28 @@ export default function TeamSettings({ orgId, role, coachSeatLimit, exportAccess
                       />
                       Can download data
                     </label>
+                  )}
+                  {reviewEnabled && (
+                    <>
+                      <select
+                        value={c.review_mode ?? "off"}
+                        onChange={(e) => handleReviewChange(c, "review_mode", e.target.value as ReviewMode)}
+                        style={s.accessSelect}
+                        title="Whether this coach's sessions, programmes and templates go to a reviewer (Settings -> Coach review picks which kinds)."
+                      >
+                        <option value="off">Work not reviewed</option>
+                        <option value="after">Reviewed after - athletes see it straight away</option>
+                        <option value="before">Held until approved</option>
+                      </select>
+                      <label style={s.permToggle} title="Check, edit and approve other coaches' work in Review.">
+                        <input
+                          type="checkbox"
+                          checked={c.can_review === true}
+                          onChange={(e) => handleReviewChange(c, "can_review", e.target.checked)}
+                        />
+                        Can review others
+                      </label>
+                    </>
                   )}
                 </div>
               )}

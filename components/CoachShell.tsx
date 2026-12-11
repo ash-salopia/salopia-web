@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
+import { getReviewContext, reviewCounts } from "@/lib/data/review";
 import { getOrgSettings } from "@/lib/data/settings";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
@@ -27,6 +28,7 @@ const NAV_ITEMS: { href: string; label: string; icon: IconName }[] = [
   { href: "/sprints",     label: "Sprint Station", icon: "timer" },
   { href: "/templates",   label: "Templates",   icon: "file-text" },
   { href: "/programmes",  label: "Programmes",  icon: "calendar" },
+  { href: "/review",      label: "Review",      icon: "clipboard" },
   { href: "/shop",        label: "Online Store", icon: "bag" },
   { href: "/library",     label: "Library",     icon: "dumbbell" },
   { href: "/reporting",   label: "Reporting",   icon: "bar-chart" },
@@ -92,8 +94,28 @@ export default function CoachShell({
     getOrgSettings().then((s) => setChallengesEnabled(s.challenges_enabled !== false)).catch(() => {});
   }, []);
 
+  // Coach review (0153): shown once review is switched on for anything
+  // this coach reviews or is reviewed on; badge = work waiting for them
+  // plus outcomes they haven't read.
+  const [review, setReview] = useState<{ show: boolean; count: number }>({ show: false, count: 0 });
+  useEffect(() => {
+    let stop = false;
+    const tick = async () => {
+      try {
+        const ctx = await getReviewContext();
+        if (!ctx || stop) return;
+        const show = ctx.enabled && (ctx.isReviewer || ctx.myMode !== "off");
+        const c = show ? await reviewCounts(ctx) : { toReview: 0, mine: 0 };
+        if (!stop) setReview({ show, count: c.toReview + c.mine });
+      } catch { /* leave as it was */ }
+    };
+    tick();
+    const t = setInterval(() => { if (document.visibilityState === "visible") tick(); }, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }, [pathname]);
+
   const navItems = NAV_ITEMS.filter(
-    (item) => (item.href !== "/challenges" || challengesEnabled) && (item.href !== "/shop" || canManageStore)
+    (item) => (item.href !== "/challenges" || challengesEnabled) && (item.href !== "/shop" || canManageStore) && (item.href !== "/review" || review.show)
   );
 
   // Closing on navigation means the drawer never lingers open over the
@@ -189,6 +211,7 @@ export default function CoachShell({
               >
                 <Icon name={item.icon} size={18} style={{ marginRight: 12, color: active ? "var(--accent)" : "var(--mute)" }} />
                 {item.label}
+                {item.href === "/review" && review.count > 0 && <span style={styles.navBadge}>{review.count}</span>}
               </Link>
             );
           })}
@@ -309,6 +332,20 @@ const styles: Record<string, React.CSSProperties> = {
     textDecoration: "none",
     fontSize: 14,
     fontWeight: 600,
+  },
+  navBadge: {
+    marginLeft: "auto",
+    minWidth: 20,
+    height: 20,
+    padding: "0 6px",
+    borderRadius: 999,
+    background: "var(--accent)",
+    color: "#0a1420",
+    fontSize: 11,
+    fontWeight: 800,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
   },
   navItemActive: {
     background: "var(--panel2)",

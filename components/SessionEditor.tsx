@@ -1,5 +1,6 @@
 "use client";
 
+import ReviewBanner from "@/components/ReviewBanner";
 import { useEffect, useState, useRef, useMemo } from "react";
 import { listAthleteExerciseSetups } from "@/lib/data/exercise-setups";
 import dynamic from "next/dynamic";
@@ -880,6 +881,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
           )}
         </div>
       </div>
+      <ReviewBanner kind="sessions" id={sessionId} />
       {compareOpen && session && (
         <SessionCompareModal athleteId={athleteId} session={session} onClose={() => setCompareOpen(false)} />
       )}

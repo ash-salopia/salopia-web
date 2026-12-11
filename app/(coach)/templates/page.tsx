@@ -1,5 +1,6 @@
 "use client";
 
+import { reviewTag, type ReviewState } from "@/lib/review";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { listTemplates, deleteTemplate } from "@/lib/data/templates";
@@ -83,7 +84,14 @@ export default function TemplatesPage() {
             <div key={t.id} style={styles.row} onClick={() => router.push(`/templates/${t.id}`)}>
               <div style={styles.rowAvatar}><Icon name="file-text" size={16} /></div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={styles.rowName}>{t.name}</div>
+                <div style={styles.rowName}>
+                  {t.name}
+                  {reviewTag(t as ReviewState) && (
+                    <span style={{ marginLeft: 8, fontSize: 10.5, fontWeight: 800, color: reviewTag(t as ReviewState)!.tone === "back" ? "#EF4444" : "#F59E0B", border: "1px solid currentColor", borderRadius: 999, padding: "0 7px", verticalAlign: "middle" }}>
+                      {reviewTag(t as ReviewState)!.text}
+                    </span>
+                  )}
+                </div>
                 <div style={styles.rowMeta}>
                   {t.defs?.length ?? 0} session{(t.defs?.length ?? 0) !== 1 ? "s" : ""}
                 </div>

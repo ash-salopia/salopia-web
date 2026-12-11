@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { heldSessionIds } from "@/lib/review-server";
 import { createServiceRoleClient } from "@/lib/supabase-service";
 import { sendPushToAthlete } from "@/lib/push/send";
 
@@ -41,7 +42,9 @@ export async function GET(req: NextRequest) {
   const missedAthleteIds = new Set<string>();
   const rpeAthleteIds = new Set<string>();
 
+  const held = await heldSessionIds(service, today);
   for (const sess of sessions ?? []) {
+    if (held.has(sess.id)) continue; // waiting for coach review - not visible yet
     const exercises = ((sess as any).session_exercises ?? []).filter((e: any) => !e.is_primer);
     const allSets = exercises.flatMap((e: any) => e.log ?? []);
     if (!allSets.length) continue; // nothing prescribed - not a real training day

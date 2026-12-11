@@ -212,6 +212,9 @@ export interface OrgSettings {
   // 0143 — resisted sprints: empty sled mass, suggested test loads,
   // velocity-reduction zones (owner-editable) and the default target zone.
   sprint: SprintSettings;
+  // 0153 — coach review: which kinds of work (sessions, programmes,
+  // templates) go to a reviewer. Per-coach mode is on coaches.review_mode.
+  review?: import("@/lib/review").ReviewSettings;
 }
 
 // One picked strength lift + whether it gets a relative (÷BW) board, an

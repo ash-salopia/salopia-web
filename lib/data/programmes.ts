@@ -1,4 +1,5 @@
 import { toExerciseRow, toPrescription } from "@/lib/prescription";
+import { assertNotHeld } from "@/lib/data/review";
 import { createClient } from "@/lib/supabase-browser";
 import { getMyOrganisationId } from "@/lib/data/athletes";
 import { addDaysISO, daysBetween } from "@/lib/date-utils";
@@ -351,6 +352,7 @@ export async function addTemplateDefsToProgramme(
 // and "loaded" (a real, dated session created from it).
 // ------------------------------------------------------------
 export async function assignProgrammeToAthlete(programmeId: string, athleteId: string): Promise<void> {
+  await assertNotHeld("programmes", programmeId);
   const supabase = createClient();
   const { error } = await supabase
     .from("programme_assignments")
@@ -379,6 +381,7 @@ export async function loadProgrammeSessionForAthlete(
   athleteId: string,
   date: string
 ): Promise<void> {
+  await assertNotHeld("programmes", programmeSession.programme_id);
   const supabase = createClient();
   const { data: session, error: sessErr } = await supabase
     .from("sessions")
@@ -426,6 +429,7 @@ export async function loadProgrammeSessionsForAthlete(
   athleteId: string
 ): Promise<number> {
   if (!rows.length) return 0;
+  for (const pid of new Set(rows.map((r) => r.session.programme_id))) await assertNotHeld("programmes", pid);
   const supabase = createClient();
   const created: string[] = [];
   try {
