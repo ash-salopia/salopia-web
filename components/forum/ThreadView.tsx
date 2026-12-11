@@ -8,6 +8,7 @@ import {
   type ForumThread, type ForumReply, type JcSourceType, type ForumRoomKind,
 } from "@/lib/data/forum";
 import Icon from "@/components/ui/Icon";
+import { ModNotice, ReportButton } from "@/components/forum/ModerationBits";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -208,7 +209,9 @@ export default function ThreadView({ threadId, coachId, isAdmin, roomKind, onBac
                   {isAdmin && <button style={s.metaBtn} onClick={togglePin}>{t.pinned ? "Unpin" : "Pin"}</button>}
                   {mineOp && <button style={s.metaBtn} onClick={startEditOp}>Edit</button>}
                   {mineOp && <button style={{ ...s.metaBtn, color: "#FF6B6B" }} onClick={removeThread}>Delete</button>}
+                  {t.coach_id !== coachId && !isAdmin && <ReportButton kind="thread" id={t.id} style={{ marginLeft: "auto" }} />}
                 </div>
+                <ModNotice post={t} mine={t.coach_id === coachId} isAdmin={isAdmin} />
               </>
             )}
           </div>
@@ -243,7 +246,9 @@ export default function ThreadView({ threadId, coachId, isAdmin, roomKind, onBac
                     <span>{r.coach?.name ?? "A coach"}{r.coach?.is_app_admin ? " · VIS BUILD Team" : ""} · {timeAgo(r.created_at)}{r.edited_at ? " · edited" : ""}</span>
                     {mine && <button style={s.metaBtn} onClick={() => { setEditingReplyId(r.id); setEditReplyText(r.body); }}>Edit</button>}
                     {mine && <button style={{ ...s.metaBtn, color: "#FF6B6B" }} onClick={() => removeReply(r.id)}>Delete</button>}
+                    {r.coach_id !== coachId && !isAdmin && <ReportButton kind="reply" id={r.id} style={{ marginLeft: "auto" }} />}
                   </div>
+                  <ModNotice post={r} mine={r.coach_id === coachId} isAdmin={isAdmin} />
                 </>
               )}
             </div>

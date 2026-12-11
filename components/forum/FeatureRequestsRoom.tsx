@@ -14,6 +14,7 @@ import {
   type FeatureRequest, type RequestSort, type FeatureRequestCategory, type FeatureRequestStatus,
 } from "@/lib/data/feature-requests";
 import Icon from "@/components/ui/Icon";
+import { ModNotice, ReportButton } from "@/components/forum/ModerationBits";
 
 const CATEGORY_LABEL: Record<FeatureRequestCategory, string> = {
   general: "General", programming: "Programming", testing: "Testing",
@@ -263,7 +264,9 @@ export default function FeatureRequestsRoom() {
                       {canDelete && (
                         <button style={styles.deleteLink} onClick={() => handleDeleteRequest(req)}>Delete</button>
                       )}
+                      {req.coach_id !== coachId && !isAdmin && <ReportButton kind="request" id={req.id} />}
                     </div>
+                    <ModNotice post={req} mine={req.coach_id === coachId} isAdmin={isAdmin} />
                   </div>
                 </div>
 
@@ -276,6 +279,10 @@ export default function FeatureRequestsRoom() {
                         <span style={styles.commentBody}>{c.body}</span>
                         {(c.coach_id === coachId || isAdmin) && (
                           <button style={styles.commentDelete} onClick={() => handleDeleteComment(req, c.id)}>✕</button>
+                        )}
+                        {c.coach_id !== coachId && !isAdmin && <ReportButton kind="comment" id={c.id} />}
+                        {(c.mod_state === "hidden" || (isAdmin && c.mod_state === "flagged")) && (
+                          <div style={{ flexBasis: "100%" }}><ModNotice post={c} mine={c.coach_id === coachId} isAdmin={isAdmin} /></div>
                         )}
                       </div>
                     ))}
@@ -336,7 +343,7 @@ const styles: Record<string, React.CSSProperties> = {
   statusSelect: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "3px 6px", fontSize: 11, marginLeft: "auto" },
   deleteLink: { background: "transparent", border: "none", color: "#FF6B6B", fontSize: 12, cursor: "pointer", padding: 0 },
   commentsWrap: { borderTop: "1px solid var(--line)", marginTop: 12, paddingTop: 10, display: "flex", flexDirection: "column" as const, gap: 8, paddingLeft: 56 },
-  commentRow: { display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12 },
+  commentRow: { display: "flex", flexWrap: "wrap", gap: 8, alignItems: "flex-start", fontSize: 12 },
   commentAuthor: { fontWeight: 700, color: "var(--text)", flexShrink: 0 },
   teamBadge: { fontSize: 10, fontWeight: 700, color: "var(--accent)", background: "var(--accent-dim)", borderRadius: 5, padding: "1px 6px", flexShrink: 0, textTransform: "uppercase" as const, letterSpacing: "0.03em" },
   commentBody: { color: "var(--mute)", flex: 1, whiteSpace: "pre-wrap" as const },

@@ -1,4 +1,6 @@
 import { createClient } from "@/lib/supabase-browser";
+import { pingModeration } from "@/lib/data/forum-moderation";
+import type { ModFields } from "@/lib/forum-moderation";
 
 export type FeatureRequestCategory =
   | "general" | "programming" | "testing" | "reporting" | "athlete_app" | "other";
@@ -10,7 +12,7 @@ export interface CoachProfile {
   is_app_admin: boolean;
 }
 
-export interface FeatureRequestComment {
+export interface FeatureRequestComment extends ModFields {
   id: string;
   request_id: string;
   coach_id: string;
@@ -19,7 +21,7 @@ export interface FeatureRequestComment {
   coach?: CoachProfile | null;
 }
 
-export interface FeatureRequest {
+export interface FeatureRequest extends ModFields {
   id: string;
   coach_id: string;
   title: string;
@@ -101,6 +103,7 @@ export async function createFeatureRequest(
     .select(SELECT_SHAPE)
     .single();
   if (error) throw error;
+  pingModeration();
   const row = data as unknown as FeatureRequest;
   attachProfiles([row], await resolveCoachProfiles(supabase, [coachId]));
   return row;
@@ -131,6 +134,7 @@ export async function addComment(requestId: string, coachId: string, body: strin
     .select("*")
     .single();
   if (error) throw error;
+  pingModeration();
   const comment = data as unknown as FeatureRequestComment;
   const profiles = await resolveCoachProfiles(supabase, [coachId]);
   comment.coach = profiles.get(coachId) ?? null;

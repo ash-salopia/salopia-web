@@ -11,6 +11,8 @@ import {
 import FeatureRequestsRoom from "@/components/forum/FeatureRequestsRoom";
 import ThreadView from "@/components/forum/ThreadView";
 import Icon from "@/components/ui/Icon";
+import Link from "next/link";
+import { modQueueCount, myForumMute } from "@/lib/data/forum-moderation";
 
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -54,6 +56,14 @@ export default function ForumPage() {
   const [nRef, setNRef] = useState("");
   const [nTake, setNTake] = useState("");
   const [posting, setPosting] = useState(false);
+
+  // moderation (0154): admin queue count; a muted coach's notice
+  const [modCount, setModCount] = useState(0);
+  const [mute, setMute] = useState<{ until: string | null } | null>(null);
+  useEffect(() => {
+    if (isAdmin) modQueueCount().then(setModCount).catch(() => {});
+  }, [isAdmin, threads]);
+  useEffect(() => { myForumMute().then(setMute).catch(() => {}); }, []);
 
   // admin room editor
   const [roomEditor, setRoomEditor] = useState(false);
@@ -154,6 +164,16 @@ export default function ForumPage() {
     <div style={st.page}>
       <h1 style={st.title}>Coach Forum</h1>
       <p style={st.sub}>Talk shop with every coach on VIS BUILD — programming, rehab, testing, business and more.</p>
+      {isAdmin && (
+        <Link href="/forum/moderation" style={st.modLink}>
+          Moderation{modCount > 0 ? <span style={st.modBadge}>{modCount}</span> : <span style={st.modClear}>· all clear</span>}
+        </Link>
+      )}
+      {mute && (
+        <div style={st.errorBox}>
+          You can&apos;t post in the Coach Forum {mute.until ? `until ${new Date(mute.until).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}` : "at the moment"}. You can still read it.
+        </div>
+      )}
 
       {error && <div style={st.errorBox}>{error} <button style={st.x} onClick={() => setError("")}>×</button></div>}
 
@@ -273,6 +293,8 @@ export default function ForumPage() {
                             {t.pinned && <span style={st.pin} title="Pinned"><Icon name="pin" size={13} /></span>}
                             {t.jc_source_type && <span style={st.jcChip}>{JC_SOURCE_LABEL[t.jc_source_type]}</span>}
                             <span style={st.threadTitle}>{t.title}</span>
+                            {t.mod_state === "hidden" && (isAdmin || t.coach_id === coachId) && <span style={st.modHidden}>{isAdmin ? "Hidden" : "Waiting for a moderator"}</span>}
+                            {t.mod_state === "flagged" && isAdmin && <span style={st.modFlag}>Flagged</span>}
                           </div>
                           <div style={st.threadMeta}>
                             <span>{t.coach?.name ?? "A coach"} · {timeAgo(t.last_activity_at)}</span>
@@ -297,6 +319,11 @@ const st: Record<string, React.CSSProperties> = {
   page: { maxWidth: 1000 },
   title: { fontFamily: "'Barlow Condensed', sans-serif", fontSize: 28, fontWeight: 700, margin: 0 },
   sub: { fontSize: 13, color: "var(--mute)", margin: "4px 0 18px", maxWidth: 560 },
+  modLink: { display: "inline-flex", alignItems: "center", gap: 6, marginBottom: 14, background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 8, padding: "7px 12px", fontSize: 13, fontWeight: 700, color: "var(--text)", textDecoration: "none" },
+  modBadge: { background: "#EF4444", color: "#fff", borderRadius: 999, padding: "1px 7px", fontSize: 11, fontWeight: 800 },
+  modClear: { color: "var(--mute)", fontWeight: 500 },
+  modHidden: { fontSize: 10, fontWeight: 700, color: "#FF6B6B", background: "#EF444418", borderRadius: 5, padding: "2px 6px", textTransform: "uppercase", letterSpacing: "0.03em" },
+  modFlag: { fontSize: 10, fontWeight: 700, color: "#F59E0B", background: "#F59E0B18", borderRadius: 5, padding: "2px 6px", textTransform: "uppercase", letterSpacing: "0.03em" },
   muted: { color: "var(--mute)", fontSize: 14, padding: "24px 0", textAlign: "center" as const },
   errorBox: { background: "#2a0c0c", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "10px 12px", fontSize: 13, marginBottom: 12, display: "flex", justifyContent: "space-between" },
   x: { background: "transparent", border: "none", color: "#FF6B6B", cursor: "pointer", fontSize: 15 },

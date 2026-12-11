@@ -8,6 +8,7 @@ import { runBetaReminders } from "@/lib/billing/beta-reminders";
 import { syncCatalogue } from "@/lib/exercise-video/musclewiki";
 import { refreshDemoAccount } from "@/lib/demo/daily-refresh";
 import { planAllows } from "@/lib/billing/features";
+import { runForumDailySummary } from "@/lib/forum-moderation-server";
 
 // Once-a-day coach jobs, run from the existing morning cron (Vercel's
 // Hobby plan allows only two cron entries, both already used). Each job
@@ -121,6 +122,13 @@ export async function runDailyCoachJobs(origin: string): Promise<Record<string, 
     if (r.errors.length) console.error("[daily-jobs] catalogue sync problems", r.errors);
   } catch (e) {
     console.error("[daily-jobs] catalogue sync failed", e);
+  }
+  // Coach Forum moderation (0154): one push a day to VIS BUILD admins
+  // when posts are waiting to be checked.
+  try {
+    out.forumWaiting = await runForumDailySummary();
+  } catch (e) {
+    console.error("[daily-jobs] forum moderation summary failed", e);
   }
   return out;
 }

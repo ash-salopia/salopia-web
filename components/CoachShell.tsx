@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import { getReviewContext, reviewCounts } from "@/lib/data/review";
+import { isForumAdmin, modQueueCount } from "@/lib/data/forum-moderation";
 import { getOrgSettings } from "@/lib/data/settings";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
@@ -114,6 +115,25 @@ export default function CoachShell({
     return () => { stop = true; clearInterval(t); };
   }, [pathname]);
 
+  // Forum moderation (0154): VIS BUILD admins see how many forum posts
+  // are waiting on the Coach Forum item.
+  const [forumWaiting, setForumWaiting] = useState(0);
+  useEffect(() => {
+    let stop = false;
+    let admin: boolean | null = null;
+    const tick = async () => {
+      try {
+        if (admin === null) admin = await isForumAdmin();
+        if (!admin || stop) return;
+        const n = await modQueueCount();
+        if (!stop) setForumWaiting(n);
+      } catch { /* leave as it was */ }
+    };
+    tick();
+    const t = setInterval(() => { if (document.visibilityState === "visible") tick(); }, 60000);
+    return () => { stop = true; clearInterval(t); };
+  }, [pathname]);
+
   const navItems = NAV_ITEMS.filter(
     (item) => (item.href !== "/challenges" || challengesEnabled) && (item.href !== "/shop" || canManageStore) && (item.href !== "/review" || review.show)
   );
@@ -212,6 +232,7 @@ export default function CoachShell({
                 <Icon name={item.icon} size={18} style={{ marginRight: 12, color: active ? "var(--accent)" : "var(--mute)" }} />
                 {item.label}
                 {item.href === "/review" && review.count > 0 && <span style={styles.navBadge}>{review.count}</span>}
+                {item.href === "/forum" && forumWaiting > 0 && <span style={styles.navBadge}>{forumWaiting}</span>}
               </Link>
             );
           })}

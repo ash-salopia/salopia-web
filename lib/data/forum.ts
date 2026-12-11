@@ -1,5 +1,7 @@
 import { createClient } from "@/lib/supabase-browser";
 import { resolveCoachProfiles, type CoachProfile } from "@/lib/data/feature-requests";
+import { pingModeration } from "@/lib/data/forum-moderation";
+import type { ModFields } from "@/lib/forum-moderation";
 
 // The Coach Forum (0085_coach_forum.sql). Global across every
 // organisation, same as the feature-requests board — author names are
@@ -32,7 +34,7 @@ export interface ForumRoom {
   archived: boolean;
 }
 
-export interface ForumReply {
+export interface ForumReply extends ModFields {
   id: string;
   thread_id: string;
   coach_id: string;
@@ -42,7 +44,7 @@ export interface ForumReply {
   coach?: CoachProfile | null;
 }
 
-export interface ForumThread {
+export interface ForumThread extends ModFields {
   id: string;
   room_id: string;
   coach_id: string;
@@ -185,6 +187,7 @@ export async function createThread(
   }).select("*, votes:forum_thread_votes(coach_id)").single();
   if (error) throw error;
 
+  pingModeration();
   const thread = { ...(data as any), votes: [], replyCount: 0, replies: [] } as ForumThread;
   const profiles = await resolveCoachProfiles(supabase, [coachId]);
   thread.coach = profiles.get(coachId) ?? null;
@@ -205,6 +208,7 @@ export async function updateThread(
   if (patch.pinned !== undefined) row.pinned = patch.pinned;
   const { error } = await supabase.from("forum_threads").update(row).eq("id", id);
   if (error) throw error;
+  pingModeration();
 }
 
 export async function setThreadPinned(id: string, pinned: boolean): Promise<void> {
@@ -233,6 +237,7 @@ export async function addReply(threadId: string, body: string): Promise<ForumRep
     .select("*")
     .single();
   if (error) throw error;
+  pingModeration();
   const reply = data as ForumReply;
   const profiles = await resolveCoachProfiles(supabase, [coachId]);
   reply.coach = profiles.get(coachId) ?? null;
@@ -246,6 +251,7 @@ export async function updateReply(id: string, body: string): Promise<void> {
     .update({ body: body.trim(), edited_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw error;
+  pingModeration();
 }
 
 export async function deleteReply(id: string): Promise<void> {
