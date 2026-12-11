@@ -31,6 +31,7 @@ export async function proxy(request: NextRequest) {
     path.startsWith("/g/") ||               // public Home Programme links (0058) — share-code-validated in the route itself, no identity at all
     path.startsWith("/api/athlete-link/") || // athlete APIs — token-validated in each handler
     path.startsWith("/api/webhooks/") ||    // Stripe (and future) webhooks — signature-verified in the handler itself, no Supabase session exists
+    path.startsWith("/api/cron/") ||        // Vercel Cron — no session; each route checks Authorization: Bearer CRON_SECRET itself (without this the proxy 401'd every cron run)
     path.startsWith("/demo") ||             // public demo login link — always signs in as the fixed demo coach, regardless of any existing session
     path === "/privacy" || path === "/terms" || path === "/data-processing" || // public legal pages, linked from /start and sign-up
     path.startsWith("/start") ||            // public marketing/signup landing page — no session implications either way, unlike /login it doesn't need to redirect an already-signed-in visitor away
