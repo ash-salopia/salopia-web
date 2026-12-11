@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 import { createClient } from "@/lib/supabase-server";
 import { ensureCoachProvisioned } from "@/lib/auth/ensure-coach-provisioned";
 
@@ -18,7 +19,7 @@ import { ensureCoachProvisioned } from "@/lib/auth/ensure-coach-provisioned";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  const next = safeNext(searchParams.get("next"));
 
   if (code) {
     const supabase = await createClient();
@@ -42,3 +43,4 @@ export async function GET(request: Request) {
   // with a flag the login page can use to show a friendly message.
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }
+

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { safeNext } from "@/lib/safe-next";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase-server";
 import { ensureCoachProvisioned } from "@/lib/auth/ensure-coach-provisioned";
@@ -25,7 +26,7 @@ export async function GET(request: Request) {
   // inviteUserByEmail (this same route) — prefixing it with `origin`
   // below would double the domain. app/auth/callback/route.ts's `next`
   // param is a relative path; this route only ever needs the default.
-  const next = searchParams.get("next") ?? "/";
+  const next = safeNext(searchParams.get("next"));
 
   if (token_hash && type) {
     const supabase = await createClient();
@@ -44,3 +45,4 @@ export async function GET(request: Request) {
 
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }
+
