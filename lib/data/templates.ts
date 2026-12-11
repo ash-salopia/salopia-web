@@ -72,11 +72,9 @@ export async function updateTemplate(id: string, patch: { name: string }): Promi
 
 const SHARE_CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O/1/I — avoids misreads on a printed handout
 function generateShareCode(length = 8): string {
-  let code = "";
-  for (let i = 0; i < length; i++) {
-    code += SHARE_CODE_ALPHABET[Math.floor(Math.random() * SHARE_CODE_ALPHABET.length)];
-  }
-  return code;
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes); // 256 % 32 = 0, so every letter is equally likely
+  return Array.from(bytes, (b) => SHARE_CODE_ALPHABET[b % SHARE_CODE_ALPHABET.length]).join("");
 }
 
 // Retries on the (astronomically unlikely) chance of a collision with

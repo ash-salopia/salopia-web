@@ -3,6 +3,25 @@ const { withSentryConfig } = require("@sentry/nextjs/config");
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  async headers() {
+    const always = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      // Full URLs (athlete links carry their token) never go to other sites.
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+    ];
+    // No other site may show the app inside a frame (clickjacking). Our own
+    // pages may (the Gym Screen settings preview). The Gym Screen TV page
+    // itself is left frameable - it's read-only, and some signage players
+    // load pages in a frame.
+    const noFraming = [
+      { key: "X-Frame-Options", value: "SAMEORIGIN" },
+      { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+    ];
+    return [
+      { source: "/:path*", headers: always },
+      { source: "/((?!screen/).*)", headers: noFraming },
+    ];
+  },
 };
 
 module.exports = withSentryConfig(nextConfig, {
