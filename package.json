@@ -8,6 +8,7 @@
     "start": "next start",
     "prepare": "husky",
     "security:check": "node scripts/security/cross-org-check.js",
+    "security:athletes": "node scripts/security/athlete-link-check.js",
     "test": "node --import tsx --test tests/unit/*.test.ts",
     "test:smoke": "node scripts/tests/smoke.mjs"
   },

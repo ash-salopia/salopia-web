@@ -187,8 +187,10 @@ Next.js 16 (App Router, built with webpack via `next build --webpack`), React 19
   test:smoke -- http://localhost:3100` = the main flows in Chrome against a
   running build, on the demo account (creates one "ZZ Smoke Test" session
   and deletes it). `npm run security:check` = cross-organisation access
-  check (two throwaway orgs). Run smoke + security after database or
-  auth changes.
+  check (two throwaway orgs). `npm run security:athletes -- http://localhost:3100`
+  = one athlete's share link tries to read/change another athlete's data
+  through every /api/athlete-link/ route. Run smoke + both security checks
+  after database or auth changes.
 - **Run `npm run build` locally before considering a task done.** This
   is the whole point of using Claude Code over the previous manual
   zip-based workflow — catch type errors and build failures before
