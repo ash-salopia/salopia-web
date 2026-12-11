@@ -2553,6 +2553,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         type: "steps",
         items: [
           "Your work goes for review automatically when you save it - nothing extra to press. Logging sets, RPE or moving a session to another day doesn't send it again.",
+          "Changes made in **Live Group** (adding an exercise, changing sets, reps, load or notes in the gym) go to the reviewer too, but never hide the session - it's being trained right now. They're always \"reviewed after\", even for a coach whose work is held. A session already held from the builder stays held.",
           "**Review → My work** shows what's waiting, what was approved (with any changes the reviewer made) and what was sent back. You get a push notification when a decision is made, if push is switched on.",
           "Sent back: make the changes and save - it goes back for review on its own.",
           "Calendar cards show **In review**, **Held · in review** or **Sent back**.",

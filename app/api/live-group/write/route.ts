@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getLiveGroupCaller } from "@/lib/live-group/server";
 import { exerciseDefaults, type NewExerciseInput } from "@/lib/data/sessions";
+import { createServiceRoleClient } from "@/lib/supabase-service";
+import { keepVisibleAfterLiveEdit } from "@/lib/review-server";
 
 // Every Live Group save goes through here, so the device limit is
 // enforced on the server: a device that isn't (or wasn't, at the time
@@ -65,6 +67,20 @@ export async function POST(request: NextRequest) {
     }
   }
 
+  // Coach review (0153): content edits here never hide the session from
+  // the athlete - see keepVisibleAfterLiveEdit. Set logging isn't reviewed.
+  if (op.kind === "exercise" || op.kind === "session" || op.kind === "addExercise") {
+    let sessionId: string | null = op.kind === "exercise" ? null : op.sessionId;
+    if (op.kind === "exercise") {
+      const { data } = await supabase.from("session_exercises").select("session_id").eq("id", op.exerciseId).maybeSingle();
+      sessionId = (data?.session_id as string | undefined) ?? null;
+    }
+    return keepVisibleAfterLiveEdit(supabase, createServiceRoleClient(), sessionId, () => runOp(supabase, op));
+  }
+  return runOp(supabase, op);
+}
+
+async function runOp(supabase: NonNullable<Awaited<ReturnType<typeof getLiveGroupCaller>>>["supabase"], op: Op): Promise<NextResponse> {
   switch (op.kind) {
     case "patchSet": {
       const patch = pick(op.patch, SET_FIELDS);
