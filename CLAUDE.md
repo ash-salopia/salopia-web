@@ -190,7 +190,10 @@ Next.js 16 (App Router, built with webpack via `next build --webpack`), React 19
   check (two throwaway orgs). `npm run security:athletes -- http://localhost:3100`
   = one athlete's share link tries to read/change another athlete's data
   through every /api/athlete-link/ route. Run smoke + both security checks
-  after database or auth changes.
+  after database or auth changes. `npx tsx scripts/tests/parse-eval.ts [voice|notes]`
+  = the Build · Voice / Build · Notes parser against 24 coach-shorthand
+  inputs (calls the AI - a few pence a run); run after changing
+  `lib/ai/session-parse-rules.ts` or the parse prompts.
 - **Run `npm run build` locally before considering a task done.** This
   is the whole point of using Claude Code over the previous manual
   zip-based workflow — catch type errors and build failures before

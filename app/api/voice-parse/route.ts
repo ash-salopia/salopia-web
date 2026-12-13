@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { guardAIRequest } from "@/lib/ai/usage-guard";
 import { AI_MODEL, callClaude } from "@/lib/ai/claude";
-import { libraryRules, ORDER_RULES, DOSE_RULES, positiveInt, normaliseOrder, normalisePause } from "@/lib/ai/session-parse-rules";
+import { buildSystem } from "@/lib/ai/voice-parse-prompt";
+import { positiveInt, normaliseOrder, normalisePause, normalisePrescription, type ParsedPrescription } from "@/lib/ai/session-parse-rules";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -10,7 +11,7 @@ interface ConvMessage {
   content: string;
 }
 
-export interface ParsedExercise {
+export interface ParsedExercise extends ParsedPrescription {
   name: string;
   order: string;
   matched: boolean;
@@ -36,58 +37,8 @@ interface ParseResponse {
 // Claude always returns the FULL exercise list (never a delta) so the client
 // can just replace whatever it had - this keeps the correction loop simple.
 
-const buildSystem = (libraryNames: string[]) => `You are a strength & conditioning programming assistant. Coaches speak their session plans to you (transcribed by speech-to-text, so expect mishearings and run-on sentences) and you parse them into structured exercise data.
+// The prompt lives in @/lib/ai/voice-parse-prompt (so the parse eval can use it too).
 
-Always respond with valid JSON only - no markdown, no backticks, no preamble. Use this exact format:
-{
-  "exercises": [
-    {
-      "name": "Exercise Name",
-      "order": "1A",
-      "matched": true,
-      "sets": 3,
-      "reps": "8",
-      "rest": "90s",
-      "target_load": "80kg",
-      "tempo": "",
-      "pause": "",
-      "notes": "",
-      "time": "",
-      "each_side": false
-    }
-  ],
-  "session_type": "strength",
-  "message": "One sentence confirming what you parsed or changed."
-}
-
-${libraryRules(libraryNames)}
-
-${ORDER_RULES}
-
-${DOSE_RULES}
-
-Other field rules:
-- name: Capitalise properly. "back squat" → "Back Squat". Use the library name when matched.
-- rest: normalise to "90s", "2min", "3min". Empty string if not mentioned
-- target_load: "80kg", "RPE 8", "bodyweight", "60% 1RM". Empty string if not mentioned
-- tempo: "3-1-2" format. Empty string if not mentioned
-- each_side: true only if coach explicitly says "each side", "per side", "each leg/arm"
-- notes: only genuine coaching instructions that don't fit any field above (never the order label, sets, reps, load or rest)
-
-Correction rules:
-- When the user says "correction" or describes a change, update only the exercise(s) mentioned
-- Return the COMPLETE updated exercises array, not just the changed ones, keeping every other field (including order) as it was
-- Infer exercise number from "exercise 1", "first exercise", "one A", "the squat", etc.
-
-Session type detection:
-- Analyse the exercises described and return session_type as one of: "strength", "power_speed", "cardio", "hyrox"
-- "power_speed" if the session contains sprints, jumps, plyometrics, agility drills, throws, or speed work
-- "strength" if it contains weights, sets/reps, resistance exercises
-- "cardio" if it contains running, cycling, rowing without structure
-- "hyrox" if it explicitly mentions Hyrox
-- Default to "strength" if unclear
-
-Keep "message" to one sentence, friendly and direct.`;
 
 // ── Route handler ─────────────────────────────────────────────────────────────
 
@@ -125,8 +76,13 @@ export async function POST(req: NextRequest): Promise<NextResponse<ParseResponse
 
   // "Build a session by talking" — wrong exercises kill the magic, so
   // kept on the stronger model. The coach reviews the parse before save.
-  const r = await callClaude({ model: AI_MODEL.parse, system: buildSystem(libraryNames), maxTokens: 1024, messages });
+  // 4096: a long spoken session (8+ exercises with their settings) ran
+  // past 1024 and came back cut off as "unexpected format".
+  const r = await callClaude({ model: AI_MODEL.parse, system: buildSystem(libraryNames), maxTokens: 4096, messages });
   if (!r.ok) return NextResponse.json({ error: r.error }, { status: 500 });
+  if (r.truncated) {
+    return NextResponse.json({ error: "That session was too long to build in one go - try it in two parts" }, { status: 500 });
+  }
 
   const raw: string = r.text || "{}";
 
@@ -144,6 +100,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ParseResponse
 
   // Normalise defaults so the client can rely on all fields being present
   const exercises: ParsedExercise[] = (parsed.exercises ?? []).map((e) => ({
+    ...normalisePrescription(e as unknown as Record<string, unknown>, positiveInt(e.sets)),
     name: e.name ?? "",
     order: normaliseOrder(e.order),
     matched: !!e.matched,

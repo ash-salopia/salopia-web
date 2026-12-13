@@ -635,7 +635,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "sessions",
     title: "Build a session by talking (Build · Voice)",
     summary: "Record yourself describing the session; it's transcribed, parsed and shown for review.",
-    keywords: ["voice", "dictate", "speak", "audio", "build by talking", "superset", "1a", "order", "db", "bb", "default sets"],
+    keywords: ["voice", "dictate", "speak", "audio", "build by talking", "superset", "1a", "order", "db", "bb", "default sets", "each side", "el", "es", "ea", "pause", "band", "rir", "%1rm", "shorthand", "abbreviations"],
     body: [
       {
         type: "steps",
@@ -648,6 +648,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "note", text: "Your browser will ask for microphone permission the first time. Every unmatched exercise must be resolved before you can save." },
+      { type: "tip", text: "**Shorthand it understands:** **3x8 EL** / ES / EA / e/s / per leg / 5+5 = each side (single-leg and single-arm moves are each side automatically). **paused** / **with pauses** / **2s hold** ticks Pause. **@75%** or **@70/75/80%** ticks Use %1RM with a % per set. **@2 RIR** / **2 in the tank** ticks Target RIR. **BW** = bodyweight only. **VBT 0.8 m/s** ticks Bar speed. **primer** and **tick when done** set those boxes. **Bands:** \"band assisted pull-ups red band\" logs by band, \"band pull-aparts green\" sets Green band, \"banded squats 100kg\" keeps the kg and notes the bands. Also **r90** / **2'** rest, **31X1** tempo, **5,5,3,3,1**, **SS** / **TS** for supersets and tri-sets." },
       { type: "tip", text: "**Order:** say or write the label - \"one A back squat, one B dumbbell bench\" or \"1a) RDL\" - or say \"superset\" / \"tri set\" and it numbers them for you (1A, 1B, 2…). **Names:** dumbbell/DB, barbell/BB, kettlebell/KB, single leg/SL and single arm/SA are treated as the same, so your Library names are found either way. **No sets or reps said?** It uses the exercise's Library defaults, otherwise 3 × 8-12 (3 × 30s for planks, holds and carries)." },
     ],
   },
@@ -656,7 +657,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "sessions",
     title: "Build sessions from notes or a spreadsheet (Build · Notes)",
     summary: "Paste text or upload a .txt / .xlsx / .pdf; it turns into sessions on the calendar.",
-    keywords: ["notes", "import", "paste", "spreadsheet", "excel", "pdf", "bulk"],
+    keywords: ["notes", "import", "paste", "spreadsheet", "excel", "pdf", "bulk", "each side", "el", "es", "ea", "pause", "band", "rir", "%1rm", "shorthand", "abbreviations"],
     body: [
       {
         type: "steps",
@@ -670,6 +671,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         ],
       },
       { type: "tip", text: "Clear layout helps — one exercise per line with sets, reps and load; label weeks and days if it's a block." },
+      { type: "tip", text: "**Shorthand it understands:** **3x8 EL** / ES / EA / e/s / per leg / 5+5 = each side (single-leg and single-arm moves are each side automatically). **paused** / **with pauses** / **2s hold** ticks Pause. **@75%** or **@70/75/80%** ticks Use %1RM with a % per set. **@2 RIR** / **2 in the tank** ticks Target RIR. **BW** = bodyweight only. **VBT 0.8 m/s** ticks Bar speed. **primer** and **tick when done** set those boxes. **Bands:** \"band assisted pull-ups red band\" logs by band, \"band pull-aparts green\" sets Green band, \"banded squats 100kg\" keeps the kg and notes the bands. Also **r90** / **2'** rest, **31X1** tempo, **5,5,3,3,1**, **SS** / **TS** for supersets and tri-sets." },
       { type: "tip", text: "**Order:** say or write the label - \"one A back squat, one B dumbbell bench\" or \"1a) RDL\" - or say \"superset\" / \"tri set\" and it numbers them for you (1A, 1B, 2…). **Names:** dumbbell/DB, barbell/BB, kettlebell/KB, single leg/SL and single arm/SA are treated as the same, so your Library names are found either way. **No sets or reps said?** It uses the exercise's Library defaults, otherwise 3 × 8-12 (3 × 30s for planks, holds and carries)." },
     ],
   },

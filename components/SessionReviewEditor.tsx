@@ -39,6 +39,14 @@ export interface ReviewExercise {
   pause?: string; // "5" = 5s pause each rep, "yes" = paused with no length; saved as Pause (s)
   is_bodyweight?: boolean;
   use_percent_1rm?: boolean;
+  // From the parse ("@70/75/80%", "2 RIR", "VBT", "primer", "tick when done")
+  set_percents?: string[];
+  use_rir?: boolean;
+  set_rir?: string[];
+  track_velocity?: boolean;
+  target_velocity?: string;
+  is_primer?: boolean;
+  completion_only?: boolean;
   rpe?: number | null;
   percent_1rm?: number | null;
   // Power/Speed-only — set by the notes/PDF parse for a "power_speed"
@@ -130,13 +138,11 @@ export function enrichWithLibrary(
       tempo: e.tempo || lib?.tempo || "",
       notes: e.notes,
       time: dose.time,
-      each_side: e.each_side,
+      // What the coach said wins; otherwise the library exercise's own
+      // defaults (an SL RDL saved as "each side" stays each side).
+      each_side: !!e.each_side || !!lib?.each_side,
       pause: typeof e.pause === "string" ? e.pause : "",
-      // No parsed signal for these two exists at this layer (unlike
-      // each_side, which comes from the AI/voice parse itself) - pure
-      // library-default addition, so a match applies it directly.
-      is_bodyweight: lib?.is_bodyweight ?? false,
-      use_percent_1rm: lib?.use_percent_1rm ?? false,
+      ...reviewPrescription(e, lib),
       rpe: e.rpe ?? null,
       percent_1rm: e.percent_1rm ?? null,
       ps_quality: e.ps_quality ?? "",
@@ -287,12 +293,15 @@ export default function SessionReviewEditor({
   };
 
   const selectLibraryEntry = (si: number, ei: number, entry: LibraryEntry) => {
+    const ex = sessions[si].exercises[ei];
     updateExercise(si, ei, {
       name: entry.name,
       libraryId: entry.id,
       matched: true,
       video_url: entry.video_url,
-      tempo: sessions[si].exercises[ei].tempo || entry.tempo || "",
+      tempo: ex.tempo || entry.tempo || "",
+      each_side: ex.each_side || !!entry.each_side,
+      ...reviewPrescription(ex, entry),
     });
     closePicker();
   };
@@ -750,6 +759,9 @@ export default function SessionReviewEditor({
                     {ex.pause && (
                       <span style={{ ...s.chipSep, fontSize: 10 }}>· {ex.pause === "yes" ? "paused" : `${ex.pause}s pause`}</span>
                     )}
+                    {prescriptionTags(ex).map((t) => (
+                      <span key={t} style={{ ...s.chipSep, fontSize: 10 }}>· {t}</span>
+                    ))}
                   </div>
                 )}
 
@@ -1141,3 +1153,55 @@ const s: Record<string, React.CSSProperties> = {
     cursor: "pointer",
   },
 };
+
+// The parsed switches, falling back to the library exercise's defaults
+// (bodyweight, %1RM) when the coach didn't say. Only one of %1RM / RIR /
+// bodyweight / completion at a time, as on the exercise card.
+function reviewPrescription(
+  e: Record<string, any>,
+  lib?: Pick<LibraryEntry, "is_bodyweight" | "use_percent_1rm"> | null
+) {
+  const completion_only = !!e.completion_only;
+  const is_bodyweight = !completion_only && (!!e.is_bodyweight || (!e.use_percent_1rm && !e.use_rir && !!lib?.is_bodyweight));
+  const use_percent_1rm = !completion_only && !is_bodyweight && (!!e.use_percent_1rm || (!e.use_rir && !!lib?.use_percent_1rm));
+  const use_rir = !completion_only && !is_bodyweight && !use_percent_1rm && !!e.use_rir;
+  return {
+    completion_only,
+    is_bodyweight,
+    use_percent_1rm,
+    set_percents: use_percent_1rm && Array.isArray(e.set_percents) ? e.set_percents : [],
+    use_rir,
+    set_rir: use_rir && Array.isArray(e.set_rir) ? e.set_rir : [],
+    track_velocity: !completion_only && !!e.track_velocity,
+    target_velocity: typeof e.target_velocity === "string" ? e.target_velocity : "",
+    is_primer: !!e.is_primer,
+  };
+}
+
+/** Short labels for the review row: "70/75/80% 1RM", "2 RIR", "bar speed 0.8 m/s"... */
+export function prescriptionTags(ex: ReviewExercise): string[] {
+  const tags: string[] = [];
+  const same = (l: string[]) => l.length > 0 && l.every((x) => x === l[0]);
+  if (ex.use_percent_1rm) tags.push(ex.set_percents?.length ? `${same(ex.set_percents) ? ex.set_percents[0] : ex.set_percents.join("/")}% 1RM` : "%1RM");
+  if (ex.use_rir) tags.push(ex.set_rir?.length ? `${same(ex.set_rir) ? ex.set_rir[0] : ex.set_rir.join("/")} RIR` : "RIR");
+  if (ex.is_bodyweight) tags.push("bodyweight");
+  if (ex.track_velocity) tags.push(ex.target_velocity ? `bar speed ${ex.target_velocity} m/s` : "bar speed");
+  if (ex.is_primer) tags.push("primer");
+  if (ex.completion_only) tags.push("tick when done");
+  return tags;
+}
+
+/** The prescription fields to save with a reviewed exercise (createSession / addExercisesToSession). */
+export function prescriptionInput(ex: Partial<ReviewExercise>) {
+  return {
+    is_bodyweight: !!ex.is_bodyweight,
+    use_percent_1rm: !!ex.use_percent_1rm,
+    set_percents: ex.use_percent_1rm ? ex.set_percents ?? [] : [],
+    use_rir: !!ex.use_rir,
+    set_rir: ex.use_rir ? ex.set_rir ?? [] : [],
+    track_velocity: !!ex.track_velocity,
+    target_velocity: ex.target_velocity ?? "",
+    is_primer: !!ex.is_primer,
+    completion_only: !!ex.completion_only,
+  };
+}

@@ -7,6 +7,7 @@ import { todayISO, addDaysISO } from "@/lib/date-utils";
 import SessionReviewEditor, {
   enrichWithLibrary,
   sortByOrderLabel,
+  prescriptionInput,
   type ReviewSession,
 } from "@/components/SessionReviewEditor";
 import type { Session, LibraryEntry } from "@/types";
@@ -244,8 +245,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
           notes: e.notes,        // clean notes — no [order] suffix
           time: e.time,
           each_side: e.each_side,
-          is_bodyweight: e.is_bodyweight,
-          use_percent_1rm: e.use_percent_1rm,
+          ...prescriptionInput(e),
           video_url: e.video_url,
           quality: e.ps_quality,
           distance: e.ps_distance,
@@ -312,7 +312,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
             target_load: e.target_load, tempo: e.tempo || "2-0-2",
             notes: e.notes,
             time: e.time, each_side: e.each_side, video_url: e.video_url,
-            is_bodyweight: e.is_bodyweight, use_percent_1rm: e.use_percent_1rm,
+            ...prescriptionInput(e),
             quality: e.ps_quality,
             distance: e.ps_distance,
             contacts: e.ps_contacts ?? undefined,
