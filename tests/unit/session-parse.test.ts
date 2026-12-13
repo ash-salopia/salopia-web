@@ -53,3 +53,27 @@ test("sign-in links only go to pages on this site", () => {
   assert.equal(safeNext(null), "/");
   for (const bad of ["//evil.com", "@evil.com", "/\\evil.com", "https://evil.com", "evil.com"]) assert.equal(safeNext(bad), "/");
 });
+
+test("Modify: each setting becomes the right column update", async () => {
+  const { modifyPatch } = await import("@/lib/ai/modify-fields");
+  assert.deepEqual(modifyPatch("each_side", "true", 3), { each_side: true });
+  assert.deepEqual(modifyPatch("pause", "2s", 3), { track_pause: true, target_pause: "2" });
+  assert.deepEqual(modifyPatch("pause", "yes", 3), { track_pause: true, target_pause: "" });
+  assert.deepEqual(modifyPatch("pause", "false", 3), { track_pause: false, target_pause: "" });
+  const pct = modifyPatch("percent_1rm", "75", 4)!;
+  assert.deepEqual([pct.use_percent_1rm, pct.set_percents, pct.use_rir], [true, ["75", "75", "75", "75"], false]);
+  assert.deepEqual(modifyPatch("percent_1rm", "70/75/80%", 3)!.set_percents, ["70", "75", "80"]);
+  const rir = modifyPatch("rir", "3/2/1", 3)!;
+  assert.deepEqual([rir.use_rir, rir.set_rir, rir.use_percent_1rm], [true, ["3", "2", "1"], false]);
+  assert.deepEqual(modifyPatch("bar_speed", "0.8 m/s", 3), { track_velocity: true, target_velocity: "0.8" });
+  assert.deepEqual(modifyPatch("sets", "5", 3), { sets: 5 });
+});
+
+test("Modify: a kg load switches %1RM / RIR off; unknown fields are refused", async () => {
+  const { modifyPatch } = await import("@/lib/ai/modify-fields");
+  assert.equal(modifyPatch("target_load", "100kg", 3)!.use_percent_1rm, false);
+  assert.equal(modifyPatch("target_load", "Red band", 3)!.use_rir, false);
+  assert.deepEqual(modifyPatch("target_load", "RPE 8", 3), { target_load: "RPE 8" });
+  assert.equal(modifyPatch("organisation_id", "x", 3), null);
+  assert.equal(modifyPatch("log", "[]", 3), null);
+});

@@ -11,7 +11,8 @@
 import { useState, useRef, useEffect } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { listLibrary, saveLibraryEntry } from "@/lib/data/library";
-import { deleteSession } from "@/lib/data/sessions";
+import { deleteSession, exerciseDefaults } from "@/lib/data/sessions";
+import { MODIFY_FIELD_LABELS } from "@/lib/ai/modify-fields";
 import { sameExerciseName } from "@/lib/exercise-name-match";
 import { todayISO } from "@/lib/date-utils";
 import type { Session, LibraryEntry } from "@/types";
@@ -27,6 +28,10 @@ interface NewExercise {
   tempo: string;
   notes: string;
   each_side: boolean;
+  time?: string;
+  pause?: string;
+  use_percent_1rm?: boolean; set_percents?: string[]; use_rir?: boolean; set_rir?: string[]; is_bodyweight?: boolean;
+  track_velocity?: boolean; target_velocity?: string; is_primer?: boolean; completion_only?: boolean;
 }
 
 interface SessionChange {
@@ -40,6 +45,7 @@ interface SessionChange {
   new_value: string;
   reason: string;
   new_exercise?: NewExercise;
+  patch?: Record<string, unknown>; // the checked column update, built by the server
 }
 
 type ConvMessage = { role: "user" | "assistant"; content: string };
@@ -59,10 +65,22 @@ function getBestMimeType(): string {
   return ["audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
 }
 
-const FIELD_LABELS: Record<string, string> = {
-  name: "Exercise", sets: "Sets", reps: "Reps", target_load: "Load",
-  rest: "Rest", tempo: "Tempo", notes: "Notes",
-};
+const FIELD_LABELS: Record<string, string> = MODIFY_FIELD_LABELS;
+
+// On/off settings read "On"/"Off", a pause "2s", a %1RM "75/75/75%".
+function showValue(field: string, v: string): string {
+  const t = String(v ?? "").trim();
+  if (/^(true|yes)$/i.test(t) && field !== "pause") return "On";
+  if (/^(false|no|off|)$/i.test(t) && !["name", "order", "reps", "time", "target_load", "rest", "tempo", "notes"].includes(field)) return "Off";
+  if (field === "pause") return t === "yes" || t === "true" ? "Paused" : `${t.replace(/s$/i, "")}s`;
+  if (field === "percent_1rm" || field === "rir") {
+    const parts = t.replace(/%|\s*rir/gi, "").split("/").filter(Boolean);
+    const shown = parts.length > 1 && parts.every((x) => x === parts[0]) ? `${parts[0]}${field === "rir" ? " RIR" : "%"} all sets` : `${parts.join("/")}${field === "rir" ? " RIR" : "%"}`;
+    return shown;
+  }
+  if (field === "bar_speed") return /^\d/.test(t) ? `${t} m/s` : t;
+  return t;
+}
 
 // A session already has logged data if any set on any exercise is marked
 // done - worth surfacing on a delete_session card since deleting the
@@ -310,17 +328,23 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
 
           const { error: insertErr } = await supabase.from("session_exercises").insert({
             session_id: change.session_id,
-            name: ne.name,
-            order: ne.order ?? "",
-            sets,
-            reps: ne.reps ?? "",
-            rest: ne.rest ?? "",
-            target_load: ne.target_load ?? "",
-            tempo: ne.tempo ?? "",
-            each_side: ne.each_side ?? false,
-            notes: ne.notes ?? "",
+            ...exerciseDefaults({
+              name: ne.name,
+              order: ne.order ?? "",
+              sets,
+              reps: ne.reps ?? "",
+              time: ne.time ?? "",
+              rest: ne.rest ?? "",
+              target_load: ne.target_load ?? "",
+              tempo: ne.tempo ?? "",
+              each_side: ne.each_side ?? false,
+              notes: ne.notes ?? "",
+              track_pause: !!ne.pause, target_pause: ne.pause && ne.pause !== "yes" ? ne.pause : "",
+              is_bodyweight: ne.is_bodyweight, use_percent_1rm: ne.use_percent_1rm, set_percents: ne.set_percents,
+              use_rir: ne.use_rir, set_rir: ne.set_rir, track_velocity: ne.track_velocity, target_velocity: ne.target_velocity,
+              is_primer: ne.is_primer, completion_only: ne.completion_only,
+            }),
             sort_order: nextSortOrder,
-            log: Array.from({ length: sets }, () => ({ weight: "", done: false, reps: "" })),
           });
 
           if (insertErr) {
@@ -349,13 +373,12 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
           continue;
         }
 
-        const value = change.field === "sets"
-          ? parseInt(change.new_value, 10) || 3
-          : change.new_value;
+        // The server sends the checked column update; nothing without one is applied.
+        if (!change.patch) continue;
 
         const { data: updatedRows, error: updateErr } = await supabase
           .from("session_exercises")
-          .update({ [change.field]: value })
+          .update(change.patch)
           .eq("id", change.exercise_id)
           .select("id");
 
@@ -548,9 +571,9 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
                             ) : (
                               <div style={s.changeDiff}>
                                 <span style={s.fieldLabel2}>{FIELD_LABELS[change.field] ?? change.field}</span>
-                                <span style={s.oldValue}>{change.old_value}</span>
+                                <span style={s.oldValue}>{showValue(change.field, change.old_value)}</span>
                                 <span style={s.arrow}>→</span>
-                                <span style={s.newValue}>{change.new_value}</span>
+                                <span style={s.newValue}>{showValue(change.field, change.new_value)}</span>
                               </div>
                             )}
                             {checkName && (

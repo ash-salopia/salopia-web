@@ -6,6 +6,7 @@
 //   npx tsx scripts/tests/parse-eval.ts            (all cases, voice prompt)
 //   npx tsx scripts/tests/parse-eval.ts notes      (the notes/PDF prompt)
 //   npx tsx scripts/tests/parse-eval.ts voice band (only cases matching "band")
+//   npx tsx scripts/tests/parse-eval.ts modify     (the Modify AI on a sample session)
 //
 // Uses the starter library as the coach's library. Needs ANTHROPIC_API_KEY
 // in .env.local.
@@ -16,6 +17,8 @@ import { buildSystem as voiceSystem } from "../../lib/ai/voice-parse-prompt";
 import { buildSystem as notesSystem } from "../../lib/ai/notes-parse-prompt";
 import { normalisePause, normalisePrescription, normaliseOrder, positiveInt } from "../../lib/ai/session-parse-rules";
 import { STANDARD_LIBRARY } from "../../lib/standard-library";
+import { SYSTEM as modifySystem } from "../../lib/ai/modify-prompt";
+import { modifyContext, modifyPatch } from "../../lib/ai/modify-fields";
 
 type Ex = Record<string, any>;
 type Check = [string, (xs: Ex[]) => boolean];
@@ -110,5 +113,52 @@ async function run(mode: "voice" | "notes", filter?: string) {
   if (fail) process.exitCode = 1;
 }
 
+// ── Modify: instructions against one upcoming session ─────────────────
+const SESSION = {
+  id: "s1", name: "Lower A", date: "2099-01-05",
+  exercises: [
+    { id: "e1", name: "Barbell Back Squat", order: "1", sets: 4, reps: "5", target_load: "", rest: "3min", tempo: "", use_percent_1rm: true, set_percents: ["75", "75", "75", "75"] },
+    { id: "e2", name: "Bulgarian Split Squat", order: "2A", sets: 3, reps: "8", target_load: "20kg", rest: "90s", tempo: "" },
+    { id: "e3", name: "Barbell Bench Press", order: "2B", sets: 3, reps: "8", target_load: "60kg", rest: "90s", tempo: "" },
+    { id: "e4", name: "Nordic Hamstring Curl", order: "3", sets: 3, reps: "5", target_load: "", rest: "90s", tempo: "", is_bodyweight: true },
+  ],
+};
+type Patch = Record<string, unknown>;
+const patchFor = (cs: any[], id: string): Patch => Object.assign({}, ...cs.filter((c) => c.action === "update" && c.exercise_id === id).map((c) => modifyPatch(c.field, String(c.new_value), SESSION.exercises.find((e) => e.id === id)!.sets) ?? {}));
+const MODIFY: { input: string; checks: [string, (cs: any[]) => boolean][] }[] = [
+  { input: "make the split squats EL", checks: [["each side on", (c) => patchFor(c, "e2").each_side === true]] },
+  { input: "add 2s pauses to the bench", checks: [["pause 2", (c) => patchFor(c, "e3").track_pause === true && patchFor(c, "e3").target_pause === "2"]] },
+  { input: "bench @ 2 RIR", checks: [["RIR 2 x3", (c) => eq(patchFor(c, "e3").set_rir as string[], ["2", "2", "2"])], ["kg off", (c) => patchFor(c, "e3").target_load === ""]] },
+  { input: "squats 70/75/80/85%", checks: [["per-set %", (c) => eq(patchFor(c, "e1").set_percents as string[], ["70", "75", "80", "85"])]] },
+  { input: "change the squats to 100kg", checks: [["100kg", (c) => lc(patchFor(c, "e1").target_load) === "100kg"], ["%1RM off", (c) => patchFor(c, "e1").use_percent_1rm === false]] },
+  { input: "track bar speed on the squats, keep above 0.8", checks: [["bar speed 0.8", (c) => patchFor(c, "e1").track_velocity === true && patchFor(c, "e1").target_velocity === "0.8"]] },
+  { input: "bench 4x6 @ 80% with pauses", checks: [["sets 4", (c) => patchFor(c, "e3").sets === 4], ["reps 6", (c) => patchFor(c, "e3").reps === "6"], ["80 x4 or x3", (c) => ((patchFor(c, "e3").set_percents as string[]) ?? []).every((x) => x === "80") && ((patchFor(c, "e3").set_percents as string[]) ?? []).length >= 3], ["paused", (c) => patchFor(c, "e3").track_pause === true]] },
+  { input: "add SL RDL 3x8 EL @ 2 RIR to the end", checks: [
+    ["one add", (c) => c.filter((x) => x.action === "add").length === 1],
+    ["each side", (c) => c.find((x) => x.action === "add")?.new_exercise?.each_side === true],
+    ["RIR", (c) => { const ne = c.find((x) => x.action === "add")?.new_exercise ?? {}; return eq(normalisePrescription(ne, 3).set_rir, ["2", "2", "2"]); }],
+  ] },
+  { input: "swap the bench for band assisted dips with a red band", checks: [["name dips", (c) => c.some((x) => x.field === "name" && /dip/i.test(x.new_value))], ["Red band", (c) => c.some((x) => x.field === "target_load" && x.new_value === "Red band")]] },
+];
+
+async function runModify(filter?: string) {
+  const cases = MODIFY.filter((c) => !filter || c.input.toLowerCase().includes(filter.toLowerCase()));
+  let pass = 0, fail = 0;
+  const ctx = [{ id: SESSION.id, name: SESSION.name, date: SESSION.date, exercises: SESSION.exercises.map(modifyContext) }];
+  await Promise.all(cases.map(async (c) => {
+    const r = await callClaude({ model: AI_MODEL.edit, system: modifySystem, maxTokens: 4096, messages: [{ role: "user", content: `Instruction: ${c.input}\n\nUpcoming sessions:\n${JSON.stringify(ctx, null, 2)}` }] });
+    if (!r.ok) { fail += c.checks.length; console.log(`✗ ${c.input}\n    AI error: ${r.error}`); return; }
+    let cs: any[] = [];
+    try { cs = JSON.parse(r.text.replace(/```json|```/g, "").trim()).changes ?? []; } catch { fail += c.checks.length; console.log(`✗ ${c.input}\n    not JSON`); return; }
+    const lines = c.checks.map(([n, fn]) => { let ok = false; try { ok = fn(cs); } catch { ok = false; } ok ? pass++ : fail++; return `    ${ok ? "✓" : "✗"} ${n}`; });
+    const bad = lines.some((l) => l.includes("✗"));
+    console.log(`${bad ? "✗" : "✓"} ${c.input}`);
+    if (bad) { console.log(lines.join("\n")); for (const x of cs) console.log("      →", JSON.stringify({ action: x.action, ex: x.exercise_id, field: x.field, new: x.new_value, ne: x.new_exercise })); }
+  }));
+  console.log(`\nmodify: ${pass} passed, ${fail} failed`);
+  if (fail) process.exitCode = 1;
+}
+
 const [mode = "voice", filter] = process.argv.slice(2);
-run(mode === "notes" ? "notes" : "voice", filter);
+if (mode === "modify") runModify(filter);
+else run(mode === "notes" ? "notes" : "voice", filter);
