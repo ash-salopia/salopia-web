@@ -247,6 +247,13 @@ export interface NewExerciseInput {
   track_pause?: boolean;
   target_pause?: string;
   completion_only?: boolean;
+  // From the voice / notes builds ("@70/75/80%", "2 RIR", "VBT 0.8") -
+  // ticks Use %1RM / Use Target RIR / Bar speed with the per-set values.
+  set_percents?: string[];
+  use_rir?: boolean;
+  set_rir?: string[];
+  track_velocity?: boolean;
+  target_velocity?: string;
   // Whether this exercise's reps should count toward the session's
   // "Plyo contacts" total (plyometric quality only) - undefined defaults
   // to true (the column default) since most plyometric exercises
@@ -286,7 +293,17 @@ export function exerciseDefaults(over: NewExerciseInput) {
     ps_tracked_metrics: over.tracked_metrics ?? null,
     completion_only: over.completion_only ?? false,
     count_contacts: over.count_contacts ?? true,
-    ...(over.track_pause ? { track_pause: true, target_pause: over.target_pause ?? "" } : {}),
+    // Always every key: several rows go in one insert, and PostgREST sends
+    // null for a key some rows have and others don't - which breaks these
+    // NOT NULL columns (one paused exercise among unpaused ones failed the
+    // whole save).
+    track_pause: !!over.track_pause,
+    target_pause: over.track_pause ? over.target_pause ?? "" : "",
+    set_percents: over.set_percents ?? [],
+    use_rir: !!over.use_rir,
+    set_rir: over.use_rir ? over.set_rir ?? [] : [],
+    track_velocity: !!over.track_velocity,
+    target_velocity: over.track_velocity ? over.target_velocity ?? "" : "",
   };
 }
 
