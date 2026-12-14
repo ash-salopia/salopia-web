@@ -175,8 +175,12 @@ export default function TestReportModal({ athlete, sessions, metrics, benchmarks
 
         {mode === "full" && normsOn && (!athlete.sex || view.athleteAge === null) && (
           <div style={s.ratingWarn} className="no-print">
-            Ratings show N/A because {athlete.name}&apos;s profile has no {[!athlete.sex && "sex", view.athleteAge === null && "date of birth"].filter(Boolean).join(" or ")}.
-            The norms are set by sex and age, so add {!athlete.sex && view.athleteAge === null ? "them" : "it"} on their profile (or type an age on the test) to get ratings.
+            Ratings show N/A because the norms are set by sex and age, and{" "}
+            {[
+              !athlete.sex && `${athlete.name} has no sex set (pick M or F on the group testing sheet, or on their profile)`,
+              view.athleteAge === null &&
+                `there's no age for the latest test${view.latestSession ? ` (${new Date(view.latestSession.date + "T12:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })})` : ""} - add a date of birth on their profile, or type an age on that test`,
+            ].filter(Boolean).join(", and ")}.
           </div>
         )}
 

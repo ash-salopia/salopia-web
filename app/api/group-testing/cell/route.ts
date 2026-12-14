@@ -40,6 +40,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true });
     }
 
+    // Sex belongs to the athlete, not the test day - saved on their profile
+    // (the norms are split by sex, so without it nothing gets a rating).
+    if (kind === "sex") {
+      const sex = body.sex === "male" || body.sex === "female" ? body.sex : null;
+      const { data: session, error: sErr } = await supabase
+        .from("test_sessions")
+        .select("athlete_id")
+        .eq("id", testSessionId)
+        .single();
+      if (sErr || !session) return NextResponse.json({ error: "Test session not found" }, { status: 404 });
+      const { error } = await supabase
+        .from("athletes")
+        .update({ sex })
+        .eq("id", session.athlete_id);
+      if (error) throw error;
+      return NextResponse.json({ ok: true });
+    }
+
     if (kind === "age") {
       const raw = body.ageYears;
       const value = raw === null || raw === "" || raw === undefined ? null : Math.round(Number(raw));

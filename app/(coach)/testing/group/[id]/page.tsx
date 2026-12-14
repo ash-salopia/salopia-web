@@ -72,6 +72,9 @@ export default function GroupTestGridPage() {
   useEffect(() => { valuesRef.current = values; }, [values]);
   const [bw, setBw] = useState<Record<string, string>>({});
   const [ages, setAges] = useState<Record<string, string>>({});
+  // Sex column: shown when an athlete in the session had none on their
+  // profile at load, and kept on screen while the coach fills it in.
+  const [showSex, setShowSex] = useState(false);
   const [cellStatus, setCellStatus] = useState<Record<string, CellStatus>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -115,6 +118,7 @@ export default function GroupTestGridPage() {
       setValues(initVals);
       setBw(initBw);
       setAges(initAges);
+      setShowSex(d.athletes.some((a) => !a.sex));
 
       const metrics = d.battery?.metrics ?? [];
       const entries = await Promise.all(
@@ -248,6 +252,16 @@ export default function GroupTestGridPage() {
 
   const onAgeBlur = useCallback((sessionId: string) => flushKey(`grouptest:age:${sessionId}`), [flushKey]);
 
+  // Saved on the athlete's profile (it doesn't change between tests), so
+  // it counts for every report, past and future.
+  const onSexChange = useCallback((sessionId: string, athleteId: string, val: string) => {
+    const sex = val === "male" || val === "female" ? val : null;
+    setDetail((d) => d && { ...d, athletes: d.athletes.map((a) => (a.id === athleteId ? { ...a, sex } : a)) });
+    const key = `grouptest:sex:${athleteId}`;
+    scheduleSave(key, { kind: "sex", testSessionId: sessionId, sex });
+    flushKey(key);
+  }, [scheduleSave, flushKey]);
+
   // ── Session meta ───────────────────────────────────────────────────────────
   const saveName = async () => {
     if (!detail || name === detail.groupSession.name) return;
@@ -349,6 +363,7 @@ export default function GroupTestGridPage() {
                 <th style={{ ...st.th, ...st.cornerName, width: NAME_W, minWidth: NAME_W, maxWidth: NAME_W }}>Athlete</th>
                 <th style={{ ...st.th, ...st.bwHead }}>BW (kg)</th>
                 <th style={{ ...st.th, ...st.bwHead }} title="Worked out from date of birth where the profile has one">Age</th>
+                {showSex && <th style={{ ...st.th, ...st.bwHead }} title="Saved on their profile - the norms are split by sex, so ratings need it">Sex</th>}
                 {cols.map((c) => (
                   <th key={c.key} style={{ ...st.th, ...st.colHead }}>
                     <div style={st.colHeadName}>{c.label}</div>
@@ -396,6 +411,20 @@ export default function GroupTestGridPage() {
                         />
                       )}
                     </td>
+                    {showSex && (
+                      <td style={{ ...st.td, ...st.bwCell }}>
+                        <select
+                          style={{ ...st.bwInput, padding: "4px 0", ...(a?.sex ? {} : { borderColor: "var(--warn)" }) }}
+                          title={a?.sex ? "Saved on their profile" : "No sex on their profile - needed for norm ratings"}
+                          value={a?.sex ?? ""}
+                          onChange={(e) => a && onSexChange(s.id, a.id, e.target.value)}
+                        >
+                          <option value="">—</option>
+                          <option value="male">M</option>
+                          <option value="female">F</option>
+                        </select>
+                      </td>
+                    )}
                     {cols.map((c) => {
                       const k = cellKey(s.id, c.metric.id, c.side);
                       const trials = values[k] ?? EMPTY_TRIALS;

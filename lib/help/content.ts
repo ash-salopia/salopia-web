@@ -1472,7 +1472,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "**DSI (Dynamic Strength Index)** is CMJ peak force ÷ IMTP peak force (both in kg from the force plate). Log **CMJ Peak Force (kg)** and **IMTP Peak Force (kg)** and the app works it out. It isn't rated - it's placed in a zone: below 0.60 **Strength Focus** (more maximum strength work), 0.60-0.80 **Balanced**, above 0.80 **Power Focus** (more power and plyometric work)." },
       { type: "p", text: "Benchmarks are split into **General population** and **Elite youth**, and each is matched to the athlete's **sex** and **age at the test date**. So the same jump height can be \"Good\" for a 14-year-old and \"Average\" for an 18-year-old." },
       { type: "p", text: "Reports show both side by side by default, but the **Ratings** control on the report lets you show just one — elite-youth only, or general-population only." },
-      { type: "note", text: "No rating shows if the athlete has no date of birth, or if there's no benchmark covering their age/sex for that metric and population." },
+      { type: "note", text: "No rating shows if the athlete has no **sex** set or no age (a date of birth, or an age typed on the test), or if there's no benchmark covering their age/sex for that metric and population. On a group testing sheet, athletes with no sex get a **Sex** column (M / F) - it saves to their profile, so it counts for every report." },
     ],
   },
   {
@@ -3432,11 +3432,12 @@ export const HELP_ARTICLES: HelpArticle[] = [
     id: "ts-test-no-rating",
     category: "troubleshooting",
     title: "A test result has no colour / rating",
-    summary: "No date of birth, no age entered, or no benchmark for that age/sex/population.",
-    keywords: ["no rating", "test not rated", "no colour", "no norm", "grey"],
+    summary: "No sex set, no date of birth / age entered, or no benchmark for that age/sex/population.",
+    keywords: ["no rating", "test not rated", "no colour", "no norm", "grey", "no normative data", "sex", "gender", "N/A"],
     body: [
       { type: "steps", items: [
-        "The athlete needs a **Date of birth** on their Profile, or an **Age at test date** typed on the session.",
+        "The athlete needs a **Sex** (male / female) - the norms are split by sex. Set it on their Profile, or pick **M / F** in the Sex column on a group testing sheet (it saves to their profile).",
+        "The athlete needs a **Date of birth** on their Profile, or an **Age at test date** typed on the session. Ratings use the age on the **latest** test.",
         "There must be a benchmark covering that age band and sex for the metric, in the population you're viewing (elite youth vs general).",
         "**Screening** metrics are never rated — that's by design.",
         "Norm ratings are on the **Squad** plan and above. On Student and Coach plans no test shows a rating - the report explains each result by its progress instead.",
