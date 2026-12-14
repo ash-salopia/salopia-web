@@ -1182,13 +1182,13 @@ export const HELP_ARTICLES: HelpArticle[] = [
     summary: "Tap a kg box and three buttons offer the likely weight - one tap logs the set.",
     keywords: ["quick pick", "quick select", "weights", "dumbbell", "kettlebell", "plates", "increments", "gym", "2kg", "2.5kg", "1.25kg"],
     body: [
-      { type: "p", text: "When an athlete taps a kg box (in their app, or you in Live group), **Quick pick** buttons appear under the set: one step lighter, the most likely weight, and one step heavier. Tapping one logs the set with its reps. The middle weight is the set before, else your %1RM target, else what they lifted on that set last time, else your prescribed kg." },
+      { type: "p", text: "When an athlete taps a kg box (in their app, or you in Live group), **Quick pick** buttons appear under the set: one step lighter, the most likely weight, and one step heavier. Tapping one logs the set with its reps. The middle weight is the set before, else your %1RM target, else what they lifted on that set last time, else your prescribed kg. A weight they actually lifted (or you typed) stays exactly as it is in the middle - 7.5kg offers 7 / 7.5 / 8, or 5 / 7.5 / 10 if your dumbbells go every 2.5kg - and either side is the next weight your gym has." },
       { type: "p", text: "The steps follow the gym's weights: **Settings \u2192 Gym equipment \u2192 Gym weights** sets dumbbells (e.g. 1kg up to 10kg, then 2kg), kettlebells, the smallest barbell plates (1.25kg plates = the bar goes up 2.5kg) and machines. An athlete who trains somewhere else can set their own gym in their app under **Settings \u2192 My gym's weights**." },
       { type: "steps", items: [
         "For your gym: **Settings \u2192 Gym equipment \u2192 Gym weights**. Choose from the dropdowns - **Dumbbells** (1kg up to 10kg then 2kg, 1kg up to 10kg then 2.5kg, or every 1 / 2 / 2.5kg), **Kettlebells** (every 2 or 4kg), **Smallest barbell plates** (0.5 / 1 / 1.25 / 2.5kg) and **Machines & cables** (every 1 / 2.5 / 5kg). It saves automatically.",
         "For an athlete at a different gym: in their app they open **Settings \u2192 My gym's weights**, tick **I train at a different gym (set my own weights)** and choose from the same dropdowns. Theirs is used instead of yours; untick to go back to yours.",
       ] },
-      { type: "note", text: "Which step applies comes from the exercise name: dumbbell/goblet lifts use the dumbbell steps, kettlebell lifts the kettlebell steps, barbell lifts (squat, deadlift, bench, presses...) go up by two of the smallest plates, and machine/cable lifts the machine steps." },
+      { type: "note", text: "Which step applies comes from the exercise name: dumbbell/goblet lifts (and raises, flys and curls that don't say - Lat Raise, Hammer Curl) use the dumbbell steps, kettlebell lifts the kettlebell steps, barbell lifts (squat, deadlift, bench, presses...) go up by two of the smallest plates, and machine/cable lifts the machine steps." },
     ],
   },
   {

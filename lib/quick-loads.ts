@@ -4,8 +4,10 @@
 //
 // The middle button is the best guess for this set: what they typed on
 // the set before (or any set logged today), else the coach's %1RM target, else what they lifted on
-// this set last time, else the coach's kg load. Either side is one step
-// lighter / heavier, snapped to weights the gym actually has (lib/load-increments.ts:
+// this set last time, else the coach's kg load. A weight they actually
+// lifted (or the coach typed) stays exactly as it is in the middle; a
+// worked-out %1RM target is snapped to a weight the gym has. Either side is
+// the next real weight lighter / heavier (lib/load-increments.ts:
 // dumbbells, kettlebells, the smallest barbell plates, machines).
 
 import { DEFAULT_INCREMENTS, neighbourLoads, type LoadIncrements } from "@/lib/load-increments";
@@ -22,15 +24,18 @@ export function guessLoads(
   inc: LoadIncrements = DEFAULT_INCREMENTS
 ): number[] {
   const log = ex.log ?? [];
-  const base =
+  const logged =
     num(log[setIndex]?.weight) ??
     num(log[setIndex - 1]?.weight) ??
-    log.map((l) => num(l.weight)).find((n) => n != null) ?? // any set already logged today
-    ex.computed_targets?.[setIndex] ??
+    log.map((l) => num(l.weight)).find((n) => n != null); // any set already logged today
+  const target = logged == null ? ex.computed_targets?.[setIndex] ?? null : null;
+  const base =
+    logged ??
+    target ??
     (lastTime?.length ? lastTime[Math.min(setIndex, lastTime.length - 1)] : null) ??
     num(ex.target_load);
   if (!base) return [];
-  return neighbourLoads(ex.name, base, inc).filter((n, i, a) => n > 0 && a.indexOf(n) === i);
+  return neighbourLoads(ex.name, base, inc, target == null).filter((n, i, a) => n > 0 && a.indexOf(n) === i);
 }
 
 /**

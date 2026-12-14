@@ -59,32 +59,49 @@ export function kitFor(name: string): Kit {
   if (/dumbbell|\bdb\b|goblet/.test(n)) return "dumbbell";
   if (/machine|cable|pulldown|pull-down|leg press|leg extension|leg curl|pec deck|smith|seated row|lat pull/.test(n)) return "machine";
   if (/barbell|\bbb\b|trap bar|hex bar|squat|deadlift|bench press|overhead press|military press|clean|snatch|jerk|hip thrust|good morning|rdl|romanian/.test(n)) return "barbell";
+  // Usually done with dumbbells even when the name doesn't say so
+  // ("Lat Raise", "Hammer Curl") - a cable / machine / barbell version
+  // was already caught above.
+  if (/\blat(eral)?s? raise|front raise|rear delt|\bfl(y|ye|ies)\b|\bcurls?\b|arnold|renegade|farmer|suitcase|\bshrugs?\b|skull ?crusher|kickback|pullover|\bw raise|\by raise|\bt raise/.test(n)) return "dumbbell";
   return "other";
 }
 
 /**
  * The real weights either side of `kg` for this exercise in this gym:
- * [one lighter, `kg` snapped to a weight that exists, one heavier].
- * Snapping matters - a %1RM target of 10.4kg on dumbbells that go
- * 1kg to 10kg then 2.5kg must offer 9 / 10 / 12.5, never 9.4 / 10.4 / 11.4
- * or 10.5. Unknown kit ("other") isn't snapped - we don't know its steps.
+ * [one lighter, the middle, one heavier].
+ *
+ * `exact` (a weight someone actually lifted or the coach typed): the middle
+ * is `kg` itself - it exists, they used it - and either side is the next
+ * real weight down / up. So 7.5kg on 1kg-step dumbbells offers 7 / 7.5 / 8,
+ * never 6 / 7 / 8.
+ * Not exact (a worked-out %1RM / RIR target): the middle is snapped to a
+ * weight that exists - 10.4kg on dumbbells that go 1kg to 10kg then 2.5kg
+ * offers 9 / 10 / 12.5, never 9.4 / 10.4 / 11.4.
+ * Unknown kit ("other") isn't snapped - we don't know its steps.
  */
-export function neighbourLoads(name: string, kg: number, inc: LoadIncrements = DEFAULT_INCREMENTS): [number, number, number] {
+export function neighbourLoads(name: string, kg: number, inc: LoadIncrements = DEFAULT_INCREMENTS, exact = false): [number, number, number] {
   const r = (n: number) => Math.round(n * 100) / 100;
   const kit = kitFor(name);
-  if (kit === "dumbbell") {
-    const ladder = dumbbellLadder(inc.dumbbell);
-    let idx = 0;
-    for (let i = 1; i < ladder.length; i++) if (Math.abs(ladder[i] - kg) < Math.abs(ladder[idx] - kg)) idx = i;
-    return [ladder[idx - 1] ?? 0, ladder[idx], ladder[idx + 1] ?? r(ladder[idx] + (ladder[idx] - (ladder[idx - 1] ?? 0)))];
-  }
   if (kit === "other") {
     const step = kg < 12 ? 1 : inc.plate * 2;
     return [r(kg - step), r(kg), r(kg + step)];
   }
-  const step = kit === "kettlebell" ? inc.kettlebell : kit === "barbell" ? inc.plate * 2 : inc.machine;
-  const snapped = r(Math.max(step, Math.round(kg / step) * step));
-  return [r(snapped - step), snapped, r(snapped + step)];
+  // Every weight that exists for this kit, lightest first.
+  let grid: number[];
+  if (kit === "dumbbell") grid = dumbbellLadder(inc.dumbbell);
+  else {
+    const step = kit === "kettlebell" ? inc.kettlebell : kit === "barbell" ? inc.plate * 2 : inc.machine;
+    grid = [];
+    for (let w = step, i = 1; w <= Math.max(kg * 1.5, step * 3) + step; i++, w = r(step * i)) grid.push(w);
+  }
+  if (exact) {
+    const lighter = [...grid].reverse().find((w) => w < kg - 0.001) ?? 0;
+    const heavier = grid.find((w) => w > kg + 0.001) ?? r(kg + (grid[grid.length - 1] - (grid[grid.length - 2] ?? 0)));
+    return [lighter, r(kg), heavier];
+  }
+  let idx = 0;
+  for (let i = 1; i < grid.length; i++) if (Math.abs(grid[i] - kg) < Math.abs(grid[idx] - kg)) idx = i;
+  return [grid[idx - 1] ?? 0, grid[idx], grid[idx + 1] ?? r(grid[idx] + (grid[idx] - (grid[idx - 1] ?? 0)))];
 }
 
 /** Every dumbbell weight that exists with these steps, lightest first. */
