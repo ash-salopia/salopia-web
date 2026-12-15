@@ -6,6 +6,7 @@
 // Coach-only slides (skipped/swapped sessions, availability) hide while
 // the deck is "athlete-facing".
 
+import { testChange, deltaText, pctText, changeColour, noiseNote } from "@/lib/test-change";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase-browser";
 import { listTestMetrics, listTestSessions, listBenchmarksForMetric, buildTestReportView, formatTestValue, progressCommentary, RAG_COLOR, RAG_LABEL, type TestReportView } from "@/lib/data/testing";
@@ -202,16 +203,19 @@ function TestingTable({ view }: { view: TestReportView }) {
       </thead>
       <tbody>
         {rows.map((r) => {
-          const lower = r.metric.better_direction === "lower";
-          const d = r.prev != null ? r.latest - r.prev : null;
-          const better = d != null && d !== 0 ? (lower ? d < 0 : d > 0) : null;
+          const change = testChange(r.metric, r.latest, r.prev);
           const rag = r.eliteRag ?? r.popRag;
           return (
             <tr key={r.key} style={sx.tr}>
               <td style={{ ...sx.td, textAlign: "left", fontWeight: 700 }}>{r.label}</td>
               {view.compare && <td style={{ ...sx.td, color: "var(--mute)" }}>{r.prev == null ? "-" : formatTestValue(r.prev, r.metric.unit)}</td>}
               <td style={{ ...sx.td, fontWeight: 800 }}>{formatTestValue(r.latest, r.metric.unit)}</td>
-              {view.compare && <td style={{ ...sx.td, fontWeight: 700, color: better == null ? "var(--mute)" : better ? "#1baf7a" : "#e0566b" }}>{d == null ? "-" : d === 0 ? "0" : `${better ? "▲" : "▼"}${Math.abs(d).toFixed(2)}`}</td>}
+              {view.compare && (
+                <td style={{ ...sx.td, fontWeight: 700, color: changeColour(change, { better: "#1baf7a", worse: "#e0566b", neutral: "var(--mute)" }) }} title={noiseNote(change)}>
+                  {change == null ? "-" : deltaText(change)}
+                  {change?.pct != null && change.delta !== 0 && <span style={{ fontSize: "0.75em", fontWeight: 600, marginLeft: 6 }}>{pctText(r.metric, change)}</span>}
+                </td>
+              )}
               <td style={sx.td}>
                 {r.zone ? <span style={{ ...sx.badge, background: r.zone.colour }}>{r.zone.label}</span>
                   : rag ? <span style={{ ...sx.badge, background: RAG_COLOR[rag] }}>{RAG_LABEL[rag]}</span>

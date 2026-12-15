@@ -15,6 +15,7 @@ import type { RagStatus } from "@/types";
 import type { ResolvedBranding } from "@/types/branding";
 import { DEFAULT_BRANDING } from "@/types/branding";
 import { REPORT_CREDIT_TEXT } from "@/lib/report-branding";
+import { testChange, deltaText, pctText, changeColour, noiseNote, CHANGE_COLOUR } from "@/lib/test-change";
 
 const ASYM_COLOR: Record<string, string> = { normal: "#2E9E5B", monitor: "#FB8C00", concern: "#E53935" };
 
@@ -82,7 +83,7 @@ export default function TestReportBody({
 
       {compare && (
         <div style={s.compareNote}>
-          <b>{compare.shortLabel}</b> = {compare.label.replace(/^vs /, "")} · <b>Now</b> = this test · <b>Δ</b> = change (green = improvement)
+          <b>{compare.shortLabel}</b> = {compare.label.replace(/^vs /, "")} · <b>Now</b> = this test · <b>Δ</b> = change and % change (green = improvement, red = drop, grey = within normal day-to-day variation for that test)
         </div>
       )}
 
@@ -126,9 +127,7 @@ export default function TestReportBody({
             </thead>
             <tbody>
               {ratedRows.map(({ metric, key, label, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
-                const lower = metric.better_direction === "lower";
-                const delta = prev !== null ? latest - prev : null;
-                const improved = delta !== null ? (lower ? delta < 0 : delta > 0) : null;
+                const change = testChange(metric, latest, prev);
                 return (
                   <tr key={key} style={s.tr}>
                     <td style={{ ...s.td, textAlign: "left", fontWeight: 700 }}>
@@ -139,8 +138,9 @@ export default function TestReportBody({
                       ? <>
                           <td style={{ ...s.td, color: "#6b7684" }}>{prev === null ? "—" : formatTestValue(prev, metric.unit)}</td>
                           <td style={{ ...s.td, fontWeight: 700 }}>{formatTestValue(latest, metric.unit)}</td>
-                          <td style={{ ...s.td, color: delta === null || delta === 0 ? "#6b7684" : improved ? "#2E9E5B" : "#E53935", fontWeight: 600 }}>
-                            {delta === null ? "—" : delta === 0 ? "0" : `${improved ? "▲" : "▼"}${Math.abs(delta).toFixed(2)}`}
+                          <td style={{ ...s.td, color: changeColour(change, { ...CHANGE_COLOUR, neutral: "#6b7684" }), fontWeight: 600 }} title={noiseNote(change)}>
+                            {change === null ? "—" : deltaText(change)}
+                            {change?.pct != null && change.delta !== 0 && <div style={s.pctLine}>{pctText(metric, change)}</div>}
                           </td>
                         </>
                       : <td style={s.td}>{formatTestValue(latest, metric.unit)}</td>}
@@ -292,6 +292,7 @@ const s: Record<string, React.CSSProperties> = {
   th: { textAlign: "center", padding: "6px 6px", fontWeight: 700, fontSize: 10, color: "#6b7684", textTransform: "uppercase" },
   tr: { borderBottom: "1px solid #d8dde3", pageBreakInside: "avoid" },
   td: { padding: "8px 6px", textAlign: "center" },
+  pctLine: { fontSize: 10, fontWeight: 500, marginTop: 1, whiteSpace: "nowrap" },
   na: { fontSize: 10, color: "#6b7684" },
   sparseMark: { color: "#6b7684", marginLeft: 2 },
   sparseNote: { fontSize: 10, color: "#6b7684", marginTop: -10, marginBottom: 14 },

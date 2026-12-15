@@ -1,3 +1,4 @@
+import { typicalVariationPct } from "@/lib/test-change";
 import { createClient } from "@/lib/supabase-browser";
 import type {
   TestBattery, TestMetric, TestBenchmark, TestSession, TestResult, RagStatus, GroupTestSession,
@@ -1012,8 +1013,11 @@ export function progressCommentary(
   const size = Math.abs(pct);
   const against = compareLabel ? ` ${compareLabel}` : "";
   const amount = `${size < 10 ? size.toFixed(1) : Math.round(size)}%`;
-  if (size < 2) {
-    return `About the same${against} (${pct >= 0 ? "+" : "-"}${amount}) - within normal day-to-day variation, so performance is holding steady.`;
+  // Each test's own normal day-to-day variation (lib/test-change.ts) -
+  // a 3% change is noise on a plank hold but real on a 10m sprint.
+  const noise = typicalVariationPct(metric) ?? 2;
+  if (size < noise) {
+    return `About the same${against} (${pct >= 0 ? "+" : "-"}${amount}) - within normal day-to-day variation for this test (about ±${noise}%), so performance is holding steady.`;
   }
   if (better) {
     return `Improved by ${amount}${against}${size >= 5 ? " - a clear improvement" : " - a small but positive change"}. Keep building on the current training.`;

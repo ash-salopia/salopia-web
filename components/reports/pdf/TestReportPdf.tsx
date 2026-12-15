@@ -5,6 +5,7 @@
 // identical to the on-screen TestReportBody.
 "use client";
 
+import { testChange, deltaText, pctText, changeColour, CHANGE_COLOUR } from "@/lib/test-change";
 import { Document, Page, View, Text, StyleSheet } from "@react-pdf/renderer";
 import BrandHeader from "@/components/reports/pdf/pdf-brand-header";
 import CreditFooter from "@/components/reports/pdf/pdf-credit-footer";
@@ -63,7 +64,7 @@ export default function TestReportPdf({
           </View>
         )}
 
-        {compare && <Text style={s.compareNote}>{compare.shortLabel} = {compare.label.replace(/^vs /, "")}. Now = this test. Change in green = improvement.</Text>}
+        {compare && <Text style={s.compareNote}>{compare.shortLabel} = {compare.label.replace(/^vs /, "")}. Now = this test. Change and % change: green = improvement, red = drop, grey = within normal day-to-day variation for that test.</Text>}
 
         <Text style={[s.disclaimer, { borderLeftColor: accent }]}>
           These results represent a snapshot on a single testing day. Physical performance can be influenced by fatigue,
@@ -94,9 +95,7 @@ export default function TestReportPdf({
               {zoneCol && <Text style={[s.tCell, s.tHead, s.colNum]}>Zone</Text>}
             </View>
             {ratedRows.map(({ metric, key, label, latest, prev, eliteRag, popRag, unratedNote, zone, sparse }) => {
-              const lower = metric.better_direction === "lower";
-              const delta = prev !== null ? latest - prev : null;
-              const improved = delta !== null ? (lower ? delta < 0 : delta > 0) : null;
+              const change = testChange(metric, latest, prev);
               return (
                 <View key={key} style={s.tRow} wrap={false}>
                   <Text style={[s.tCell, s.colTest, s.bold]}>{label}{sparse ? " *" : ""}</Text>
@@ -104,9 +103,14 @@ export default function TestReportPdf({
                     <>
                       <Text style={[s.tCell, s.colNum, { color: "#6b7684" }]}>{prev === null ? "—" : formatTestValue(prev, metric.unit)}</Text>
                       <Text style={[s.tCell, s.colNum, s.bold]}>{formatTestValue(latest, metric.unit)}</Text>
-                      <Text style={[s.tCell, s.colNum, { color: delta === null || delta === 0 ? "#6b7684" : improved ? "#2E9E5B" : "#E53935" }]}>
-                        {delta === null ? "—" : delta === 0 ? "0" : `${delta > 0 ? "+" : "-"}${Math.abs(delta).toFixed(2)}`}
-                      </Text>
+                      <View style={[s.tCell, s.colNum, { alignItems: "center" }]}>
+                        <Text style={{ color: changeColour(change, { ...CHANGE_COLOUR, neutral: "#6b7684" }) }}>
+                          {change === null ? "—" : deltaText(change, false)}
+                        </Text>
+                        {change?.pct != null && change.delta !== 0 && (
+                          <Text style={{ color: changeColour(change, { ...CHANGE_COLOUR, neutral: "#6b7684" }), fontSize: 7 }}>{pctText(metric, change)}</Text>
+                        )}
+                      </View>
                     </>
                   ) : (
                     <Text style={[s.tCell, s.colNum]}>{formatTestValue(latest, metric.unit)}</Text>

@@ -9,6 +9,7 @@
 // All rendering is client-side (window.print() / @react-pdf/renderer),
 // consistent with every other report in the app — the gate is UI only.
 
+import { testChange, deltaText, pctText, changeColour, noiseNote } from "@/lib/test-change";
 import { PRINT_FLOW_CSS } from "@/lib/print-flow";
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -449,14 +450,14 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                     </td>
                   );
                   if (!anyComparison) return nowCell;
-                  const delta = row && row.prev != null ? row.latest - row.prev : null;
-                  const improved = delta != null ? (m.better_direction === "lower" ? delta < 0 : delta > 0) : null;
+                  const change = row ? testChange(m, row.latest, row.prev) : null;
                   return (
                     <Fragment key={c.key}>
                       <td style={{ ...st.sTd, ...st.sTdGroup, color: "#6b7684" }}>{row?.prev ?? "—"}</td>
                       {nowCell}
-                      <td style={{ ...st.sTd, fontWeight: 700, color: delta == null || delta === 0 ? "#9aa4b0" : improved ? "#2E9E5B" : "#E53935" }}>
-                        {delta == null ? "—" : delta === 0 ? "0" : `${improved ? "▲" : "▼"}${Math.abs(delta).toFixed(2)}`}
+                      <td style={{ ...st.sTd, fontWeight: 700, color: changeColour(change) }} title={noiseNote(change)}>
+                        {change == null ? "—" : deltaText(change)}
+                        {change?.pct != null && change.delta !== 0 && <div style={st.sPct}>{pctText(m, change)}</div>}
                       </td>
                     </Fragment>
                   );
@@ -476,7 +477,23 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
                 <Fragment key={c.key}>
                   <td style={{ ...st.sTd, ...st.sTdGroup, fontWeight: 700, color: "#6b7684" }}>{prev === null ? "—" : prev.toFixed(1)}</td>
                   <td style={{ ...st.sTd, fontWeight: 700 }}>{now === null ? "—" : now.toFixed(1)}</td>
-                  <td style={st.sTd}>—</td>
+                  {(() => {
+                    // Average of each athlete's own % change (only athletes with
+                    // both results) - comparing the two column averages would mix
+                    // different athletes when not everyone did both tests.
+                    const pcts = athletes
+                      .map((a) => { const r = ratedRow(a.id, c.key); return r ? testChange(c.metric, r.latest, r.prev)?.pct ?? null : null; })
+                      .filter((p): p is number => p != null);
+                    if (!pcts.length) return <td style={st.sTd}>—</td>;
+                    const avg = pcts.reduce((x, y) => x + y, 0) / pcts.length;
+                    // Same colours/wording as a single result (base 100 -> 100 + avg%).
+                    const change = testChange(c.metric, 100 + avg, 100);
+                    return (
+                      <td style={{ ...st.sTd, fontWeight: 700, color: changeColour(change) }} title={`Average of each athlete's own % change (${pcts.length} athlete${pcts.length === 1 ? "" : "s"})${change?.withinNoise ? ` - ${noiseNote(change).toLowerCase()}` : ""}`}>
+                        {change ? pctText(c.metric, change) : "—"}
+                      </td>
+                    );
+                  })()}
                 </Fragment>
               );
             })}
@@ -523,7 +540,7 @@ function SquadSummaryModal({ groupSession, athletes, historyFor, metrics, benchm
 
           {anyComparison && (
             <div style={st.summaryCompareNote}>
-              <b>{COMPARE_SHORT[compareTo]}</b> = {COMPARE_LABEL[compareTo].toLowerCase()}, <b>Now</b> = this session, <b>Δ</b> = change (green = improvement).
+              <b>{COMPARE_SHORT[compareTo]}</b> = {COMPARE_LABEL[compareTo].toLowerCase()}, <b>Now</b> = this session, <b>Δ</b> = change and % change (green = improvement, red = drop, grey = within normal day-to-day variation for that test).
             </div>
           )}
 
@@ -685,6 +702,7 @@ const st: Record<string, React.CSSProperties> = {
   sTdGroup: { borderLeft: "1px solid #eef0f3" },
   sTdLeft: { textAlign: "left", fontWeight: 600, whiteSpace: "nowrap" },
   sAge: { color: "#9aa4b0", fontWeight: 400 },
+  sPct: { fontSize: 9, fontWeight: 500, whiteSpace: "nowrap" },
   summaryFoot: { fontSize: 10, color: "#6b7684", lineHeight: 1.5, borderTop: "1px solid #d8dde3", paddingTop: 10, marginTop: 14 },
 
   batchOverlay: { position: "fixed", inset: 0, background: "#fff", zIndex: 300, overflowY: "auto" },

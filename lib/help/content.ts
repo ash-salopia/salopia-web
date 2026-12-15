@@ -1653,9 +1653,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
         "Pick a mode: **Full report + norms** (**Full report** on Student and Coach plans), **Progress only**, or **Raw data export**.",
         "**Ratings** (Squad plan and above) — show **Elite + Population** (default), **Elite youth only**, or **General population only**. This also picks which norm drives the personalised commentary.",
         "With two or more sessions, set **Compare to** — **Previous test**, **Best previous result**, **First test**, or a specific earlier date.",
+        "The **Δ** column shows the change and the **% change** (e.g. ▲2.40, +6.1%; timed tests say **2.7% faster** / **slower**). Green = improvement, red = a drop, **grey = within that test's normal day-to-day variation** (about ±2% for a 10m sprint, ±2.5% change of direction, ±3% broad jump, ±4% CMJ, ±5% IMTP / grip, ±7% RSI, ±10% timed holds) - too small to call a real change. Hover a grey change to see the range. FMS scores show no %.",
         "Full/Progress: click **Print / Save PDF**. Raw: click **⬇ Download CSV**.",
       ] },
-      { type: "note", text: "On **Student** and **Coach** plans the report has no norm ratings. Each test still shows the progress table, what it measures and why it matters, and **Your result** explains the change since the previous test (changes under 2% count as normal day-to-day variation). The upgrade note above the report only shows on screen - it's never on a printed, saved or emailed report." },
+      { type: "note", text: "On **Student** and **Coach** plans the report has no norm ratings. Each test still shows the progress table, what it measures and why it matters, and **Your result** explains the change since the previous test (changes inside that test's normal day-to-day variation - e.g. ±2% for a sprint, ±4% for a CMJ - count as holding steady). The upgrade note above the report only shows on screen - it's never on a printed, saved or emailed report." },
     ],
   },
   {
@@ -1698,7 +1699,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       { type: "p", text: "From a group session, open **Reports ▾**. Set **Compare to** and **Ratings** (Elite + Population / Elite youth only / General population only) at the top — these apply to whichever report you open — then pick:" },
       { type: "steps", items: [
         "**Athlete reports** — flick through each athlete's report with Prev/Next.",
-        "**Squad summary** — one landscape table: athletes × metrics, RAG-coloured, with Prev / Now / Δ and a squad-average row.",
+        "**Squad summary** — one landscape table: athletes × metrics, RAG-coloured, with Prev / Now / Δ (change and % change, grey when within normal day-to-day variation) and a squad-average row whose Δ is the average of each athlete's own % change.",
         "**Print all — combined** — one print document, a page per athlete.",
         "**Download all as PDF ZIP** — one PDF per athlete, zipped.",
       ] },
