@@ -6,7 +6,17 @@
 // - tables can split, but their header row repeats on each page and a
 //   row is never cut in half;
 // - [data-keep] blocks (commentary cards, charts) never split.
-export const PRINT_FLOW_CSS = `
+// Also numbers each page ("Page 1 of 3", bottom right). Putting our own
+// content in the page margin makes Chrome / Edge drop their default print
+// header and footer (page title, date, the app's URL); browsers without
+// margin boxes (Safari, Firefox) just print as before.
+export const PRINT_PAGE_NUMBERS_CSS = `
+  @page {
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif; font-size: 8pt; color: #8a94a1; }
+  }
+`;
+
+export const PRINT_FLOW_CSS = `${PRINT_PAGE_NUMBERS_CSS}
   thead { display: table-header-group; }
   tfoot { display: table-footer-group; }
   tr, img, svg, canvas, [data-keep] { break-inside: avoid; page-break-inside: avoid; }

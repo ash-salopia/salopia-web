@@ -1,5 +1,6 @@
 "use client";
 
+import { PRINT_PAGE_NUMBERS_CSS } from "@/lib/print-flow";
 import { useEffect, useMemo, useState } from "react";
 import { withLogoTone } from "@/lib/logo-tone";
 import type { LeaderboardBoard, AgeBand, LeaderboardEntry, LbSquad } from "@/lib/leaderboards";
@@ -311,6 +312,7 @@ export default function LeaderboardsView({
       td span{color:var(--mute);font-size:10px}
       td.empty{color:var(--line)}
       @page{margin:16mm}
+      ${PRINT_PAGE_NUMBERS_CSS}
     </style></head><body>
       ${brandHeaderHtml(printBranding)}
       <div class="subtitle">${escapeHtml(heading)}</div>
