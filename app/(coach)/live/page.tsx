@@ -29,7 +29,7 @@ import { repsForSet, looksTimed } from "@/lib/exercise-dose";
 import { useOrgBands, useOrgIncrements } from "@/lib/use-org-bands";
 import { guessLoads } from "@/lib/quick-loads";
 import { resolveIncrements } from "@/lib/load-increments";
-import { bandLabel, bandOf, isBandExercise } from "@/lib/bands";
+import { bandLabel, bandOf, isBandExercise, isMiniBandExercise } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
 import Icon from "@/components/ui/Icon";
 import { usePlanAllows } from "@/lib/billing/use-plan";
@@ -1033,7 +1033,7 @@ export default function LiveGroupPage() {
                     // how it was actually prescribed.
                     // Banded / assisted work logs the band used instead of kg.
                     const bandMode = isBandExercise(ex, bands);
-                    const showWeight = bandMode || !ex.is_bodyweight;
+                    const showWeight = bandMode || !(ex.is_bodyweight || isMiniBandExercise(ex.name));
                     const timeMode = (ex.time ?? "").trim().length > 0;
                     const completionOnly = !!ex.completion_only;
                     const showVelocity = !!ex.track_velocity && !completionOnly;
@@ -1130,8 +1130,8 @@ export default function LiveGroupPage() {
                               <button
                                 title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
                                 onClick={() => openExerciseNote(activeSess.id, ex)}
-                                style={{ ...s.thumbBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}>
-                                <Icon name="note" size={14} />
+                                style={{ ...s.exNoteBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}>
+                                <Icon name="file-text" size={13} />Note
                               </button>
                               <button
                                 title="Athlete could progress this next time"
@@ -1489,7 +1489,7 @@ export default function LiveGroupPage() {
                             <div style={s.thumbRow} onClick={(e) => e.stopPropagation()}>
                               <button title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
                                 onClick={() => openExerciseNote(activeSess.id, ex)}
-                                style={{ ...s.thumbBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}><Icon name="note" size={14} /></button>
+                                style={{ ...s.exNoteBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}><Icon name="file-text" size={13} />Note</button>
                               <button title="Athlete could progress this next time"
                                 onClick={() => handleSetProgress(activeSess.id, ex.id, "yes")}
                                 style={{ ...s.thumbBtn, ...(ex.progress === "yes" ? s.thumbBtnYes : {}) }}>👍</button>
@@ -1821,6 +1821,9 @@ const s: Record<string, React.CSSProperties> = {
   thumbBtnYes:  { opacity: 1, background: "var(--good-dim)", borderColor: "var(--good)" },
   thumbBtnNo:   { opacity: 1, background: "var(--panel2)", borderColor: "var(--mute)" },
   thumbBtnNoted:{ opacity: 1, background: "var(--accent-dim)", borderColor: "var(--accent)" },
+  // Labelled and full strength - a faint icon-only pencil beside the edit
+  // button was easy to miss.
+  exNoteBtn:    { display: "inline-flex", alignItems: "center", gap: 4, background: "transparent", border: "1px solid var(--line)", borderRadius: 6, padding: "2px 7px", fontSize: 11, fontWeight: 600, color: "var(--text)", cursor: "pointer", lineHeight: 1.4 },
   dots:         { display: "flex", gap: 4 },
   dot:          { width: 16, height: 16, borderRadius: "50%", border: "1px solid var(--line)", background: "transparent", cursor: "pointer", padding: 0, flexShrink: 0 },
   dotOn:        { background: "var(--good)", borderColor: "var(--good)" },
