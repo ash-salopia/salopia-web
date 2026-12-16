@@ -20,7 +20,7 @@ import { RestTimerControl, useRestTimer } from "@/components/RestTimer";
 import SportSessionAthleteView from "@/components/sport/SportSessionAthleteView";
 import { saveWithRetry, usePendingSaveCount, useFailedSaveCount, clearFailedSaves } from "@/lib/save-queue";
 import { todayISO } from "@/lib/date-utils";
-import { DEFAULT_BANDS, bandLabel, bandOf, isBandExercise, type Band } from "@/lib/bands";
+import { DEFAULT_BANDS, bandLabel, bandOf, isBandExercise, isMiniBandExercise, type Band } from "@/lib/bands";
 import { guessLoads, lastWeightsByExercise } from "@/lib/quick-loads";
 import type { LoadIncrements } from "@/lib/load-increments";
 import type { Session, SessionExercise, SetLog } from "@/types";
@@ -683,7 +683,8 @@ export default function AthleteSessionView({
                   // so the column headers can share the same values.
                   // Assisted / banded work logs which band was used instead of kg.
                   const bandMode = isBandExercise(ex, bands);
-                  const showWeight = bandMode || !ex.is_bodyweight || showLoadFor.has(ex.id);
+                  const noLoad = !!ex.is_bodyweight || isMiniBandExercise(ex.name);
+                  const showWeight = bandMode || !noLoad || showLoadFor.has(ex.id);
                   const timeMode = (ex.time ?? "").trim().length > 0;
                   const completionOnly = !!ex.completion_only;
                   const showVelocity = !!ex.track_velocity && !completionOnly;
@@ -958,7 +959,7 @@ export default function AthleteSessionView({
                   <button style={styles.addSetBtn} onClick={() => handleAddSet(ex.id)}>
                     + Add set
                   </button>
-                  {ex.is_bodyweight && !ex.completion_only && !showLoadFor.has(ex.id) && !isBandExercise(ex, bands) && (
+                  {(ex.is_bodyweight || isMiniBandExercise(ex.name)) && !ex.completion_only && !showLoadFor.has(ex.id) && !isBandExercise(ex, bands) && (
                     <button
                       style={styles.addSetBtn}
                       onClick={() => setShowLoadFor((prev) => new Set(prev).add(ex.id))}

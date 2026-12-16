@@ -44,9 +44,26 @@ export function bandOf(value: string | null | undefined, bands: Band[]): Band | 
   }) ?? null;
 }
 
+/**
+ * Mini / loop band work (lateral and monster walks, clamshells, banded
+ * glute bridges...). Which mini band was used isn't worth tracking - the
+ * colours vary by brand and barely change the work - so these log reps or
+ * time only: no band picker and no kg box (like bodyweight work; the
+ * athlete can still "+ Add load").
+ */
+export function isMiniBandExercise(name: string | null | undefined): boolean {
+  const n = String(name ?? "").toLowerCase();
+  return (
+    /\b(mini|loop|glute|hip|booty|knee|ankle)[ -]?bands?\b/.test(n) ||
+    /\b(lateral|side|crab|monster|x|sumo|squat|band(ed)?)[ -]?(band )?walks?\b/.test(n) ||
+    /\bclam ?shells?\b|\bfire ?hydrants?\b/.test(n)
+  );
+}
+
 /** Whether an exercise is logged by band rather than kg. */
 export function isBandExercise(ex: { name?: string; target_load?: string; is_bodyweight?: boolean; completion_only?: boolean }, bands: Band[]): boolean {
   if (ex.completion_only) return false;
+  if (isMiniBandExercise(ex.name)) return false;
   if (bandOf(ex.target_load, bands)) return true;
   if (/\d/.test(ex.target_load ?? "")) return false; // a kg load wins
   return /\bband(ed)?\b|\bassisted\b/i.test(ex.name ?? "");

@@ -58,6 +58,10 @@ const CASES: { input: string; checks: Check[] }[] = [
   { input: "hip trust 3 by 10 at 100 kilos rest 90", checks: [["Hip Thrust", (x) => /hip thrust/i.test(first(x).name)], ["100kg", (x) => lc(first(x).target_load) === "100kg"], ["rest 90s", (x) => first(x).rest === "90s"]] },
   { input: "RDL 3x8 31X1", checks: [["tempo 3-1-X-1", (x) => first(x).tempo === "3-1-X-1"]] },
   { input: "Step ups 3x8 each leg with 2s hold at top", checks: [["each side", (x) => first(x).each_side === true], ["pause 2", (x) => first(x).pause === "2"]] },
+  { input: "mini band lateral walks 3x10 each way red band, clamshells 2x15", checks: [
+    ["no band load on walks", (x) => !/band/i.test(first(x).target_load ?? "")], ["walk named", (x) => /walk/i.test(first(x).name)],
+    ["no band load on clams", (x) => !/band/i.test(x[1]?.target_load ?? "")],
+  ] },
   { input: "Pallof press 3x10/side green band", checks: [["each side", (x) => first(x).each_side === true], ["Green band", (x) => first(x).target_load === "Green band"]] },
   { input: "Weighted pull ups 4x5 +10kg", checks: [["+10kg", (x) => lc(first(x).target_load) === "+10kg"], ["not bodyweight-only", (x) => first(x).is_bodyweight !== true]] },
   { input: "Back squat 5,5,3,3,1", checks: [["5 sets", (x) => first(x).sets === 5], ["reps 5/5/3/3/1", (x) => first(x).reps === "5/5/3/3/1"]] },
