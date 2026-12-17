@@ -1,5 +1,6 @@
 "use client";
 
+import { isPSRow, resolveTrackedMetrics, PS_METRIC_META } from "@/lib/ps-metrics";
 import { recoveryCategoryLabel } from "@/lib/recovery-constants";
 import type { PrescribedExercise, RecoveryCategory, RecoveryConfig, RecoveryFormat, SessionType } from "@/types";
 
@@ -99,7 +100,9 @@ export default function SessionDefView({ def }: { def: SessionDefLike }) {
               <div key={ex.id ?? i} style={styles.exRow}>
                 <span style={styles.exName}>{ex.name || "Untitled"}</span>
                 <span style={styles.exMeta}>
-                  {def.type === "strength"
+                  {isPSRow(ex as any, def.type) && def.type !== "power_speed"
+                    ? `⚡ ${ex.sets}× ${ex.reps || "-"}${psMetricText(ex)}`
+                    : def.type === "strength"
                     ? `${ex.sets}× ${ex.reps || ex.time || "-"}${
                         ex.use_percent_1rm && ex.set_percents?.length
                           ? ` @ ${ex.set_percents.join("/")}%`
@@ -148,3 +151,9 @@ const styles: Record<string, React.CSSProperties> = {
   summaryLine: { fontSize: 13, color: "var(--text)", background: "var(--ink)", borderRadius: 8, padding: "10px 12px" },
   empty: { fontSize: 13, color: "var(--mute)", fontStyle: "italic" },
 };
+
+// " · Box / Ht" - what a Power/Speed exercise in a Strength session logs.
+function psMetricText(ex: any): string {
+  const t = resolveTrackedMetrics(ex.ps_tracked_metrics, ex.tempo, ex.intensity_label);
+  return t.length ? ` · ${t.map((k) => PS_METRIC_META[k].short).join(" / ")}` : "";
+}

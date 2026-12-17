@@ -63,6 +63,13 @@ export const PRESCRIPTION_RULES = `Prescription settings - set these whenever th
 - completion_only: true when the exercise just needs ticking off rather than logging numbers ("tick when done", "completion", "just complete it", "for completion", mobility/flow pieces with no sets/reps/load) - then reps/time can stay as written. Otherwise false.
 - Leave out any of these nine settings that are off (false, "" or []) - they default to off - so the reply stays short.`;
 
+/** Power/Speed exercises inside a Strength session (contrast / complex training, 0157). */
+export const MIXED_PS_RULES = `Jumps, sprints, sleds and throws inside a lifting session:
+- When a session is mainly lifting but has jumps, sprints, sled pushes / pulls / sprints, med ball throws or other plyometrics paired with or between the lifts (contrast or complex training, "squat then box jumps", a superset or quad set mixing them), the session type stays "strength". On each of those jump / sprint / sled / throw exercises set "ps": true and fill "ps_quality" and "ps_tracked_metrics" (and "ps_distance" for a sprint or sled distance) so the athlete logs box height, time, distance etc. instead of kg x reps. Every lift keeps "ps": false (leave ps out).
+- Typical metrics: box jump / depth jump / drop jump ["reps","box_height"] (a stated box height like "60cm box" goes in notes, not target_load); CMJ / squat jump / vertical jump ["height"]; broad jump ["distance_cm"]; sprint ["time"]; sled push / pull / sprint ["load","time"]; med ball throw / slam ["distance"] for a throw for distance, otherwise []. Qualities as for Power/Speed: sprints "acceleration" (short) or "max_velocity", sleds "acceleration", CMJ / broad jump / throws "power", reactive hops / depth jumps / pogos "plyometric".
+- Keep their reps as the prescribed reps per set (e.g. "3x3 box jumps" -> sets 3, reps "3"), never a load in target_load.
+- Only a session that is all speed / jump / plyo work with no main lifts is "power_speed" (then leave "ps" out - every exercise in it is Power/Speed already).`;
+
 /** Extra exercise fields as they appear in a reply's JSON example. */
 export const EXTRA_FIELDS_EXAMPLE = `"use_percent_1rm": false,
       "set_percents": [],

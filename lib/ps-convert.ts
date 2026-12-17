@@ -6,7 +6,7 @@
 // all use it.
 
 import type { LibraryEntry, SessionExercise } from "@/types";
-import { buildPSLog, isPSMetricKey, PS_METRIC_ORDER, type PSMetricKey } from "@/lib/ps-metrics";
+import { buildPSLog, isPSMetricKey, normalizePSLog, resolveTrackedMetrics, PS_METRIC_ORDER, type PSExercise, type PSMetricKey } from "@/lib/ps-metrics";
 
 /** A library exercise that is Power/Speed only (Box Jump, CMJ, sled sprint) - not one also tagged Strength (Jump Squat, Power Clean). */
 export function isPSOnlyLibraryEntry(entry: Pick<LibraryEntry, "types"> | null | undefined): boolean {
@@ -77,3 +77,50 @@ export function psColumnMissing(message: string): boolean {
   return /is_power_speed/.test(message) && /(column|schema cache)/i.test(message);
 }
 export const PS_MIGRATION_HINT = "Power/Speed exercises in a Strength session need database update 0157 - run supabase/migrations/0157_power_speed_exercise_flag.sql in the Supabase SQL editor.";
+
+/** A prescribed exercise (session row or programme snapshot) as the Power/Speed card's shape. */
+export function asPSExercise(ex: Record<string, any>): PSExercise {
+  const reps = parseInt(String(ex.reps ?? "")) || 4;
+  const tracked = resolveTrackedMetrics(ex.ps_tracked_metrics, ex.tempo, ex.intensity_label);
+  return {
+    id: ex.id,
+    name: ex.name ?? "",
+    order: ex.order ?? "",
+    quality: ex.intensity_label ?? "",
+    tracked_metrics: tracked,
+    completion_only: !!ex.completion_only,
+    sets: ex.sets ?? 3,
+    reps,
+    distance: ex.distance ?? "",
+    rest: ex.rest ?? "",
+    contacts: ex.contacts ?? null,
+    count_contacts: ex.count_contacts ?? true,
+    surface: ex.target_load ?? "",
+    notes: ex.notes ?? "",
+    video_url: ex.video_url ?? "",
+    sprint_kind: ex.sprint_kind,
+    log: normalizePSLog(ex.log, reps, tracked),
+    sort_order: ex.sort_order ?? 0,
+  };
+}
+
+/** The prescription fields the Power/Speed card edits, back in column names (no log). */
+export function psPrescriptionPatch(u: PSExercise): Record<string, unknown> {
+  return {
+    name: u.name,
+    order: u.order,
+    sets: u.sets,
+    reps: String(u.reps),
+    rest: u.rest,
+    notes: u.notes,
+    distance: u.distance,
+    contacts: u.contacts ?? null,
+    count_contacts: u.count_contacts,
+    intensity_label: u.quality,
+    ps_tracked_metrics: u.tracked_metrics,
+    completion_only: u.completion_only,
+    target_load: u.surface,
+    video_url: u.video_url,
+    ...(u.sprint_kind !== undefined ? { sprint_kind: u.sprint_kind } : {}),
+  };
+}

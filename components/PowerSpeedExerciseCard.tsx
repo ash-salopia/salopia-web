@@ -59,10 +59,12 @@ interface Props {
   sprintSettings?: Pick<SprintSettings, "distances" | "distance_unit" | "distance_m"> | null;
   // Only inside a Strength session (0157): turn back into a kg x reps lift.
   onSwitchToStrength?: () => void;
+  // Programme builder: prescription only, no set logging.
+  prescribeOnly?: boolean;
 }
 
 export default function PowerSpeedExerciseCard({
-  exercise, onChange, onDelete, library = [], sprintSettings = null, onSwitchToStrength,
+  exercise, onChange, onDelete, library = [], sprintSettings = null, onSwitchToStrength, prescribeOnly = false,
   onMoveUp, onMoveDown, onDragStart, onDragOver, onDragLeave, onDrop, reorderIndex, onReorderTo,
 }: Props) {
   const [showCues, setShowCues] = useState(!!exercise.notes);
@@ -475,12 +477,12 @@ export default function PowerSpeedExerciseCard({
       )}
 
       {/* ── Live log ── */}
-      <button
+      {!prescribeOnly && <button
         style={{ ...card.toggleBtn, color: doneSets > 0 ? "#10B981" : "var(--mute)" }}
         onClick={() => setShowLog((v) => !v)}
       >
         {showLog ? "▾ Hide log" : `▸ Log sets${doneSets > 0 ? ` (${doneSets}/${localLog.length})` : ""}`}
-      </button>
+      </button>}
 
       {showLog && (
         <div style={card.logWrap}>

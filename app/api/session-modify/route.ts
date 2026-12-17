@@ -1,3 +1,4 @@
+import { QUALITY_META, isPSMetricKey } from "@/lib/ps-metrics";
 import { NextRequest, NextResponse } from "next/server";
 import { guardAIRequest } from "@/lib/ai/usage-guard";
 import { AI_MODEL, callClaude } from "@/lib/ai/claude";
@@ -137,7 +138,15 @@ export async function POST(req: NextRequest) {
       if (c.action === "add" && c.new_exercise) {
         const ne = c.new_exercise as NewExercise & Record<string, unknown>;
         const sets = positiveInt(ne.sets) ?? 3;
-        return [{ ...c, new_exercise: { ...ne, sets, pause: normalisePause(ne.pause), ...normalisePrescription(ne, sets) } }];
+        // A jump / sprint / sled for a Strength session (0157) - checked
+        // against the real quality / metric keys before it reaches a column.
+        const ps = ne.ps === true ? {
+          ps: true,
+          ps_quality: typeof ne.ps_quality === "string" && ne.ps_quality in QUALITY_META ? ne.ps_quality : "",
+          ps_tracked_metrics: Array.isArray(ne.ps_tracked_metrics) ? (ne.ps_tracked_metrics as unknown[]).filter(isPSMetricKey) : [],
+          ps_distance: typeof ne.ps_distance === "string" ? ne.ps_distance : "",
+        } : { ps: undefined, ps_quality: undefined, ps_tracked_metrics: undefined, ps_distance: undefined };
+        return [{ ...c, new_exercise: { ...ne, sets, pause: normalisePause(ne.pause), ...normalisePrescription(ne, sets), ...ps } }];
       }
       return [c];
     });

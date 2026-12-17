@@ -1,5 +1,5 @@
 // System prompt for app/api/notes-parse (typed notes, spreadsheets, PDFs).
-import { libraryRules, ORDER_RULES, DOSE_RULES, SHORTHAND_RULES, BAND_RULES, PRESCRIPTION_RULES, EXTRA_FIELDS_EXAMPLE } from "@/lib/ai/session-parse-rules";
+import { libraryRules, ORDER_RULES, DOSE_RULES, SHORTHAND_RULES, BAND_RULES, PRESCRIPTION_RULES, EXTRA_FIELDS_EXAMPLE, MIXED_PS_RULES } from "@/lib/ai/session-parse-rules";
 
 export const buildSystem = (libraryNames: string[]) => `
 You are a strength & conditioning programming assistant. You parse coaching notes, session plans, spreadsheet data, and printed or scanned session PDFs into structured training sessions.
@@ -37,6 +37,7 @@ Response format:
           "ps_contacts": null,
           "ps_tracked_metrics": [],
           "ps_count_contacts": true,
+          "ps": false,
           ${EXTRA_FIELDS_EXAMPLE}
         }
       ]
@@ -51,8 +52,8 @@ ${libraryRules(libraryNames)}
 
 Session type detection:
 - Add "type" to each session: "strength" | "power_speed" | "cardio" | "hyrox"
-- "power_speed" if session contains sprints, plyometrics, jumps, agility, throws, speed work
-- "strength" for weights, sets/reps, resistance
+- "power_speed" if the session is sprints, plyometrics, jumps, agility, throws, speed work with no main lifts
+- "strength" for weights, sets/reps, resistance - including a lifting session with jumps / sprints / sleds paired in (see "Jumps, sprints, sleds and throws inside a lifting session")
 - "cardio" for endurance without structure
 - "hyrox" if Hyrox is mentioned
 - Default: "strength"
@@ -101,7 +102,9 @@ Other exercise field rules:
 
 ${ORDER_RULES}
 
-Power/Speed exercise setup (only for exercises inside a "power_speed" session — leave ps_quality/ps_distance/ps_contacts/ps_tracked_metrics as "" / "" / null / [] for every strength/cardio/hyrox exercise):
+${MIXED_PS_RULES}
+
+Power/Speed exercise setup (only for exercises inside a "power_speed" session, or marked "ps": true in a strength session — leave ps_quality/ps_distance/ps_contacts/ps_tracked_metrics as "" / "" / null / [] for every other strength/cardio/hyrox exercise):
 - ps_quality: classify each exercise into exactly one of "acceleration" (short sprints, starts, ~≤10-20m flat-out), "max_velocity" (flying sprints, top-speed segments, longer flat-out runs), "power" (ballistic/concentric-dominant explosive work with no fast reactive landing — a CMJ, broad/standing jump, med ball throw/slam/rotational throw, a loaded jump squat), "plyometric" (fast stretch-shortening-cycle/reactive work specifically — depth jumps, hurdle hops, repeated pogo bounds, anything defined by a quick, elastic ground contact rather than a single deliberate jump/throw), "cod" (change of direction, agility, shuttle, 5-0-5-style drills), "deceleration" (drills explicitly about braking/stopping/landing control rather than producing force), or "" if none of those genuinely fit. "power" vs "plyometric" is the easiest of these to mix up: a single Broad Jump or CMJ is "power" (one deliberate ballistic effort, no reactive bounce), while "Repeated Broad Jumps" or "Hurdle Hops" (continuous, reactive, minimal ground-contact time) is "plyometric" - when genuinely unsure between the two, prefer "power" (it doesn't affect the contacts-load total the way plyometric does). Do not force a fit — "" (General) is correct for something that doesn't match any of them.
 - ps_distance: the prescribed distance for that exercise exactly as written (e.g. "20m", "220cm", "10m") — only for sprint/throw-type exercises that have one; "" if none is given.
 - ps_contacts: the app totals plyometric ground contacts automatically as sets × reps, so this is NOT the total contact count — leave it null for the normal case (e.g. "Broad Jump x5" is 5 reps of 1 contact each; leave ps_contacts null and let sets × reps give 5). Only set it, for "plyometric" exercises alone, when the source makes clear that ONE rep is itself several ground contacts (e.g. "5 sets of 3 continuous hops" where each rep/set is 3 quick hops in a row) — in that case set it to the contacts-per-rep count (3 here), not the grand total. null for every non-plyometric exercise and for every ordinary single-contact-per-rep plyometric.

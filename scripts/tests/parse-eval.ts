@@ -65,6 +65,15 @@ const CASES: { input: string; checks: Check[] }[] = [
   { input: "Pallof press 3x10/side green band", checks: [["each side", (x) => first(x).each_side === true], ["Green band", (x) => first(x).target_load === "Green band"]] },
   { input: "Weighted pull ups 4x5 +10kg", checks: [["+10kg", (x) => lc(first(x).target_load) === "+10kg"], ["not bodyweight-only", (x) => first(x).is_bodyweight !== true]] },
   { input: "Back squat 5,5,3,3,1", checks: [["5 sets", (x) => first(x).sets === 5], ["reps 5/5/3/3/1", (x) => first(x).reps === "5/5/3/3/1"]] },
+  { input: "contrast: 1a back squat 4x3 @ 85%, 1b box jumps 4x3 off a 60cm box, 2a RDL 3x6 @ 100kg, 2b sled sprints 3x20m", checks: [
+    ["stays strength", (x) => first(x)._type === "strength"], ["4 exercises", (x) => x.length === 4],
+    ["squat is a lift", (x) => !has(x, "squat").ps && has(x, "squat").use_percent_1rm === true],
+    ["box jump P/S", (x) => has(x, "box").ps === true], ["box height tracked", (x) => (has(x, "box").ps_tracked_metrics ?? []).includes("box_height")],
+    ["box reps 3", (x) => has(x, "box").reps === "3"], ["box not a kg load", (x) => !/kg/i.test(has(x, "box").target_load ?? "")],
+    ["sled P/S", (x) => has(x, "sled").ps === true], ["sled time tracked", (x) => (has(x, "sled").ps_tracked_metrics ?? []).includes("time")],
+    ["RDL is a lift", (x) => !has(x, "rdl").ps && !has(x, "romanian").ps],
+  ] },
+  { input: "10m sprints 6 reps, pogo hops 3x10, broad jumps 3x3", checks: [["power_speed session", (x) => first(x)._type === "power_speed"]] },
   { input: "1a front squat 3x5 at 70-75%, 1b box jumps 3x3, 2 Nordic 3x4 bodyweight, 3a SL hip thrust 3x10 ES 3b side plank 3x30s", checks: [
     ["orders", (x) => x.map((e) => e.order).join(",") === "1A,1B,2,3A,3B"], ["% spread", (x) => eq(x[0]?.set_percents, ["70", "72.5", "75"])], ["SL hip thrust each side", (x) => x[3]?.each_side === true], ["SL hip thrust not matched to a bridge", (x) => /thrust/i.test(x[3]?.name) && !/bridge/i.test(x[3]?.name)], ["side plank each side", (x) => x[4]?.each_side === true],
   ] },
@@ -98,6 +107,7 @@ async function run(mode: "voice" | "notes", filter?: string) {
         ...e, ...p, order: normaliseOrder(e.order), sets: positiveInt(e.sets), pause: normalisePause(e.pause),
         each_side: !!e.each_side || !!lib?.each_side,
         is_bodyweight: p.is_bodyweight || (!p.use_percent_1rm && !p.use_rir && !p.completion_only && !!lib?.is_bodyweight),
+        _type: mode === "voice" ? raw.session_type : raw.sessions?.[0]?.type, // session type, for the contrast checks
       };
     });
     for (const [name, fn] of c.checks) {
@@ -141,6 +151,11 @@ const MODIFY: { input: string; checks: [string, (cs: any[]) => boolean][] }[] = 
     ["one add", (c) => c.filter((x) => x.action === "add").length === 1],
     ["each side", (c) => c.find((x) => x.action === "add")?.new_exercise?.each_side === true],
     ["RIR", (c) => { const ne = c.find((x) => x.action === "add")?.new_exercise ?? {}; return eq(normalisePrescription(ne, 3).set_rir, ["2", "2", "2"]); }],
+  ] },
+  { input: "add box jumps 3x3 after the squats as a contrast pair", checks: [
+    ["one add", (c) => c.filter((x) => x.action === "add").length === 1],
+    ["P/S", (c) => c.find((x) => x.action === "add")?.new_exercise?.ps === true],
+    ["box height", (c) => (c.find((x) => x.action === "add")?.new_exercise?.ps_tracked_metrics ?? []).includes("box_height")],
   ] },
   { input: "swap the bench for band assisted dips with a red band", checks: [["name dips", (c) => c.some((x) => x.field === "name" && /dip/i.test(x.new_value))], ["Red band", (c) => c.some((x) => x.field === "target_load" && x.new_value === "Red band")]] },
 ];

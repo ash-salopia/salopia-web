@@ -14,14 +14,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useState, useRef, useEffect } from "react";
-import { createClient } from "@/lib/supabase-browser";
-import { createSession } from "@/lib/data/sessions";
+import { createSession, addExercisesToSession } from "@/lib/data/sessions";
 import { listLibrary } from "@/lib/data/library";
 import { todayISO } from "@/lib/date-utils";
 import SessionReviewEditor, {
   enrichWithLibrary,
   sortByOrderLabel,
   prescriptionInput,
+  psInput,
   type ReviewSession,
 } from "@/components/SessionReviewEditor";
 import type { Session, SessionExercise, LibraryEntry } from "@/types";
@@ -243,6 +243,7 @@ export default function VoiceSessionModal({
         notes: e.notes, time: e.time, each_side: e.each_side, video_url: e.video_url,
         ...prescriptionInput(e),
         track_pause: !!e.pause, target_pause: e.pause && e.pause !== "yes" ? e.pause : "",
+        ...psInput(e),
       }));
 
     try {
@@ -254,20 +255,8 @@ export default function VoiceSessionModal({
         onCreated?.(session);
 
       } else if (mode === "add") {
-        const supabase = createClient();
-        const rows = exInputs.map((e, i) => ({
-          session_id: sessionId!, name: e.name, order: e.order, sets: e.sets,
-          reps: e.reps, time: e.time, rest: e.rest, target_load: e.target_load,
-          tempo: e.tempo, each_side: e.each_side, notes: e.notes,
-          ...prescriptionInput(e),
-          video_url: e.video_url, session_notes: "", progress: "" as const,
-          track_pause: !!e.track_pause, target_pause: e.track_pause ? e.target_pause : "",
-          progress_reminder: false, sort_order: exerciseCount + i,
-          log: Array.from({ length: e.sets }, () => ({ weight: "", done: false, reps: "" })),
-        }));
-        const { data: inserted, error: insertErr } = await supabase
-          .from("session_exercises").insert(rows).select();
-        if (insertErr) throw insertErr;
+        // Same insert path as every other build (P/S exercises included).
+        const inserted = await addExercisesToSession(sessionId!, exInputs);
         onAdded?.(inserted ?? []);
       }
     } catch (e) {

@@ -32,6 +32,8 @@ interface NewExercise {
   pause?: string;
   use_percent_1rm?: boolean; set_percents?: string[]; use_rir?: boolean; set_rir?: string[]; is_bodyweight?: boolean;
   track_velocity?: boolean; target_velocity?: string; is_primer?: boolean; completion_only?: boolean;
+  // A jump / sprint / sled added to a Strength session (0157).
+  ps?: boolean; ps_quality?: string; ps_tracked_metrics?: string[]; ps_distance?: string;
 }
 
 interface SessionChange {
@@ -343,6 +345,10 @@ export default function ModifySessionsModal({ upcomingSessions, onApplied, onClo
               is_bodyweight: ne.is_bodyweight, use_percent_1rm: ne.use_percent_1rm, set_percents: ne.set_percents,
               use_rir: ne.use_rir, set_rir: ne.set_rir, track_velocity: ne.track_velocity, target_velocity: ne.target_velocity,
               is_primer: ne.is_primer, completion_only: ne.completion_only,
+              ...(ne.ps ? {
+                is_power_speed: true, tempo: "", quality: ne.ps_quality || undefined,
+                tracked_metrics: ne.ps_tracked_metrics ?? [], distance: ne.ps_distance || undefined,
+              } : {}),
             }),
             sort_order: nextSortOrder,
           });

@@ -62,6 +62,7 @@ When action is "add", leave exercise_id/field/old_value/new_value as "" and inst
   "use_percent_1rm": false, "set_percents": [], "use_rir": false, "set_rir": [], "is_bodyweight": false,
   "track_velocity": false, "target_velocity": "", "is_primer": false, "completion_only": false
 }
+For a jump, sprint, sled or throw added to a strength session (e.g. "add box jumps 3x3 after the squats as a contrast", "superset sled sprints with the RDLs"), also include "ps": true, "ps_quality" ("acceleration" | "max_velocity" | "power" | "plyometric" | "cod" | "deceleration" | ""), "ps_tracked_metrics" (array of "load", "reps", "box_height", "time", "distance" (m), "distance_cm", "height", "velocity", "power", "rsi", "contact_time" - box jump ["reps","box_height"], sprint ["time"], sled ["load","time"], CMJ ["height"], broad jump ["distance_cm"]) and "ps_distance" ("20m" or "") - it then logs those instead of kg x reps. Give it an order label that pairs it with the lift (e.g. "1B" after "1A"). Leave these four out for lifts.
 (the shorthand above applies to new exercises too - "add SL RDL 3x8 EL @ 2 RIR" sets each_side and the RIR list; leave out any setting that's off)
 Note: fields inside new_exercise use their real types (sets is a number), unlike old_value/new_value
 which are always strings.

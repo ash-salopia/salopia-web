@@ -45,6 +45,9 @@ export interface ParsedExerciseWithMatch extends ParsedPrescription {
   // (jump/hop/bound), false for a plyometric exercise with no ground
   // contact (e.g. a med ball throw). true for everything else.
   ps_count_contacts?: boolean;
+  // A jump / sprint / sled / throw inside a Strength session (contrast
+  // pair, superset with a lift) - saved as a Power/Speed exercise (0157).
+  ps?: boolean;
 }
 
 export interface ParsedSession {
@@ -205,6 +208,7 @@ export async function POST(
       ps_contacts: typeof e.ps_contacts === "number" && e.ps_contacts > 0 ? e.ps_contacts : null,
       ps_tracked_metrics: Array.isArray(e.ps_tracked_metrics) ? e.ps_tracked_metrics.filter(isPSMetricKey) : [],
       ps_count_contacts: typeof e.ps_count_contacts === "boolean" ? e.ps_count_contacts : true,
+      ps: (e as any).ps === true,
     })),
   }));
 

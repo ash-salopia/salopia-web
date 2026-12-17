@@ -35,6 +35,7 @@ interface ParsedSessionFromAPI {
     ps_contacts?: number | null;
     ps_tracked_metrics?: string[];
     ps_count_contacts?: boolean;
+    ps?: boolean;
   }>;
   type?: string;       // detected session type
   date?: string;       // ISO date if AI detected a specific date in the notes
@@ -241,7 +242,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
           reps: e.reps,
           rest: e.rest,
           target_load: e.target_load,
-          tempo: e.tempo || "2-0-2",
+          tempo: e.ps ? e.tempo || "" : e.tempo || "2-0-2",
           notes: e.notes,        // clean notes — no [order] suffix
           time: e.time,
           each_side: e.each_side,
@@ -252,6 +253,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
           contacts: e.ps_contacts ?? undefined,
           tracked_metrics: e.ps_tracked_metrics,
           count_contacts: e.ps_count_contacts,
+          is_power_speed: !!e.ps,
           track_pause: !!e.pause, target_pause: e.pause && e.pause !== "yes" ? e.pause : "",
         }))
     );
@@ -309,7 +311,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
         const exInputs = sortByOrderLabel(s.exercises)
           .map((e) => ({
             name: e.name, order: e.order ?? "", sets: e.sets, reps: e.reps, rest: e.rest,
-            target_load: e.target_load, tempo: e.tempo || "2-0-2",
+            target_load: e.target_load, tempo: e.ps ? e.tempo || "" : e.tempo || "2-0-2",
             notes: e.notes,
             time: e.time, each_side: e.each_side, video_url: e.video_url,
             ...prescriptionInput(e),
@@ -318,6 +320,7 @@ export default function NotesSessionModal({ athleteId, sessionCount, onCreated, 
             contacts: e.ps_contacts ?? undefined,
             tracked_metrics: e.ps_tracked_metrics,
             count_contacts: e.ps_count_contacts,
+            is_power_speed: !!e.ps && s.type !== "power_speed",
           track_pause: !!e.pause, target_pause: e.pause && e.pause !== "yes" ? e.pause : "",
           }));
         const sessionType = (s.type ?? "strength") as any;

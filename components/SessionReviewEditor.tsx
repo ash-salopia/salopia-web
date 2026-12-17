@@ -58,6 +58,8 @@ export interface ReviewExercise {
   ps_contacts?: number | null;
   ps_tracked_metrics?: string[];
   ps_count_contacts?: boolean;
+  // Power/Speed exercise inside a Strength session (0157).
+  ps?: boolean;
 }
 
 export interface ReviewSession {
@@ -150,6 +152,7 @@ export function enrichWithLibrary(
       ps_contacts: e.ps_contacts ?? null,
       ps_tracked_metrics: Array.isArray(e.ps_tracked_metrics) ? e.ps_tracked_metrics : [],
       ps_count_contacts: e.ps_count_contacts ?? true,
+      ps: e.ps === true,
     };
   });
 }
@@ -1192,6 +1195,19 @@ export function prescriptionTags(ex: ReviewExercise): string[] {
 }
 
 /** The prescription fields to save with a reviewed exercise (createSession / addExercisesToSession). */
+/** A jump / sprint / sled in a Strength session (0157) - empty for everything else, so other saves are unchanged. */
+export function psInput(ex: Partial<ReviewExercise>) {
+  if (!ex.ps) return {};
+  return {
+    is_power_speed: true,
+    tempo: "",
+    quality: ex.ps_quality || undefined,
+    tracked_metrics: ex.ps_tracked_metrics ?? [],
+    distance: ex.ps_distance || undefined,
+    count_contacts: ex.ps_count_contacts ?? true,
+  };
+}
+
 export function prescriptionInput(ex: Partial<ReviewExercise>) {
   return {
     is_bodyweight: !!ex.is_bodyweight,

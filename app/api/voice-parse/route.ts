@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { guardAIRequest } from "@/lib/ai/usage-guard";
 import { AI_MODEL, callClaude } from "@/lib/ai/claude";
 import { buildSystem } from "@/lib/ai/voice-parse-prompt";
+import { QUALITY_META, isPSMetricKey } from "@/lib/ps-metrics";
 import { positiveInt, normaliseOrder, normalisePause, normalisePrescription, type ParsedPrescription } from "@/lib/ai/session-parse-rules";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -24,6 +25,11 @@ export interface ParsedExercise extends ParsedPrescription {
   time: string;
   each_side: boolean;
   pause?: string; // seconds, "yes" (paused, no length) or "" - ticks Pause (s) on save
+  // A jump / sprint / sled / throw in a Strength session (0157).
+  ps?: boolean;
+  ps_quality?: string;
+  ps_tracked_metrics?: string[];
+  ps_distance?: string;
 }
 
 interface ParseResponse {
@@ -113,6 +119,12 @@ export async function POST(req: NextRequest): Promise<NextResponse<ParseResponse
     time: e.time ?? "",
     each_side: !!e.each_side,
     pause: normalisePause((e as any).pause),
+    ...((e as any).ps === true ? {
+      ps: true,
+      ps_quality: typeof (e as any).ps_quality === "string" && (e as any).ps_quality in QUALITY_META ? (e as any).ps_quality : "",
+      ps_tracked_metrics: Array.isArray((e as any).ps_tracked_metrics) ? (e as any).ps_tracked_metrics.filter(isPSMetricKey) : [],
+      ps_distance: typeof (e as any).ps_distance === "string" ? (e as any).ps_distance : "",
+    } : {}),
   }));
 
   const updatedHistory: ConvMessage[] = [

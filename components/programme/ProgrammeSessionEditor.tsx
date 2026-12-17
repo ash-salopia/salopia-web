@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import ExerciseCard from "@/components/ExerciseCard";
+import PowerSpeedExerciseCard from "@/components/PowerSpeedExerciseCard";
+import { asPSExercise, isPSOnlyLibraryEntry, psPrescriptionPatch, toPSPatch, toStrengthPatch } from "@/lib/ps-convert";
 import HyroxCardioBuilder from "@/components/HyroxCardioBuilder";
 import SessionDefView from "@/components/SessionDefView";
 import { toPrescription } from "@/lib/prescription";
@@ -68,6 +70,15 @@ export default function ProgrammeSessionEditor({
     // log / session_id / sort_order are card plumbing, not prescription.
     const { log: _l, session_id: _s, sort_order: _o, ...rest } = patch as Record<string, unknown>;
     const current = exercises.find((e) => e.id === id);
+    // A Power/Speed-only library exercise (Box Jump, sled sprint) picked
+    // in a Strength session becomes a P/S exercise (0157).
+    if (typeof rest.name === "string" && current && !current.is_power_speed && session.type === "strength") {
+      const entry = library.find((l) => l.name.trim().toLowerCase() === (rest.name as string).trim().toLowerCase());
+      if (entry && isPSOnlyLibraryEntry(entry)) {
+        const { log: _pl, ...psRest } = toPSPatch({ sets: (rest.sets as number) ?? current.sets, reps: current.reps }, entry);
+        Object.assign(rest, psRest);
+      }
+    }
     if (current) {
       setRepsEdited((prev) => {
         const next = { ...prev };
@@ -122,6 +133,16 @@ export default function ProgrammeSessionEditor({
     setExercises([...exercises, ex]);
     setExpanded((prev) => new Set(prev).add(ex.id));
   };
+  const addPSExercise = () => {
+    setExercises([...exercises, { ...blankExercise(), reps: "5", tempo: "", is_power_speed: true, ps_tracked_metrics: [] } as PrescribedExercise]);
+  };
+  const switchKind = (ex: PrescribedExercise, toPS: boolean) => {
+    const entry = library.find((l) => l.name.trim().toLowerCase() === ex.name.trim().toLowerCase());
+    const { log: _l, ...patch } = toPS
+      ? toPSPatch(ex as unknown as SessionExercise, entry && isPSOnlyLibraryEntry(entry) ? entry : null)
+      : toStrengthPatch(ex as unknown as SessionExercise);
+    setExercises(exercises.map((e) => (e.id === ex.id ? ({ ...e, ...patch } as PrescribedExercise) : e)));
+  };
 
   const editable = session.type === "strength";
   const cardioLike = session.type === "hyrox" || session.type === "cardio";
@@ -168,9 +189,24 @@ export default function ProgrammeSessionEditor({
               <button style={s.ghost} onClick={() => dropSuggestion(sg.id)}>Keep</button>
             </div>
           ))}
-          {exercises.map((ex, i) => (
+          {exercises.map((ex, i) => ex.is_power_speed ? (
+            <PowerSpeedExerciseCard
+              key={ex.id}
+              prescribeOnly
+              exercise={asPSExercise(ex as unknown as Record<string, unknown>)}
+              library={library}
+              onChange={(u) => setExercises(exercises.map((e) => (e.id === ex.id ? ({ ...e, ...psPrescriptionPatch(u) } as PrescribedExercise) : e)))}
+              onDelete={() => setExercises(exercises.filter((e) => e.id !== ex.id))}
+              onSwitchToStrength={() => switchKind(ex, false)}
+              onMoveUp={i > 0 ? () => move(i, -1) : undefined}
+              onMoveDown={i < exercises.length - 1 ? () => move(i, 1) : undefined}
+              reorderIndex={i}
+              onReorderTo={(to) => moveTo(i, to)}
+            />
+          ) : (
             <ExerciseCard
               key={ex.id}
+              onSwitchToPS={() => switchKind(ex, true)}
               prescribeOnly
               exercise={asSessionExercise(ex, session.id, i)}
               library={library}
@@ -195,6 +231,7 @@ export default function ProgrammeSessionEditor({
           {!exercises.length && <div style={s.empty}>No exercises yet.</div>}
           <div style={{ display: "flex", gap: 8 }}>
             <button style={s.addBtn} onClick={addExercise}>+ Add exercise</button>
+            <button style={{ ...s.addBtn, color: "#A855F7" }} onClick={addPSExercise} title="A jump, sprint, sled or throw logged with box height, time, distance…">+ Power / speed</button>
             {exercises.length > 0 && (
               <button style={{ ...s.addBtn, flex: "0 0 auto", padding: "9px 14px" }} onClick={() => setExercises([...exercises, toPrescription(exercises[exercises.length - 1] as unknown as Record<string, unknown>)])}>
                 + Copy last
