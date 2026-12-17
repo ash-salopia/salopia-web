@@ -961,6 +961,27 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "contrast-training",
+    category: "sessions",
+    title: "Contrast pairs: jumps, sprints and sleds in a Strength session",
+    summary: "Put a box jump or sled sprint in the same superset or quad set as your lifts - each logs its own way.",
+    keywords: ["contrast", "complex", "french contrast", "potentiation", "quad set", "superset", "box jump", "box height", "sled", "sled sprint", "jump", "sprint", "power speed in strength", "mixed session", "pair"],
+    body: [
+      { type: "p", text: "A Strength session can hold Power/Speed exercises as well as lifts, so contrast pairs (Back Squat + Box Jump), complexes and quad sets (1A squat, 1B box jump, 1C RDL, 1D sled sprint) stay in one session, in order. Lifts log kg × reps; the jump, sprint or sled logs the metrics you pick - box height, reps, time, distance, height and so on." },
+      {
+        type: "steps",
+        items: [
+          "In the Strength session, tap **+ Add power / speed exercise**, or pick a Power/Speed library exercise (Box Jump, CMJ, sled sprint…) on any exercise - it switches over automatically, with its metrics set from the library.",
+          "Already typed it as a lift? Tap **⚡** on the exercise card to switch it to Power/Speed (and **kg** on a Power/Speed card to switch back). Switching clears anything already logged on it.",
+          "Use order labels (1A, 1B, 1C…) to pair them, exactly like a normal superset.",
+        ],
+      },
+      { type: "p", text: "The athlete app and **Live Group** show each exercise in its own style, in order. A sled sprint uses the sprint logger as usual, so the sled profile and Sprint Station keep working." },
+      { type: "p", text: "**Reports:** Power/Speed exercises count in Power/Speed progress (the athlete's Power/Speed page and the Training Report's trends), never in tonnage or estimated 1RM. Copying sessions, programmes, templates and \"update future occurrences\" keep them as Power/Speed." },
+      { type: "tip", text: "Build · Voice, Build · Notes and Modify understand it too: \"1a back squat 4x3 @ 85%, 1b box jumps 4x3, 2a RDL 3x6, 2b sled sprints 3x20m\" stays one Strength session with the jump and sled set up as Power/Speed. A session that's only sprints / jumps / plyos is still a Power/Speed session." },
+    ],
+  },
+  {
     id: "session-types-overview",
     category: "sessions",
     title: "The five session types",
