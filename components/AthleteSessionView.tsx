@@ -15,7 +15,8 @@ import PBCelebrationModal from "@/components/PBCelebrationModal";
 import SessionSummaryModal from "@/components/SessionSummaryModal";
 import RecoverySessionAthleteView from "@/components/recovery/RecoverySessionAthleteView";
 import HyroxCardioAthleteView from "@/components/HyroxCardioAthleteView";
-import PowerSpeedAthleteView from "@/components/PowerSpeedAthleteView";
+import PowerSpeedAthleteView, { ExerciseLog as PSExerciseLog } from "@/components/PowerSpeedAthleteView";
+import { isPSRow, type PSSetLog } from "@/lib/ps-metrics";
 import { RestTimerControl, useRestTimer } from "@/components/RestTimer";
 import SportSessionAthleteView from "@/components/sport/SportSessionAthleteView";
 import { saveWithRetry, usePendingSaveCount, useFailedSaveCount, clearFailedSaves } from "@/lib/save-queue";
@@ -205,6 +206,24 @@ export default function AthleteSessionView({
     if (!result.ok && !result.queued) {
       setError(result.error);
     }
+  };
+
+  // A Power/Speed exercise in a Strength session (0157) saves its whole
+  // PSSetLog[] through the same log route.
+  const handlePSLogSave = async (exerciseId: string, log: PSSetLog[]) => {
+    setSession((prev) => prev ? ({
+      ...prev,
+      exercises: prev.exercises?.map((e) => (e.id === exerciseId ? { ...e, log: log as any } : e)),
+    }) : prev);
+    setSaving(exerciseId);
+    setError("");
+    const result = await saveWithRetry(
+      `log:${session?.id}:${exerciseId}`,
+      "/api/athlete-link/log",
+      { token, sessionId: session?.id, exerciseId, log }
+    );
+    if (!result.ok && !result.queued) setError(result.error);
+    setSaving(null);
   };
 
   const handleUndoOptOut = async (exerciseId: string) => {
@@ -556,6 +575,22 @@ export default function AthleteSessionView({
       <div style={styles.exerciseListWrap}>
       <div style={{ ...styles.exerciseList, ...(locked ? styles.exerciseListLocked : {}) }}>
         {exercises.map((ex) => {
+          if (isPSRow(ex, session.type)) {
+            return (
+              <PSExerciseLog
+                key={ex.id}
+                ex={ex}
+                token={token}
+                sessionId={session.id}
+                saving={saving === ex.id}
+                onSave={(log) => handlePSLogSave(ex.id, log)}
+                onNotesChange={(notes) => handleExerciseNotesChange(ex.id, notes)}
+                onSaveNotes={(notes) => saveExerciseNotes(session.id, ex.id, notes)}
+                onSwapOrSkipDone={refetchSession}
+                rt={rt}
+              />
+            );
+          }
           const priorAnswer = priorProgress.get(ex.name.toLowerCase().trim());
           const allSetsDone = (ex.log ?? []).length > 0 && (ex.log ?? []).every((s) => s.done);
           return (

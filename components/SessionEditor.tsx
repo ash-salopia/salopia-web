@@ -47,7 +47,8 @@ import PowerSpeedSummaryBar from "@/components/PowerSpeedSummaryBar";
 import RecoverySessionEditor from "@/components/recovery/RecoverySessionEditor";
 import { saveRecoveryPreset } from "@/lib/data/recovery";
 import type { PSExercise, PSSetLog } from "@/components/PowerSpeedExerciseCard";
-import { resolveTrackedMetrics, normalizePSLog } from "@/lib/ps-metrics";
+import { resolveTrackedMetrics, normalizePSLog, isPSRow, buildPSLog } from "@/lib/ps-metrics";
+import { isPSOnlyLibraryEntry, toPSPatch, toStrengthPatch, psColumnMissing, PS_MIGRATION_HINT } from "@/lib/ps-convert";
 import SessionNotesBlock from "@/components/SessionNotesBlock";
 import SportSessionEditor from "@/components/sport/SportSessionEditor";
 const SessionCompareModal = dynamic(() => import("@/components/SessionCompareModal"), { ssr: false });
@@ -265,6 +266,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
     }>();
     if (session?.type !== "strength" || !session.exercises || !session.athlete_id) return map;
     for (const ex of session.exercises) {
+      if (isPSRow(ex, session.type)) continue; // P/S exercise in a strength session - no kg/reps signal
       const entry = findPreviousExerciseEntry(priorSessions, session.athlete_id, ex.name, session.date);
       const prevEx = entry?.exercise ?? null;
       const best = computeBestSetSignal(ex, prevEx);
@@ -522,6 +524,17 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
   };
 
   const handleEditExercise = async (exerciseId: string, patch: Partial<SessionExercise>) => {
+    // Picking a Power/Speed-only library exercise (Box Jump, CMJ, sled
+    // sprint) in a Strength session switches it to P/S logging (0157) -
+    // only while nothing's been logged against it yet.
+    if (patch.name && session?.type === "strength") {
+      const ex = session.exercises?.find((e) => e.id === exerciseId);
+      const entry = library.find((l) => l.name.trim().toLowerCase() === patch.name!.trim().toLowerCase());
+      const logged = (ex?.log ?? []).some((st: any) => st?.done || (st?.weight ?? "") !== "");
+      if (ex && !isPSRow(ex, session.type) && entry && isPSOnlyLibraryEntry(entry) && !logged) {
+        patch = { ...patch, ...toPSPatch({ sets: patch.sets ?? ex.sets, reps: ex.reps }, entry) };
+      }
+    }
     // The "order" field is always just a free-text label (A, 1A, 3,
     // whatever the coach wants) — it never triggers a reorder on its
     // own. Reordering is exclusively the ↑/↓ arrows (handleReorderExercise),
@@ -538,9 +551,9 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
         : prev
     );
     // Re-sync the per-set log length if `sets` changed
-    if (patch.sets != null) {
+    if (patch.sets != null && !patch.is_power_speed) {
       const ex = session?.exercises?.find((e) => e.id === exerciseId);
-      if (ex) {
+      if (ex && !isPSRow(ex, session?.type)) {
         const n = Math.max(1, patch.sets);
         const newLog = [...(ex.log || [])];
         while (newLog.length < n) newLog.push({ weight: "", done: false, reps: "" });
@@ -561,8 +574,47 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
     try {
       await updateExercise(exerciseId, patch);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not save exercise");
+      const msg = e instanceof Error ? e.message : "Could not save exercise";
+      setError(psColumnMissing(msg) ? PS_MIGRATION_HINT : msg);
     }
+  };
+
+  // Strength session (0157): switch one exercise between a kg x reps lift
+  // and Power/Speed logging (box height, time, distance…).
+  const handleSwitchExerciseKind = async (exerciseId: string, toPS: boolean) => {
+    const ex = session?.exercises?.find((e) => e.id === exerciseId);
+    if (!ex) return;
+    const logged = (ex.log ?? []).some((st: any) => st?.done);
+    if (logged && !confirm("Switching clears the sets logged on this exercise. Carry on?")) return;
+    const entry = library.find((l) => l.name.trim().toLowerCase() === ex.name.trim().toLowerCase()) ?? null;
+    const patch = toPS ? toPSPatch(ex, entry && isPSOnlyLibraryEntry(entry) ? entry : null) : toStrengthPatch(ex as any);
+    if (!toPS && ex.reps && !/\d/.test(String(ex.reps))) (patch as any).reps = "8-12";
+    await handleEditExercise(exerciseId, patch);
+  };
+
+  const handleAddPSExercise = async () => {
+    if (!session) return;
+    const supabase = createClient();
+    const { data, error: insertError } = await supabase
+      .from("session_exercises")
+      .insert({
+        session_id: sessionId,
+        name: "",
+        sets: 3,
+        reps: "5",
+        tempo: "",
+        is_power_speed: true,
+        ps_tracked_metrics: [],
+        sort_order: (session.exercises?.length ?? 0),
+        log: buildPSLog(3, 5),
+      })
+      .select()
+      .single();
+    if (insertError) {
+      setError(psColumnMissing(insertError.message) ? PS_MIGRATION_HINT : insertError.message);
+      return;
+    }
+    setSession((prev) => prev ? { ...prev, exercises: [...(prev.exercises ?? []), data] } : prev);
   };
 
   // Moves one exercise to a new 1-based position in the list and
@@ -1157,8 +1209,48 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
 
       {session.type === "strength" ? (
         <>
+          {exercises.some((ex) => isPSRow(ex, session.type)) && (
+            <PowerSpeedSummaryBar exercises={exercises.filter((ex) => isPSRow(ex, session.type)).map(toPSExercise)} />
+          )}
           <div style={styles.exerciseList}>
-            {exercises.map((ex, i) => (
+            {exercises.map((ex, i) => isPSRow(ex, session.type) ? (
+              <PowerSpeedExerciseCard
+                key={ex.id}
+                exercise={toPSExercise(ex)}
+                onChange={handlePSExerciseChange}
+                onDelete={() => handleRemoveExercise(ex.id)}
+                onSwitchToStrength={() => handleSwitchExerciseKind(ex.id, false)}
+                library={library}
+                sprintSettings={sprintSettings}
+                onMoveUp={i > 0 ? () => handleReorderExercise(ex.id, i) : undefined}
+                onMoveDown={i < exercises.length - 1 ? () => handleReorderExercise(ex.id, i + 2) : undefined}
+                reorderIndex={i}
+                onReorderTo={(to) => to !== i && handleReorderExercise(ex.id, to + 1)}
+                onDragStart={(e) => {
+                  draggedExerciseIndexRef.current = i;
+                  e.dataTransfer.setData("text/plain", String(i));
+                  e.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                  (e.currentTarget as HTMLElement).style.outline = "1px solid var(--accent)";
+                }}
+                onDragLeave={(e) => {
+                  (e.currentTarget as HTMLElement).style.outline = "none";
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  (e.currentTarget as HTMLElement).style.outline = "none";
+                  const fromIdx = draggedExerciseIndexRef.current;
+                  draggedExerciseIndexRef.current = null;
+                  if (fromIdx == null || fromIdx === i) return;
+                  const draggedId = exercises[fromIdx]?.id;
+                  if (!draggedId) return;
+                  handleReorderExercise(draggedId, i + 1);
+                }}
+              />
+            ) : (
               <ExerciseCard
                 key={ex.id}
                 exercise={ex}
@@ -1177,6 +1269,7 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
                 onReorderTo={(to) => to !== i && handleReorderExercise(ex.id, to + 1)}
                 otherStrengthSessions={otherSessions.filter((s) => s.type === "strength" && s.id !== sessionId)}
                 onMoveToSession={(targetSessionId) => handleMoveExercise(ex.id, targetSessionId)}
+                onSwitchToPS={() => handleSwitchExerciseKind(ex.id, true)}
                 progress={progressByExercise.get(ex.id) ?? null}
                 expanded={expandedExerciseIds.has(ex.id)}
                 onToggleExpand={() => toggleExerciseExpanded(ex.id)}
@@ -1210,9 +1303,18 @@ export default function SessionEditor({ athleteId, sessionId, onBack, onOpenSess
               />
             ))}
           </div>
-          <button style={styles.addExerciseBtn} onClick={handleAddExercise}>
-            + Add exercise
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button style={{ ...styles.addExerciseBtn, flex: 1 }} onClick={handleAddExercise}>
+              + Add exercise
+            </button>
+            <button
+              style={{ ...styles.addExerciseBtn, flex: 1, color: "#A855F7", borderColor: "#A855F755" }}
+              onClick={handleAddPSExercise}
+              title="A jump, sprint, sled or throw logged with box height, time, distance… - for contrast pairs and supersets"
+            >
+              + Add power / speed exercise
+            </button>
+          </div>
         </>
       ) : session.type === "power_speed" ? (
         <>

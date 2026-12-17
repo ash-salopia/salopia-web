@@ -57,10 +57,12 @@ interface Props {
   // Sprint settings (distances offered, unit) for the sprint-tracking
   // distance picker. Falls back to 5/10/20m.
   sprintSettings?: Pick<SprintSettings, "distances" | "distance_unit" | "distance_m"> | null;
+  // Only inside a Strength session (0157): turn back into a kg x reps lift.
+  onSwitchToStrength?: () => void;
 }
 
 export default function PowerSpeedExerciseCard({
-  exercise, onChange, onDelete, library = [], sprintSettings = null,
+  exercise, onChange, onDelete, library = [], sprintSettings = null, onSwitchToStrength,
   onMoveUp, onMoveDown, onDragStart, onDragOver, onDragLeave, onDrop, reorderIndex, onReorderTo,
 }: Props) {
   const [showCues, setShowCues] = useState(!!exercise.notes);
@@ -285,6 +287,9 @@ export default function PowerSpeedExerciseCard({
           </span>
         )}
 
+        {onSwitchToStrength && (
+          <button style={card.switchBtn} onClick={onSwitchToStrength} title="Log as a strength lift (kg × reps) instead">kg</button>
+        )}
         <button style={card.deleteBtn} onClick={() => { if (confirm(`Delete "${exercise.name || "this exercise"}"? This can't be undone.`)) onDelete(); }}>×</button>
       </div>
 
@@ -626,6 +631,7 @@ const card: Record<string, React.CSSProperties> = {
   sprintDistOn: { borderColor: "var(--accent)", color: "var(--accent)" },
   sprintSelect: { background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "4px 6px", fontSize: 12 },
   badge: { fontSize: 11, fontWeight: 700, borderRadius: 6, padding: "2px 7px", flexShrink: 0 },
+  switchBtn: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 6, fontSize: 11, fontWeight: 700, padding: "3px 7px", cursor: "pointer", flexShrink: 0 },
   deleteBtn: { background: "rgba(239, 68, 68, 0.1)", border: "1px solid #ef4444", color: "#ef4444", borderRadius: 8, width: 30, height: 30, padding: 0, fontSize: 17, fontWeight: 700, lineHeight: 1, cursor: "pointer", flexShrink: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },
   metricSummary: { background: "transparent", border: "none", color: "var(--text)", fontSize: 12, fontWeight: 700, cursor: "pointer", padding: "2px 0", textAlign: "left" as const },
   metricPicker: { display: "flex", flexWrap: "wrap" as const, gap: 5, marginTop: 6, padding: 8, background: "var(--ink)", borderRadius: 8 },

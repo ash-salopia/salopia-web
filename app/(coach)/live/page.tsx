@@ -18,11 +18,12 @@ import { sendLiveOp, useLiveQueueStatus, clearLiveFailed, type LiveOp } from "@/
 import { useLiveControl, describeDevice } from "@/lib/live-group/use-live-control";
 import { liveGroupLimits, athleteCapMessage, UPGRADE_HREF, type LiveGroupLimits } from "@/lib/billing/live-group-limits";
 import type { Athlete, Session, SessionType, SetLog, SessionExercise, LibraryEntry } from "@/types";
+import { isPSOnlyLibraryEntry, toPSPatch } from "@/lib/ps-convert";
 import {
   findPreviousExercise, formatPrevSets, computeBestSetSignal, computeTotalLoadSignal, progressionArrow,
 } from "@/lib/session-progress";
 import {
-  PS_METRIC_META, resolveTrackedMetrics, normalizePSLog, emptyPSSetLog, bestPSValue,
+  PS_METRIC_META, resolveTrackedMetrics, normalizePSLog, emptyPSSetLog, bestPSValue, isPSRow,
   type PSSetLog, type PSMetricKey,
 } from "@/lib/ps-metrics";
 import { repsForSet, looksTimed } from "@/lib/exercise-dose";
@@ -148,7 +149,9 @@ export default function LiveGroupPage() {
   const [editModal, setEditModal] = useState<{ sessionId: string; exercise: SessionExercise | null } | null>(null);
   const [library, setLibrary] = useState<LibraryEntry[]>([]);
   const [editNameDropdownOpen, setEditNameDropdownOpen] = useState(false);
-  const [editDraft, setEditDraft] = useState<{ name: string; sets: string; mode: "reps" | "time"; reps: string; time: string; rest: string; target_load: string }>({
+  // psEntry: a Power/Speed-only library exercise picked while adding to a
+  // Strength session - it's added as a P/S exercise (0157).
+  const [editDraft, setEditDraft] = useState<{ name: string; sets: string; mode: "reps" | "time"; reps: string; time: string; rest: string; target_load: string; psEntry?: LibraryEntry | null }>({
     name: "", sets: "", mode: "reps", reps: "", time: "", rest: "", target_load: "",
   });
   const [savingEdit, setSavingEdit] = useState(false);
@@ -653,6 +656,7 @@ export default function LiveGroupPage() {
       // plank -> time, anything else -> reps (never left on a stale mode).
       const timeMode = entry.time ? true : entry.reps ? false : looksTimed(entry.name);
       return {
+        psEntry: isPSOnlyLibraryEntry(entry) ? entry : null,
         name: entry.name,
         sets: entry.sets ? entry.sets : d.sets,
         mode: timeMode ? "time" : "reps",
@@ -672,6 +676,9 @@ export default function LiveGroupPage() {
     try {
       if (!editModal.exercise) {
         // Create mode - append a new exercise to this session.
+        const targetSess = sessions.find((x) => x.id === editModal.sessionId);
+        const ps = editDraft.psEntry && editDraft.psEntry.name === editDraft.name.trim() && targetSess?.type === "strength"
+          ? editDraft.psEntry : null;
         const r = await saveOp({ kind: "addExercise", sessionId: editModal.sessionId, exercise: {
           name: editDraft.name.trim(),
           sets: parseInt(editDraft.sets, 10) || 3,
@@ -679,6 +686,17 @@ export default function LiveGroupPage() {
           target_load: editDraft.target_load,
           reps: editDraft.mode === "reps" ? editDraft.reps : "",
           time: editDraft.mode === "time" ? editDraft.time : "",
+          ...(ps ? {
+            is_power_speed: true,
+            reps: (parseInt(editDraft.reps, 10) || 5).toString(),
+            time: "",
+            target_load: "",
+            quality: ps.default_ps_quality ?? undefined,
+            tracked_metrics: ((toPSPatch({ sets: 3, reps: editDraft.reps }, ps).ps_tracked_metrics as string[]) ?? []),
+            completion_only: !!ps.default_completion_only,
+            count_contacts: ps.default_count_contacts !== false,
+            sprint_kind: ps.default_sprint_kind ?? null,
+          } : {}),
         } });
         if (r.status === "failed") return;
         if (r.status === "saved") {
@@ -801,6 +819,161 @@ export default function LiveGroupPage() {
   const editNameMatches = editNameQuery
     ? library.filter((l) => exerciseMatchesQuery(l.name, editNameQuery)).slice(0, 8)
     : [];
+
+  // One Power/Speed exercise block - every exercise of a power_speed
+  // session, or a P/S exercise inside a Strength session (0157).
+  const renderPSExercise = (activeSess: Session, ex: SessionExercise) => {
+                    const isExpanded = expandedEx === ex.id;
+                    const tracked = resolveTrackedMetrics((ex as any).ps_tracked_metrics, (ex as any).tempo, (ex as any).intensity_label);
+                    const reps = parseInt(String(ex.reps ?? "")) || 4;
+                    const completionOnly = !!ex.completion_only;
+                    const log = normalizePSLog(ex.log, reps, tracked);
+                    const setMetrics = tracked.filter((k) => PS_METRIC_META[k].scope === "set");
+                    const repMetrics = tracked.filter((k) => PS_METRIC_META[k].scope === "rep");
+                    const doneSets = log.filter((l) => l.done).length;
+
+                    // "Last:" — best per tracked metric from the previous P/S
+                    // session with this exercise name.
+                    const prevEx = findPreviousExercise(sessions, activeAthlete.id, ex.name, activeSess.date);
+                    const prevBest = (() => {
+                      if (!prevEx || !tracked.length) return null;
+                      const pTracked = resolveTrackedMetrics((prevEx as any).ps_tracked_metrics, (prevEx as any).tempo, (prevEx as any).intensity_label);
+                      const pLog = normalizePSLog(prevEx.log, parseInt(String(prevEx.reps ?? "")) || 4, pTracked);
+                      const bits = tracked.map((key) => {
+                        const meta2 = PS_METRIC_META[key];
+                        const vals = pLog.filter((st) => st.done).map((st) => bestPSValue(st, key)).filter((v): v is number => v != null);
+                        if (!vals.length) return null;
+                        const b = meta2.lowerBetter ? Math.min(...vals) : Math.max(...vals);
+                        return `${meta2.short} ${b}${meta2.unit}`;
+                      }).filter(Boolean);
+                      return bits.length ? bits.join(" · ") : null;
+                    })();
+
+                    const setPSDone = (si: number, done: boolean) =>
+                      savePSLog(activeSess.id, ex.id, log.map((st, i) => (i === si ? { ...st, done } : st)));
+                    const setSM = (si: number, key: PSMetricKey, v: string) =>
+                      savePSLog(activeSess.id, ex.id, log.map((st, i) => {
+                        if (i !== si) return st;
+                        const u = { ...st, set_metrics: { ...st.set_metrics, [key]: v } };
+                        return { ...u, done: psAnyLogged(u) || st.done };
+                      }));
+                    const setRM = (si: number, ri: number, key: PSMetricKey, v: string) =>
+                      savePSLog(activeSess.id, ex.id, log.map((st, i) => {
+                        if (i !== si) return st;
+                        const rm = st.rep_metrics.map((r, idx) => (idx === ri ? { ...r, [key]: v } : r));
+                        const u = { ...st, rep_metrics: rm };
+                        return { ...u, done: psAnyLogged(u) || st.done };
+                      }));
+
+                    return (
+                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
+                        <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
+                          <span style={s.exOrder}>{ex.order || "-"}</span>
+                          <div style={s.exMeta}>
+                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
+                            <span style={s.exPrescription}>
+                              {ex.sets}×{reps}{(ex as any).distance ? ` · ${(ex as any).distance}` : ""}
+                              {!completionOnly && tracked.length ? ` · ${tracked.map((k) => PS_METRIC_META[k].short).join(" / ")}` : ""}
+                              {completionOnly ? " · completion" : ""}
+                            </span>
+                            {prevBest && <span style={s.exPrevLine}>Last: {prevBest}</span>}
+                          </div>
+                          <div style={{ ...s.exRight, ...(isMobile ? s.exRightMobile : {}) }}>
+                            <div style={s.dotsRow}>
+                              <div style={s.dots}>
+                                {log.map((set, si) => (
+                                  <button key={si} title={`Set ${si + 1}`}
+                                    onClick={(e) => { e.stopPropagation(); setPSDone(si, !set.done); }}
+                                    style={{ ...s.dot, ...(set.done ? s.dotOn : {}) }} />
+                                ))}
+                              </div>
+                              <span style={s.setCount}>{doneSets}/{log.length}</span>
+                              {!isMobile && <span style={s.chevron}>{isExpanded ? "▴" : "▾"}</span>}
+                            </div>
+                            <div style={s.thumbRow} onClick={(e) => e.stopPropagation()}>
+                              <button title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
+                                onClick={() => openExerciseNote(activeSess.id, ex)}
+                                style={{ ...s.exNoteBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}><Icon name="file-text" size={13} />Note</button>
+                              <button title="Athlete could progress this next time"
+                                onClick={() => handleSetProgress(activeSess.id, ex.id, "yes")}
+                                style={{ ...s.thumbBtn, ...(ex.progress === "yes" ? s.thumbBtnYes : {}) }}>👍</button>
+                              <button title="Not ready to progress this yet"
+                                onClick={() => handleSetProgress(activeSess.id, ex.id, "no")}
+                                style={{ ...s.thumbBtn, ...(ex.progress === "no" ? s.thumbBtnNo : {}) }}>👎</button>
+                              {isMobile && <span style={s.chevron}>{isExpanded ? "▴" : "▾"}</span>}
+                            </div>
+                          </div>
+                        </div>
+
+                        {isExpanded && (
+                          <div style={s.setEditor}>
+                            {log.map((set, si) => (
+                              <div key={si} style={s.psSetBlock}>
+                                <div style={s.psSetHead}>
+                                  <span style={s.setNum}>Set {si + 1}</span>
+                                  <button onClick={() => setPSDone(si, !set.done)}
+                                    style={{ ...s.psDoneBtn, ...(set.done ? s.doneBtnOn : {}) }}>
+                                    {set.done ? "✓" : "○"}
+                                  </button>
+                                </div>
+                                {!completionOnly && setMetrics.length > 0 && (
+                                  <div style={s.psBoxRow}>
+                                    {setMetrics.map((key) => (
+                                      <label key={key} style={s.psBox}>
+                                        <span style={s.psBoxLabel}>{PS_METRIC_META[key].label}{PS_METRIC_META[key].unit ? ` (${PS_METRIC_META[key].unit})` : ""}</span>
+                                        <input
+                                          key={`sm-${ex.id}-${si}-${key}-${set.set_metrics[key] ?? ""}`}
+                                          defaultValue={set.set_metrics[key] ?? ""}
+                                          inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
+                                          style={s.setInput}
+                                          onBlur={(e) => { if (e.target.value !== (set.set_metrics[key] ?? "")) setSM(si, key, e.target.value); }}
+                                        />
+                                      </label>
+                                    ))}
+                                  </div>
+                                )}
+                                {!completionOnly && repMetrics.length > 0 && (
+                                  Array.from({ length: Math.max(1, set.rep_metrics.length) }).map((_, ri) => (
+                                    <div key={ri} style={s.psRepRow}>
+                                      <span style={s.repLabelPS}>R{ri + 1}</span>
+                                      {repMetrics.map((key) => (
+                                        <label key={key} style={s.psRepBox}>
+                                          <input
+                                            key={`rm-${ex.id}-${si}-${ri}-${key}-${set.rep_metrics[ri]?.[key] ?? ""}`}
+                                            defaultValue={set.rep_metrics[ri]?.[key] ?? ""}
+                                            inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
+                                            style={s.setInput}
+                                            onBlur={(e) => { if (e.target.value !== (set.rep_metrics[ri]?.[key] ?? "")) setRM(si, ri, key, e.target.value); }}
+                                          />
+                                          <span style={s.psRepUnit}>{PS_METRIC_META[key].short}</span>
+                                        </label>
+                                      ))}
+                                    </div>
+                                  ))
+                                )}
+                              </div>
+                            ))}
+                            {(() => {
+                              const last = log[log.length - 1];
+                              const canRemove = log.length > 1 && !!last && !last.done && !psSetHasData(last);
+                              return (
+                                <div style={s.addRemoveRow}>
+                                  <button onClick={() => handlePSAddSet(activeSess.id, ex.id, log, reps)} style={s.addSetBtn} title="Add another set">
+                                    <span style={s.addSetPlus}>＋</span> Add set
+                                  </button>
+                                  {canRemove && (
+                                    <button onClick={() => handlePSRemoveLastSet(activeSess.id, ex.id, log)} style={s.removeSetBtn} title="Remove the empty last set">
+                                      − Remove
+                                    </button>
+                                  )}
+                                </div>
+                              );
+                            })()}
+                          </div>
+                        )}
+                      </div>
+                    );
+  };
 
   return (
     <div style={s.page}>
@@ -1022,6 +1195,7 @@ export default function LiveGroupPage() {
                     <div style={s.noEx}>No exercises in this session yet.</div>
                   )}
                   {(activeSess.exercises ?? []).map((ex, i) => {
+                    if (isPSRow(ex, activeSess.type)) return renderPSExercise(activeSess, ex);
                     const isExpanded = expandedEx === ex.id;
                     const doneSets  = (ex.log ?? []).filter((l) => l.done).length;
                     const totalSets = ex.log?.length ?? 0;
@@ -1418,158 +1592,7 @@ export default function LiveGroupPage() {
                   {(activeSess.exercises ?? []).length === 0 && (
                     <div style={s.noEx}>No exercises in this session yet.</div>
                   )}
-                  {(activeSess.exercises ?? []).map((ex) => {
-                    const isExpanded = expandedEx === ex.id;
-                    const tracked = resolveTrackedMetrics((ex as any).ps_tracked_metrics, (ex as any).tempo, (ex as any).intensity_label);
-                    const reps = parseInt(String(ex.reps ?? "")) || 4;
-                    const completionOnly = !!ex.completion_only;
-                    const log = normalizePSLog(ex.log, reps, tracked);
-                    const setMetrics = tracked.filter((k) => PS_METRIC_META[k].scope === "set");
-                    const repMetrics = tracked.filter((k) => PS_METRIC_META[k].scope === "rep");
-                    const doneSets = log.filter((l) => l.done).length;
-
-                    // "Last:" — best per tracked metric from the previous P/S
-                    // session with this exercise name.
-                    const prevEx = findPreviousExercise(sessions, activeAthlete.id, ex.name, activeSess.date);
-                    const prevBest = (() => {
-                      if (!prevEx || !tracked.length) return null;
-                      const pTracked = resolveTrackedMetrics((prevEx as any).ps_tracked_metrics, (prevEx as any).tempo, (prevEx as any).intensity_label);
-                      const pLog = normalizePSLog(prevEx.log, parseInt(String(prevEx.reps ?? "")) || 4, pTracked);
-                      const bits = tracked.map((key) => {
-                        const meta2 = PS_METRIC_META[key];
-                        const vals = pLog.filter((st) => st.done).map((st) => bestPSValue(st, key)).filter((v): v is number => v != null);
-                        if (!vals.length) return null;
-                        const b = meta2.lowerBetter ? Math.min(...vals) : Math.max(...vals);
-                        return `${meta2.short} ${b}${meta2.unit}`;
-                      }).filter(Boolean);
-                      return bits.length ? bits.join(" · ") : null;
-                    })();
-
-                    const setPSDone = (si: number, done: boolean) =>
-                      savePSLog(activeSess.id, ex.id, log.map((st, i) => (i === si ? { ...st, done } : st)));
-                    const setSM = (si: number, key: PSMetricKey, v: string) =>
-                      savePSLog(activeSess.id, ex.id, log.map((st, i) => {
-                        if (i !== si) return st;
-                        const u = { ...st, set_metrics: { ...st.set_metrics, [key]: v } };
-                        return { ...u, done: psAnyLogged(u) || st.done };
-                      }));
-                    const setRM = (si: number, ri: number, key: PSMetricKey, v: string) =>
-                      savePSLog(activeSess.id, ex.id, log.map((st, i) => {
-                        if (i !== si) return st;
-                        const rm = st.rep_metrics.map((r, idx) => (idx === ri ? { ...r, [key]: v } : r));
-                        const u = { ...st, rep_metrics: rm };
-                        return { ...u, done: psAnyLogged(u) || st.done };
-                      }));
-
-                    return (
-                      <div key={ex.id} style={{ ...s.exBlock, ...(isExpanded ? s.exBlockActive : {}) }}>
-                        <div style={{ ...s.exRow, ...(isMobile ? s.exRowMobile : {}) }} onClick={() => setExpandedEx(isExpanded ? null : ex.id)}>
-                          <span style={s.exOrder}>{ex.order || "-"}</span>
-                          <div style={s.exMeta}>
-                            <span style={{ ...s.exName, ...(isMobile ? s.exNameMobile : {}), ...(isExpanded ? s.exNameActive : {}) }}>{ex.name || "-"}</span>
-                            <span style={s.exPrescription}>
-                              {ex.sets}×{reps}{(ex as any).distance ? ` · ${(ex as any).distance}` : ""}
-                              {!completionOnly && tracked.length ? ` · ${tracked.map((k) => PS_METRIC_META[k].short).join(" / ")}` : ""}
-                              {completionOnly ? " · completion" : ""}
-                            </span>
-                            {prevBest && <span style={s.exPrevLine}>Last: {prevBest}</span>}
-                          </div>
-                          <div style={{ ...s.exRight, ...(isMobile ? s.exRightMobile : {}) }}>
-                            <div style={s.dotsRow}>
-                              <div style={s.dots}>
-                                {log.map((set, si) => (
-                                  <button key={si} title={`Set ${si + 1}`}
-                                    onClick={(e) => { e.stopPropagation(); setPSDone(si, !set.done); }}
-                                    style={{ ...s.dot, ...(set.done ? s.dotOn : {}) }} />
-                                ))}
-                              </div>
-                              <span style={s.setCount}>{doneSets}/{log.length}</span>
-                              {!isMobile && <span style={s.chevron}>{isExpanded ? "▴" : "▾"}</span>}
-                            </div>
-                            <div style={s.thumbRow} onClick={(e) => e.stopPropagation()}>
-                              <button title={ex.notes?.trim() ? "Edit exercise note" : "Add exercise note"}
-                                onClick={() => openExerciseNote(activeSess.id, ex)}
-                                style={{ ...s.exNoteBtn, ...(ex.notes?.trim() ? s.thumbBtnNoted : {}) }}><Icon name="file-text" size={13} />Note</button>
-                              <button title="Athlete could progress this next time"
-                                onClick={() => handleSetProgress(activeSess.id, ex.id, "yes")}
-                                style={{ ...s.thumbBtn, ...(ex.progress === "yes" ? s.thumbBtnYes : {}) }}>👍</button>
-                              <button title="Not ready to progress this yet"
-                                onClick={() => handleSetProgress(activeSess.id, ex.id, "no")}
-                                style={{ ...s.thumbBtn, ...(ex.progress === "no" ? s.thumbBtnNo : {}) }}>👎</button>
-                              {isMobile && <span style={s.chevron}>{isExpanded ? "▴" : "▾"}</span>}
-                            </div>
-                          </div>
-                        </div>
-
-                        {isExpanded && (
-                          <div style={s.setEditor}>
-                            {log.map((set, si) => (
-                              <div key={si} style={s.psSetBlock}>
-                                <div style={s.psSetHead}>
-                                  <span style={s.setNum}>Set {si + 1}</span>
-                                  <button onClick={() => setPSDone(si, !set.done)}
-                                    style={{ ...s.psDoneBtn, ...(set.done ? s.doneBtnOn : {}) }}>
-                                    {set.done ? "✓" : "○"}
-                                  </button>
-                                </div>
-                                {!completionOnly && setMetrics.length > 0 && (
-                                  <div style={s.psBoxRow}>
-                                    {setMetrics.map((key) => (
-                                      <label key={key} style={s.psBox}>
-                                        <span style={s.psBoxLabel}>{PS_METRIC_META[key].label}{PS_METRIC_META[key].unit ? ` (${PS_METRIC_META[key].unit})` : ""}</span>
-                                        <input
-                                          key={`sm-${ex.id}-${si}-${key}-${set.set_metrics[key] ?? ""}`}
-                                          defaultValue={set.set_metrics[key] ?? ""}
-                                          inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
-                                          style={s.setInput}
-                                          onBlur={(e) => { if (e.target.value !== (set.set_metrics[key] ?? "")) setSM(si, key, e.target.value); }}
-                                        />
-                                      </label>
-                                    ))}
-                                  </div>
-                                )}
-                                {!completionOnly && repMetrics.length > 0 && (
-                                  Array.from({ length: Math.max(1, set.rep_metrics.length) }).map((_, ri) => (
-                                    <div key={ri} style={s.psRepRow}>
-                                      <span style={s.repLabelPS}>R{ri + 1}</span>
-                                      {repMetrics.map((key) => (
-                                        <label key={key} style={s.psRepBox}>
-                                          <input
-                                            key={`rm-${ex.id}-${si}-${ri}-${key}-${set.rep_metrics[ri]?.[key] ?? ""}`}
-                                            defaultValue={set.rep_metrics[ri]?.[key] ?? ""}
-                                            inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
-                                            style={s.setInput}
-                                            onBlur={(e) => { if (e.target.value !== (set.rep_metrics[ri]?.[key] ?? "")) setRM(si, ri, key, e.target.value); }}
-                                          />
-                                          <span style={s.psRepUnit}>{PS_METRIC_META[key].short}</span>
-                                        </label>
-                                      ))}
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-                            ))}
-                            {(() => {
-                              const last = log[log.length - 1];
-                              const canRemove = log.length > 1 && !!last && !last.done && !psSetHasData(last);
-                              return (
-                                <div style={s.addRemoveRow}>
-                                  <button onClick={() => handlePSAddSet(activeSess.id, ex.id, log, reps)} style={s.addSetBtn} title="Add another set">
-                                    <span style={s.addSetPlus}>＋</span> Add set
-                                  </button>
-                                  {canRemove && (
-                                    <button onClick={() => handlePSRemoveLastSet(activeSess.id, ex.id, log)} style={s.removeSetBtn} title="Remove the empty last set">
-                                      − Remove
-                                    </button>
-                                  )}
-                                </div>
-                              );
-                            })()}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {(activeSess.exercises ?? []).map((ex) => renderPSExercise(activeSess, ex))}
                 </div>
               )}
 

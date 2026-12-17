@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAthleteByShareToken, getOrgSettingsForAthlete } from "@/lib/data/athlete-share-link";
 import { createServiceRoleClient } from "@/lib/supabase-service";
-import { resolveTrackedMetrics, normalizePSLog, bestPSValue, PS_METRIC_META, type PSMetricKey } from "@/lib/ps-metrics";
+import { isPSRow, resolveTrackedMetrics, normalizePSLog, bestPSValue, PS_METRIC_META, type PSMetricKey } from "@/lib/ps-metrics";
 
 // GET /api/athlete-link/exercise-history?token=...&exercise_name=...
 // Returns this athlete's logged sets for a given exercise across all sessions,
@@ -38,7 +38,7 @@ export async function GET(req: NextRequest) {
   const { data: exercises, error } = sessionIds.length
     ? await supabase
         .from("session_exercises")
-        .select("session_id, log, reps, ps_tracked_metrics, tempo, intensity_label")
+        .select("*") // * so is_power_speed (0157) comes back only where the column exists
         .in("session_id", sessionIds)
         .ilike("name", exerciseName)
     : { data: [], error: null };
@@ -86,7 +86,7 @@ export async function GET(req: NextRequest) {
   const history = (exercises ?? [])
     .map((e: any) => {
       const date = sessionDateById.get(e.session_id);
-      const isPS = sessionTypeById.get(e.session_id) === "power_speed";
+      const isPS = isPSRow(e, sessionTypeById.get(e.session_id));
 
       if (isPS) {
         const tracked = resolveTrackedMetrics(e.ps_tracked_metrics, e.tempo, e.intensity_label);

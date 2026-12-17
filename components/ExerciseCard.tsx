@@ -40,6 +40,9 @@ interface Props {
   // move, not a copy, so any logged sets/weights on it carry over.
   otherStrengthSessions?: { id: string; name: string; date: string }[];
   onMoveToSession?: (targetSessionId: string) => void;
+  // Strength sessions (0157): turn this into a Power/Speed exercise (box
+  // jump, sprint, throw) logged with P/S metrics, e.g. for contrast pairs.
+  onSwitchToPS?: () => void;
   // Collapsed ("zoomed out") vs expanded card state, owned by the
   // parent (session page) rather than local - lets the page decide a
   // sensible default (collapsed for existing exercises, expanded for
@@ -121,6 +124,7 @@ export default function ExerciseCard({
   onMoveDown,
   otherStrengthSessions = [],
   onMoveToSession,
+  onSwitchToPS,
   expanded = true,
   onToggleExpand,
   onDragStart,
@@ -454,6 +458,15 @@ export default function ExerciseCard({
           <span style={styles.optedOutBadge} title="Athlete opted out of this exercise for this session">
             ⏭ skipped
           </span>
+        )}
+        {onSwitchToPS && (
+          <button
+            style={styles.historyBtn}
+            onClick={(e) => { e.stopPropagation(); onSwitchToPS(); }}
+            title="Log as Power / Speed instead - box height, time, distance, height… (for jumps, sprints, throws in a contrast pair or superset)"
+          >
+            ⚡
+          </button>
         )}
         {onMoveToSession && otherStrengthSessions.length > 0 && (
           <button

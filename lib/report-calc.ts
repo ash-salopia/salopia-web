@@ -6,7 +6,7 @@
 import type { Session } from "@/types";
 import { METRIC_ORDER, METRIC_META, parseMetricNumber, distanceToKm, type MetricKey, type MetricValues } from "@/lib/cardio-metrics";
 import { estimateOneRMFromPoint } from "@/lib/velocity-profile";
-import { PS_METRIC_META, resolveTrackedMetrics, normalizePSLog, bestPSValue } from "@/lib/ps-metrics";
+import { PS_METRIC_META, resolveTrackedMetrics, normalizePSLog, bestPSValue, isPSRow } from "@/lib/ps-metrics";
 
 export interface ReportRow {
   date: string;
@@ -708,6 +708,7 @@ function collectPowerSpeed(powerSpeedSessions: Session[]): { exMap: PowerSpeedMa
     if (sess.is_primer) continue;
     for (const ex of sess.exercises ?? []) {
       if (!ex.name || ex.is_primer || (ex as any).completion_only) continue;
+      if (!isPSRow(ex, sess.type)) continue; // a lift in a mixed Strength session
       const tracked = resolveTrackedMetrics((ex as any).ps_tracked_metrics, (ex as any).tempo, (ex as any).intensity_label);
       if (!tracked.length) continue;
       const log = normalizePSLog(ex.log, parseInt(String(ex.reps ?? "")) || 4, tracked);
@@ -826,9 +827,11 @@ export function computeReport(allSessions: Session[], velocityProfiles: Velocity
     .filter((s) => s.type === "cardio")
     .filter((s) => (s as any).cardio_config);
 
+  // Power/Speed sessions, plus Strength sessions holding a P/S exercise
+  // (contrast pairs, 0157) - collectPowerSpeed only reads the P/S rows.
   const powerSpeedSessions = allSessions
-    .filter((s) => s.type === "power_speed")
-    .filter((s) => (s.exercises ?? []).some((e) => (e.log ?? []).some((l) => l.done)));
+    .filter((s) => s.type === "power_speed" || (s.exercises ?? []).some((e) => isPSRow(e, s.type)))
+    .filter((s) => (s.exercises ?? []).some((e) => isPSRow(e, s.type) && (e.log ?? []).some((l) => l.done)));
 
   const { entries: rpeEntries, weekly: rpeWeekly } = collectRPE(allSessions);
   const { entries: trainingLoadEntries, weekly: trainingLoadWeekly } = collectTrainingLoad([

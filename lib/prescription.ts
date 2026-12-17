@@ -19,7 +19,7 @@ export const PRESCRIPTION_KEYS = [
   "distance", "height", "contacts", "intensity_label", "rest_seconds", "complex_group", "complex_group_rest",
   "rpe", "percent_1rm", "alternative_names", "is_bodyweight", "use_percent_1rm", "set_percents", "is_primer",
   "completion_only", "track_velocity", "target_velocity", "track_pause", "target_pause",
-  "ps_tracked_metrics", "count_contacts", "use_rir", "set_rir", "sprint_kind",
+  "ps_tracked_metrics", "count_contacts", "use_rir", "set_rir", "sprint_kind", "is_power_speed",
 ] as const;
 
 // Home Programme-only fields (0058) - kept when copying between
@@ -33,7 +33,11 @@ function pick(src: Source, keys: readonly string[]): Record<string, unknown> {
   for (const k of keys) {
     const v = src[k];
     // Skip null/undefined so a NOT NULL column falls back to its default.
-    if (v !== undefined && v !== null) out[k] = Array.isArray(v) ? [...v] : v;
+    if (v === undefined || v === null) continue;
+    // Only sent when true: false is the column default, and leaving it out
+    // keeps copies working on a database without migration 0157.
+    if (k === "is_power_speed" && v !== true) continue;
+    out[k] = Array.isArray(v) ? [...v] : v;
   }
   return out;
 }

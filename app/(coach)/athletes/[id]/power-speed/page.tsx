@@ -127,6 +127,21 @@ export default function PowerSpeedDashboard() {
         }));
       }
 
+      // Power/Speed exercises inside Strength sessions (contrast pairs,
+      // 0157). Errors are ignored so the page still works before the
+      // migration is run.
+      {
+        const { data: mixed } = await supabase
+          .from("session_exercises")
+          .select("*, sessions!inner(date, athlete_id, type)")
+          .eq("sessions.athlete_id", athleteId)
+          .neq("sessions.type", "power_speed")
+          .eq("is_power_speed", true);
+        for (const e of (mixed ?? []) as any[]) {
+          exercises.push({ ...e, sessions: { date: e.sessions?.date ?? "" } });
+        }
+      }
+
       // Unresisted sprints logged attempt by attempt (Sprint Station, the
       // athlete's sprint logger, formal sled tests) - the same records the
       // sled profile uses as its unresisted baseline. Valid + competent only.

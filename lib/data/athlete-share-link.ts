@@ -251,7 +251,7 @@ export async function swapAthleteExercise(
   const supabase = createServiceRoleClient();
   const { data: exercise, error: lookupError } = await supabase
     .from("session_exercises")
-    .select("id, name, sets, swapped_from, sessions!inner(id, athlete_id, type)")
+    .select("*, sessions!inner(id, athlete_id, type)")
     .eq("id", exerciseId)
     .eq("session_id", sessionId)
     .single();
@@ -283,12 +283,16 @@ export async function swapAthleteExercise(
   // now; reusing the old exercise's PS config against a new name, or
   // resetting its log to the strength weight/reps/done shape instead of
   // PSSetLog, would silently corrupt the swapped-to exercise).
-  if (sessionRecord?.type === "power_speed") {
+  // `*` above so is_power_speed (0157) is read only where the column exists.
+  const psInStrength = !!(exercise as any).is_power_speed;
+  if (sessionRecord?.type === "power_speed" || psInStrength) {
     patch.log = Array.from({ length: exercise.sets ?? 3 }, () => ({
       done: false, set_metrics: {}, rep_metrics: [], single_value: false, rpe: "", pain: "", set_notes: "",
     }));
     patch.intensity_label = null;
-    patch.ps_tracked_metrics = null;
+    // [] not null for a P/S exercise in a Strength session: it stays a
+    // P/S exercise (is_power_speed untouched), just with no metrics preset.
+    patch.ps_tracked_metrics = psInStrength ? [] : null;
     patch.distance = null;
     patch.contacts = null;
     patch.count_contacts = true;

@@ -172,7 +172,9 @@ export default function PowerSpeedAthleteView({
   );
 }
 
-function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSaveNotes, onSwapOrSkipDone, rt }: {
+// Also used for a Power/Speed exercise inside a Strength session (0157),
+// rendered by AthleteSessionView alongside the kg x reps lifts.
+export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSaveNotes, onSwapOrSkipDone, rt }: {
   ex: any;
   token: string;
   sessionId: string;

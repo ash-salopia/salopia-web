@@ -1,4 +1,5 @@
 import { toExerciseRow } from "@/lib/prescription";
+import { buildPSLog } from "@/lib/ps-metrics";
 import { createClient } from "@/lib/supabase-browser";
 import { todayISO, addDaysISO } from "@/lib/date-utils";
 import type { Session, SessionExercise, SessionType, SetLog } from "@/types";
@@ -260,6 +261,10 @@ export interface NewExerciseInput {
   // genuinely are ground contacts; only false for a movement like a med
   // ball throw that has no landing impact.
   count_contacts?: boolean;
+  // A Power/Speed exercise inside a Strength session (0157) - a box jump
+  // or sled sprint in a contrast pair. Logs P/S metrics, not kg x reps.
+  is_power_speed?: boolean;
+  sprint_kind?: import("@/lib/sprint").SprintKind | null;
 }
 
 // Default new-exercise prescription, overridable per call (0110: 3x8-12
@@ -304,7 +309,23 @@ export function exerciseDefaults(over: NewExerciseInput) {
     set_rir: over.use_rir ? over.set_rir ?? [] : [],
     track_velocity: !!over.track_velocity,
     target_velocity: over.track_velocity ? over.target_velocity ?? "" : "",
+    // Only when set, so builds keep working on a database without 0157 /
+    // 0143 (see withPSFlagOnEveryRow for multi-row inserts).
+    ...(over.is_power_speed ? {
+      is_power_speed: true,
+      tempo: over.tempo ?? "",
+      log: buildPSLog(sets, parseInt(String(over.reps ?? ""), 10) || 5) as unknown as SetLog[],
+    } : {}),
+    ...(over.sprint_kind ? { sprint_kind: over.sprint_kind } : {}),
   };
+}
+
+// PostgREST fills a key missing from some rows of a multi-row insert with
+// null, which a NOT NULL column rejects - so once any row is a P/S
+// exercise, every row says true/false explicitly.
+function withPSFlagOnEveryRow<T extends Record<string, unknown>>(rows: T[]): T[] {
+  if (!rows.some((r) => "is_power_speed" in r)) return rows;
+  return rows.map((r) => ({ ...r, is_power_speed: !!r.is_power_speed }));
 }
 
 export async function createSession(
@@ -366,11 +387,11 @@ export async function createSession(
     return { ...session, exercises: [] };
   }
 
-  const rows = exercises.map((e, i) => ({
+  const rows = withPSFlagOnEveryRow(exercises.map((e, i) => ({
     session_id: session.id,
     ...exerciseDefaults(e),
     sort_order: i,
-  }));
+  })));
 
   const { data: insertedExercises, error: exError } = await supabase
     .from("session_exercises")
@@ -401,11 +422,11 @@ export async function addExercisesToSession(
 
   const startOrder = ((existing?.[0] as any)?.sort_order ?? -1) + 1;
 
-  const rows = exercises.map((e, i) => ({
+  const rows = withPSFlagOnEveryRow(exercises.map((e, i) => ({
     session_id: sessionId,
     ...exerciseDefaults(e),
     sort_order: startOrder + i,
-  }));
+  })));
 
   const { data, error } = await supabase
     .from("session_exercises")
@@ -546,32 +567,10 @@ export async function copySessionsRange(
   const exerciseRows = createdSessions.flatMap((sess, i) => {
     const sourceId = newSessionRows[i]._sourceSessionId;
     const sourceSession = src.find((s) => s.id === sourceId);
-    return (sourceSession?.exercises ?? []).map((e, sortIdx) => ({
-      session_id: sess.id,
-      name: e.name,
-      order: e.order ?? "",
-      sets: e.sets ?? 3,
-      reps: e.reps ?? "",
-      time: e.time ?? "",
-      rest: e.rest ?? "",
-      target_load: e.target_load ?? "",
-      tempo: e.tempo ?? "2-0-2",
-      each_side: e.each_side ?? false,
-      notes: e.notes ?? "",
-      video_url: e.video_url ?? "",
-      sort_order: sortIdx,
-      completion_only: e.completion_only ?? false,
-      track_velocity: e.track_velocity ?? false,
-      target_velocity: e.target_velocity ?? "",
-      track_pause: e.track_pause ?? false,
-      target_pause: e.target_pause ?? "",
-      ...(e.sprint_kind ? { sprint_kind: e.sprint_kind } : {}),
-      // Copying resets the log (no logged weights carried over) —
-      // matches the prototype's copyExercise(e, true), which keeps
-      // the progress flag but clears actual logged data since this
-      // is a fresh, not-yet-trained session.
-      log: Array.from({ length: e.sets ?? 3 }, () => ({ weight: "", done: false, reps: "" })),
-    }));
+    // Every prescribed field (Power/Speed set-up included) via the shared
+    // list; the log starts fresh - copies are not-yet-trained sessions.
+    return (sourceSession?.exercises ?? []).map((e, sortIdx) =>
+      toExerciseRow(e as unknown as Record<string, unknown>, sess.id, sortIdx));
   });
 
   if (exerciseRows.length) {
@@ -711,28 +710,8 @@ export async function propagateFutureOccurrences(
       const maxSort = targetExercises.length
         ? Math.max(...targetExercises.map((e: any) => e.sort_order ?? 0))
         : -1;
-      const rows = toAdd.map((e, i) => ({
-        session_id: target.id,
-        name: e.name,
-        order: e.order ?? "",
-        sets: e.sets ?? 3,
-        reps: e.reps ?? "",
-        time: e.time ?? "",
-        rest: e.rest ?? "",
-        target_load: e.target_load ?? "",
-        tempo: e.tempo ?? "",
-        each_side: e.each_side ?? false,
-        notes: e.notes ?? "",
-        video_url: e.video_url ?? "",
-        sort_order: maxSort + i + 1,
-        completion_only: e.completion_only ?? false,
-        track_velocity: e.track_velocity ?? false,
-        target_velocity: e.target_velocity ?? "",
-        track_pause: e.track_pause ?? false,
-        target_pause: e.target_pause ?? "",
-        ...(e.sprint_kind ? { sprint_kind: e.sprint_kind } : {}),
-        log: Array.from({ length: e.sets ?? 3 }, () => ({ weight: "", done: false, reps: "" })),
-      }));
+      const rows = toAdd.map((e, i) =>
+        toExerciseRow(e as unknown as Record<string, unknown>, target.id, maxSort + i + 1));
       const { error } = await supabase.from("session_exercises").insert(rows);
       if (error) throw error;
     }
@@ -759,6 +738,15 @@ export async function propagateFutureOccurrences(
         track_pause: sourceEx.track_pause ?? false,
         target_pause: sourceEx.target_pause ?? "",
         ...(sourceEx.sprint_kind ? { sprint_kind: sourceEx.sprint_kind } : {}),
+        // Power/Speed set-up (a P/S session, or a P/S exercise in a
+        // Strength session) - wasn't carried before, so "update future"
+        // left copies with the old metrics.
+        intensity_label: (sourceEx as any).intensity_label ?? null,
+        ps_tracked_metrics: (sourceEx as any).ps_tracked_metrics ?? null,
+        distance: (sourceEx as any).distance ?? null,
+        contacts: (sourceEx as any).contacts ?? null,
+        count_contacts: (sourceEx as any).count_contacts ?? true,
+        ...(sourceEx.is_power_speed !== undefined ? { is_power_speed: !!sourceEx.is_power_speed } : {}),
       }).eq("id", targetEx.id);
       if (error) throw error;
     }

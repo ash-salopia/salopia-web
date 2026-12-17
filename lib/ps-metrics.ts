@@ -126,6 +126,15 @@ export interface PSExercise {
   sort_order: number;
 }
 
+/**
+ * Whether a session_exercises row logs as Power/Speed: every exercise in a
+ * power_speed session, or one flagged is_power_speed (0157) inside any
+ * other session - e.g. a box jump paired with a squat in a Strength session.
+ */
+export function isPSRow(ex: { is_power_speed?: boolean | null } | null | undefined, sessionType: string | null | undefined): boolean {
+  return sessionType === "power_speed" || !!ex?.is_power_speed;
+}
+
 // ── Quality defaults ─────────────────────────────────────────────────────────
 
 export const QUALITY_META: Record<string, { label: string; color: string; icon: string; defaultMetrics: PSMetricKey[] }> = {
