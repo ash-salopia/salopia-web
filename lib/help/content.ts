@@ -1681,6 +1681,26 @@ export const HELP_ARTICLES: HelpArticle[] = [
     ],
   },
   {
+    id: "testing-only-people",
+    category: "testing",
+    title: "Testing people you don't coach (visiting groups)",
+    summary: "Test a visiting club or one-off group without adding them to your athlete list - their results and reports are kept for next time.",
+    keywords: ["testing only", "visiting", "guest", "non athlete", "one off", "screening", "external group", "not my athletes", "archive", "retest"],
+    body: [
+      {
+        type: "steps",
+        items: [
+          "**Testing** → **Group Testing** → **+ New group session**. Pick the battery and date; you can **Start grid** with nobody ticked.",
+          "On the sheet: **+ Add athletes** → **+ New person (testing only)**. Type their name, sex, date of birth (or type their age on the sheet later) and a **Group** such as the club or school name, then **Add to sheet**. The form stays open for the next person.",
+          "Test and type results as normal. **Reports** work exactly the same - individual reports, PDFs and the squad summary.",
+        ],
+      },
+      { type: "p", text: "Testing-only people are saved as **archived** from the start: they don't appear in your athlete list, session building, Live Group or leaderboards, and they don't use a seat on your plan. Nothing is sent to them." },
+      { type: "p", text: "**Retesting them later:** start a new group session, then **+ Add athletes** - they're under **Archived & testing-only**. Tap their group name to tick everyone in it. Their reports compare against their earlier tests as usual." },
+      { type: "tip", text: "If one of them becomes someone you coach, unarchive them from the Athletes page (Archived) - their testing history comes with them." },
+    ],
+  },
+  {
     id: "group-testing-offline",
     category: "testing",
     title: "Does the Group Testing grid need a connection?",

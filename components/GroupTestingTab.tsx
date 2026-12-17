@@ -6,7 +6,7 @@ import {
   listGroupTestSessions, createGroupTestSession, deleteGroupTestSession, getGroupTestSession,
   type GroupTestSessionSummary,
 } from "@/lib/data/testing";
-import { listAthletes } from "@/lib/data/athletes";
+import { listAthletes, listArchivedAthletes } from "@/lib/data/athletes";
 import { getOrganisationBilling } from "@/lib/data/billing";
 import { getMyBranding } from "@/lib/data/branding";
 import { planReportCapabilities, type ReportCapability } from "@/lib/billing/entitlements";
@@ -24,6 +24,8 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
   const router = useRouter();
   const [sessions, setSessions] = useState<GroupTestSessionSummary[]>([]);
   const [athletes, setAthletes] = useState<Athlete[]>([]);
+  // Archived + testing-only people (visiting groups) - pickable for a retest.
+  const [archived, setArchived] = useState<Athlete[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [migrationMissing, setMigrationMissing] = useState(false);
@@ -45,6 +47,7 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
       const [gs, a] = await Promise.all([listGroupTestSessions(), listAthletes()]);
       setSessions(gs);
       setAthletes(a);
+      listArchivedAthletes().then(setArchived).catch(() => {});
       getMyBranding().then(setBranding).catch(() => {});
       getOrganisationBilling().then((b) => setCapabilities(planReportCapabilities(b.plan))).catch(() => {});
     } catch (e) {
@@ -67,6 +70,11 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
     for (const a of athletes) if (a.group?.trim()) set.add(a.group.trim());
     return [...set].sort();
   }, [athletes]);
+  const archivedGroups = useMemo(() => {
+    const set = new Set<string>();
+    for (const a of archived) if (a.group?.trim()) set.add(a.group.trim());
+    return [...set].sort();
+  }, [archived]);
 
   const toggle = (id: string) => {
     setSelectedIds((prev) => {
@@ -75,10 +83,10 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
       return next;
     });
   };
-  const selectGroup = (g: string) => {
+  const selectGroup = (g: string, pool: Athlete[] = athletes) => {
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      const ids = athletes.filter((a) => a.group?.trim() === g).map((a) => a.id);
+      const ids = pool.filter((a) => a.group?.trim() === g).map((a) => a.id);
       const allIn = ids.every((id) => next.has(id));
       for (const id of ids) allIn ? next.delete(id) : next.add(id);
       return next;
@@ -91,11 +99,11 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
   };
 
   const handleCreate = async () => {
-    if (!batteryId || selectedIds.size === 0) return;
+    if (!batteryId) return;
     setSaving(true);
     setError("");
     try {
-      const chosen = athletes.filter((a) => selectedIds.has(a.id));
+      const chosen = [...athletes, ...archived].filter((a) => selectedIds.has(a.id));
       const fallbackName = `Testing — ${fmtDate(date)}`;
       const id = await createGroupTestSession({
         name: name.trim() || fallbackName,
@@ -242,11 +250,34 @@ export default function GroupTestingTab({ batteries }: { batteries: TestBattery[
                 {a.group && <span style={st.groupTag}>{a.group}</span>}
               </label>
             ))}
+            {archived.length > 0 && (
+              <>
+                <div style={st.sectionLabel}>Archived &amp; testing-only</div>
+                {archivedGroups.length > 0 && (
+                  <div style={st.chipRow}>
+                    {archivedGroups.map((g) => (
+                      <button key={g} style={st.chip} onClick={() => selectGroup(g, archived)}>{g}</button>
+                    ))}
+                  </div>
+                )}
+                {archived.map((a) => (
+                  <label key={a.id} style={st.athleteRow}>
+                    <input type="checkbox" checked={selectedIds.has(a.id)} onChange={() => toggle(a.id)} />
+                    <span>{a.name}</span>
+                    {a.group && <span style={st.groupTag}>{a.group}</span>}
+                  </label>
+                ))}
+              </>
+            )}
+          </div>
+          <div style={st.hint}>
+            Testing people you don&apos;t coach? Start the grid with nobody ticked, then use
+            &ldquo;+ Add athletes → New person (testing only)&rdquo; on the sheet.
           </div>
 
           <button
-            style={{ ...st.primaryBtn, alignSelf: "flex-start", opacity: (!batteryId || selectedIds.size === 0 || saving) ? 0.5 : 1 }}
-            disabled={!batteryId || selectedIds.size === 0 || saving}
+            style={{ ...st.primaryBtn, alignSelf: "flex-start", opacity: (!batteryId || saving) ? 0.5 : 1 }}
+            disabled={!batteryId || saving}
             onClick={handleCreate}
           >
             {saving ? "Creating…" : `Start grid (${selectedIds.size})`}
@@ -272,6 +303,7 @@ const st: Record<string, React.CSSProperties> = {
   cardName: { fontSize: 14, fontWeight: 700, color: "var(--text)" },
   cardMeta: { fontSize: 12, color: "var(--mute)", marginTop: 3 },
   dangerBtn: { background: "transparent", border: "1px solid #FF6B6B44", color: "#FF6B6B", borderRadius: 8, padding: "7px 12px", fontSize: 12, cursor: "pointer" },
+  sectionLabel: { fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--mute)", margin: "8px 0 2px", paddingTop: 6, borderTop: "1px solid var(--line)" },
   smallGhost: { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "7px 12px", fontSize: 12, cursor: "pointer" },
   form: { display: "flex", flexDirection: "column", gap: 8, background: "var(--panel)", border: "1px solid var(--line)", borderRadius: 12, padding: 16, maxWidth: 560 },
   formHead: { display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 },

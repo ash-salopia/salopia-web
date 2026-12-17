@@ -9,7 +9,7 @@ import {
   isDerivedMetric, derivedMetricValue, derivedMetricHint, isDsi, dsiZone,
   type GroupTestSessionDetail, type GroupTestAthlete,
 } from "@/lib/data/testing";
-import { listAthletes } from "@/lib/data/athletes";
+import { listAthletes, listArchivedAthletes, createTestingOnlyPerson } from "@/lib/data/athletes";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import { getOrganisationBilling } from "@/lib/data/billing";
 import { getMyBranding } from "@/lib/data/branding";
@@ -90,6 +90,24 @@ export default function GroupTestGridPage() {
   const timers = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
   // key -> the latest body waiting to be flushed
   const pendingBodies = useRef<Map<string, Record<string, unknown>>>(new Map());
+
+  // After a quick-added person: pull the new row in without a full reload
+  // (a reload would close the Add modal and reset cells still saving).
+  const mergeNewRows = useCallback(async () => {
+    const d = await getGroupTestSession(id);
+    setDetail((prev) => prev ? { ...prev, sessions: d.sessions, athletes: d.athletes } : d);
+    setBw((prev) => {
+      const n = { ...prev };
+      for (const s of d.sessions) if (!(s.id in n)) n[s.id] = s.bodyweight_kg != null ? String(s.bodyweight_kg) : "";
+      return n;
+    });
+    setAges((prev) => {
+      const n = { ...prev };
+      for (const s of d.sessions) if (!(s.id in n)) n[s.id] = s.age_years != null ? String(s.age_years) : "";
+      return n;
+    });
+    if (d.athletes.some((a) => !a.sex)) setShowSex(true);
+  }, [id]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -487,6 +505,10 @@ export default function GroupTestGridPage() {
             setAddOpen(false);
             await load();
           }}
+          onAddNew={async (person) => {
+            await addAthletesToGroupTestSession(id, [{ id: person.id, bodyweightKg: null }]);
+            await mergeNewRows();
+          }}
         />
       )}
     </div>
@@ -577,20 +599,80 @@ function SaveBanner({ anySaving, pending, failed }: { anySaving: boolean; pendin
 }
 
 // ── Add athletes modal ───────────────────────────────────────────────────────
-function AddAthletesModal({ currentAthleteIds, onClose, onAdd }: {
+// Three ways in: a new testing-only person (visiting group, one-off
+// screening - saved archived so they never clutter the athlete list or
+// use a seat), an active athlete, or someone archived / testing-only from
+// an earlier session (so a visiting group can be retested later).
+function AddAthletesModal({ currentAthleteIds, onClose, onAdd, onAddNew }: {
   currentAthleteIds: Set<string>;
   onClose: () => void;
   onAdd: (picked: Athlete[]) => Promise<void>;
+  onAddNew: (person: Athlete) => Promise<void>;
 }) {
   const [allAthletes, setAllAthletes] = useState<Athlete[]>([]);
+  const [archived, setArchived] = useState<Athlete[]>([]);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState("");
+  const [newOpen, setNewOpen] = useState(false);
+  const [nName, setNName] = useState("");
+  const [nSex, setNSex] = useState<"" | "male" | "female">("");
+  const [nDob, setNDob] = useState("");
+  const [nGroup, setNGroup] = useState("");
+  const [nBusy, setNBusy] = useState(false);
+  const [nError, setNError] = useState("");
+  const [added, setAdded] = useState<string[]>([]);
+  const nameRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     listAthletes().then(setAllAthletes).catch(() => {});
+    listArchivedAthletes().then(setArchived).catch(() => {});
   }, []);
 
-  const athletes = allAthletes.filter((x) => !currentAthleteIds.has(x.id));
+  const q = search.trim().toLowerCase();
+  const matches = (a: Athlete) => !q || a.name.toLowerCase().includes(q) || (a.group ?? "").toLowerCase().includes(q);
+  const athletes = allAthletes.filter((x) => !currentAthleteIds.has(x.id) && matches(x));
+  const archivedList = archived.filter((x) => !currentAthleteIds.has(x.id) && matches(x));
+  const pickable = [...athletes, ...archivedList];
+  const archivedGroups = [...new Set(archived.filter((x) => !currentAthleteIds.has(x.id)).map((a) => (a.group ?? "").trim()).filter(Boolean))].sort();
+
+  const toggle = (aid: string) => setPicked((p) => {
+    const n = new Set(p);
+    n.has(aid) ? n.delete(aid) : n.add(aid);
+    return n;
+  });
+  const pickGroup = (g: string) => setPicked((p) => {
+    const n = new Set(p);
+    const ids = archived.filter((a) => (a.group ?? "").trim() === g && !currentAthleteIds.has(a.id)).map((a) => a.id);
+    const allIn = ids.every((x) => n.has(x));
+    for (const x of ids) allIn ? n.delete(x) : n.add(x);
+    return n;
+  });
+
+  const addNew = async () => {
+    const name = nName.trim();
+    if (!name || nBusy) return;
+    setNBusy(true); setNError("");
+    try {
+      const person = await createTestingOnlyPerson({ name, group: nGroup.trim(), sex: nSex || null, dateOfBirth: nDob || null });
+      await onAddNew(person);
+      setAdded((a) => [...a, name]);
+      setNName(""); setNSex(""); setNDob("");
+      nameRef.current?.focus();
+    } catch (e) {
+      setNError(e instanceof Error ? e.message : "Could not add");
+    } finally {
+      setNBusy(false);
+    }
+  };
+
+  const row = (a: Athlete) => (
+    <label key={a.id} style={st.athleteRow}>
+      <input type="checkbox" checked={picked.has(a.id)} onChange={() => toggle(a.id)} />
+      <span>{a.name}</span>
+      {a.group && <span style={st.groupTag}>{a.group}</span>}
+    </label>
+  );
 
   return (
     <div style={st.overlay} onClick={onClose}>
@@ -599,33 +681,76 @@ function AddAthletesModal({ currentAthleteIds, onClose, onAdd }: {
           <div style={st.modalTitle}>Add athletes</div>
           <button style={st.closeBtn} onClick={onClose}>✕</button>
         </div>
-        {athletes.length === 0 ? (
-          <div style={st.empty}>Every active athlete is already in this session.</div>
+
+        <div style={st.newBox}>
+          {!newOpen ? (
+            <button style={{ ...st.ghostBtn, width: "100%" }} onClick={() => { setNewOpen(true); setTimeout(() => nameRef.current?.focus(), 0); }}>
+              + New person (testing only)
+            </button>
+          ) : (
+            <>
+              <div style={st.newTitle}>New person — testing only</div>
+              <div style={st.newHint}>
+                For people you test but don&apos;t coach. They go straight onto this sheet and are kept out of
+                your athlete list, sessions and seat count; their results and reports are saved for future testing.
+              </div>
+              <input
+                ref={nameRef} style={st.newInput} placeholder="Name" value={nName}
+                onChange={(e) => setNName(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter") addNew(); }}
+              />
+              <div style={{ display: "flex", gap: 6 }}>
+                <select style={{ ...st.newInput, flex: "0 0 92px" }} value={nSex} onChange={(e) => setNSex(e.target.value as "" | "male" | "female")}>
+                  <option value="">Sex</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+                <input type="date" style={{ ...st.newInput, flex: 1 }} value={nDob} onChange={(e) => setNDob(e.target.value)} title="Date of birth (or type their age on the sheet)" />
+              </div>
+              <input style={st.newInput} placeholder="Group (e.g. club or school)" value={nGroup} onChange={(e) => setNGroup(e.target.value)} />
+              <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                <button
+                  style={{ ...st.primaryBtn, whiteSpace: "nowrap", opacity: !nName.trim() || nBusy ? 0.5 : 1 }}
+                  disabled={!nName.trim() || nBusy}
+                  onClick={addNew}
+                >
+                  {nBusy ? "Adding…" : "Add to sheet"}
+                </button>
+                <span style={st.newHint}>Sex and date of birth are needed for norms - age can also go on the sheet.</span>
+              </div>
+              {nError && <div style={{ ...st.newHint, color: "#FF6B6B" }}>{nError}</div>}
+              {added.length > 0 && <div style={{ ...st.newHint, color: "var(--accent)" }}>Added: {added.join(", ")}</div>}
+            </>
+          )}
+        </div>
+
+        <input style={{ ...st.newInput, marginBottom: 8 }} placeholder="Search name or group" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {pickable.length === 0 ? (
+          <div style={{ ...st.empty, padding: "12px 0" }}>{q ? "No one matches." : "Every athlete is already in this session."}</div>
         ) : (
           <div style={st.modalList}>
-            {athletes.map((a) => (
-              <label key={a.id} style={st.athleteRow}>
-                <input
-                  type="checkbox"
-                  checked={picked.has(a.id)}
-                  onChange={() => setPicked((p) => {
-                    const n = new Set(p);
-                    n.has(a.id) ? n.delete(a.id) : n.add(a.id);
-                    return n;
-                  })}
-                />
-                <span>{a.name}</span>
-                {a.group && <span style={st.groupTag}>{a.group}</span>}
-              </label>
-            ))}
+            {athletes.map(row)}
+            {archivedList.length > 0 && (
+              <>
+                <div style={st.sectionLabel}>Archived &amp; testing-only</div>
+                {!q && archivedGroups.length > 0 && (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 4 }}>
+                    {archivedGroups.map((g) => (
+                      <button key={g} style={st.trialBtn} onClick={() => pickGroup(g)}>{g}</button>
+                    ))}
+                  </div>
+                )}
+                {archivedList.map(row)}
+              </>
+            )}
           </div>
         )}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 12 }}>
-          <button style={st.ghostBtn} onClick={onClose}>Cancel</button>
+          <button style={st.ghostBtn} onClick={onClose}>{added.length ? "Close" : "Cancel"}</button>
           <button
             style={{ ...st.primaryBtn, opacity: picked.size === 0 || busy ? 0.5 : 1 }}
             disabled={picked.size === 0 || busy}
-            onClick={async () => { setBusy(true); await onAdd(athletes.filter((a) => picked.has(a.id))); }}
+            onClick={async () => { setBusy(true); await onAdd(pickable.filter((a) => picked.has(a.id))); }}
           >
             {busy ? "Adding…" : `Add ${picked.size}`}
           </button>
@@ -692,4 +817,9 @@ const st: Record<string, React.CSSProperties> = {
   modalList: { display: "flex", flexDirection: "column", gap: 4, overflowY: "auto", border: "1px solid var(--line)", borderRadius: 8, padding: 8 },
   athleteRow: { display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text)" },
   groupTag: { fontSize: 10, color: "var(--mute)", marginLeft: "auto" },
+  sectionLabel: { fontSize: 10, fontWeight: 700, letterSpacing: 0.6, textTransform: "uppercase", color: "var(--mute)", margin: "8px 0 2px", paddingTop: 6, borderTop: "1px solid var(--line)" },
+  newBox: { display: "flex", flexDirection: "column", gap: 6, marginBottom: 10, paddingBottom: 10, borderBottom: "1px solid var(--line)" },
+  newTitle: { fontSize: 13, fontWeight: 700, color: "var(--text)" },
+  newHint: { fontSize: 11, color: "var(--mute)", lineHeight: 1.4 },
+  newInput: { width: "100%", boxSizing: "border-box", background: "var(--ink)", border: "1px solid var(--line)", color: "var(--text)", borderRadius: 6, padding: "8px 10px", fontSize: 13 },
 };

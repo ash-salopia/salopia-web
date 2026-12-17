@@ -129,6 +129,40 @@ export async function createAthlete(name: string, group: string, bodyweightKg: n
   return data;
 }
 
+// A testing-only person: someone tested in a group session (a visiting
+// club, a one-off screening) who isn't coached here. Saved archived from
+// the start, so they never appear in the athlete list, session building,
+// Live Group or leaderboards and don't use a seat - but their test
+// results, reports and history are kept, and they can be pulled into a
+// later group session from "Archived & testing-only". Unarchiving them
+// turns them into a normal athlete with that history attached.
+export async function createTestingOnlyPerson(p: {
+  name: string;
+  group: string;
+  sex: "male" | "female" | null;
+  dateOfBirth: string | null;
+}): Promise<Athlete> {
+  const supabase = createClient();
+  const organisation_id = await getMyOrganisationId();
+  const { data, error } = await supabase
+    .from("athletes")
+    .insert({
+      name: p.name, group: p.group, organisation_id, archived: true,
+      sex: p.sex, date_of_birth: p.dateOfBirth || null,
+    })
+    .select()
+    .single();
+  if (error) {
+    if (error.message.includes("SEAT_LIMIT_REACHED")) {
+      throw new Error("Your plan's athlete limit is blocking this. Run migration 0156 (testing-only people don't use a seat), or archive an athlete to free a seat.");
+    }
+    throw error;
+  }
+  const { data: { user } } = await supabase.auth.getUser();
+  if (user) await supabase.from("coach_athletes").insert({ coach_id: user.id, athlete_id: data.id });
+  return data;
+}
+
 export async function updateAthlete(
   id: string,
   patch: Partial<Pick<Athlete, "name" | "group" | "bodyweight_kg">>
