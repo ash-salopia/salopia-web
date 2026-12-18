@@ -29,6 +29,19 @@ export async function findLibraryEntryByName(name: string): Promise<LibraryEntry
 export async function saveLibraryEntry(
   entry: Partial<LibraryEntry> & { name: string }
 ): Promise<LibraryEntry> {
+  try {
+    return await saveLibraryEntryOnce(entry);
+  } catch (e) {
+    // 0158 unique name: a second save of the same new exercise landed
+    // first (double-tap) - it exists now, so this save becomes an update.
+    if ((e as { code?: string })?.code === "23505") return saveLibraryEntryOnce(entry);
+    throw e;
+  }
+}
+
+async function saveLibraryEntryOnce(
+  entry: Partial<LibraryEntry> & { name: string }
+): Promise<LibraryEntry> {
   const supabase = createClient();
   const existing = await findLibraryEntryByName(entry.name);
 
