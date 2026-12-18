@@ -2,8 +2,9 @@
 
 // Dropdowns for a gym's weight steps (lib/load-increments.ts) - shared by
 // the coach's Settings -> Gym weights and the athlete app's "My gym".
+// Also the plyo box heights, for the box-height quick picks.
 
-import { DUMBBELL_OPTIONS, KETTLEBELL_OPTIONS, MACHINE_OPTIONS, PLATE_OPTIONS, type LoadIncrements } from "@/lib/load-increments";
+import { BOX_OPTIONS, DUMBBELL_OPTIONS, KETTLEBELL_OPTIONS, MACHINE_OPTIONS, PLATE_OPTIONS, type LoadIncrements } from "@/lib/load-increments";
 
 export default function GymIncrementsPicker({
   value,
@@ -40,6 +41,11 @@ export default function GymIncrementsPicker({
       {row("Machines & cables", (
         <select style={s.select} disabled={disabled} value={value.machine} onChange={(e) => onChange({ ...value, machine: Number(e.target.value) })}>
           {MACHINE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+        </select>
+      ))}
+      {row("Plyo boxes", (
+        <select style={s.select} disabled={disabled} value={value.box} onChange={(e) => onChange({ ...value, box: Number(e.target.value) })}>
+          {BOX_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       ))}
     </div>

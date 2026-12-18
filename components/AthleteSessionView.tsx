@@ -23,6 +23,7 @@ import { saveWithRetry, usePendingSaveCount, useFailedSaveCount, clearFailedSave
 import { todayISO } from "@/lib/date-utils";
 import { DEFAULT_BANDS, bandLabel, bandOf, isBandExercise, isMiniBandExercise, type Band } from "@/lib/bands";
 import { guessLoads, lastWeightsByExercise } from "@/lib/quick-loads";
+import { lastPSValuesByExercise, type PSLastValues } from "@/lib/quick-ps";
 import type { LoadIncrements } from "@/lib/load-increments";
 import type { Session, SessionExercise, SetLog } from "@/types";
 import { repsForSet, setGroups } from "@/lib/exercise-dose";
@@ -185,6 +186,11 @@ export default function AthleteSessionView({
   // Last time's kg per exercise, for the quick-pick load buttons.
   const lastWeights = useMemo(
     () => (session ? lastWeightsByExercise(allSessions as never, session) : new Map<string, number[]>()),
+    [allSessions, session]
+  );
+  // Last time's box height / load / reps per Power/Speed exercise, for its quick picks.
+  const lastPS = useMemo(
+    () => (session ? lastPSValuesByExercise(allSessions as never, session) : new Map<string, PSLastValues>()),
     [allSessions, session]
   );
 
@@ -493,6 +499,8 @@ export default function AthleteSessionView({
         checkedInToday={checkedInToday}
         wellnessCheckIn={wellnessCheckIn}
         painCheckIn={painCheckIn}
+        lastPS={lastPS}
+        increments={increments}
       />
     );
   }
@@ -588,6 +596,8 @@ export default function AthleteSessionView({
                 onSaveNotes={(notes) => saveExerciseNotes(session.id, ex.id, notes)}
                 onSwapOrSkipDone={refetchSession}
                 rt={rt}
+                lastPS={lastPS.get(ex.name.trim().toLowerCase())}
+                increments={increments}
               />
             );
           }

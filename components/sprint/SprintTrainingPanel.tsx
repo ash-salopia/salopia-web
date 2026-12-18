@@ -6,6 +6,7 @@ import {
   REDUCTION_LABEL, fmtDist,
   type SprintAttempt, type SprintKind, type SprintPrescription, type SprintSettings, type AttemptFeedback, type ExternalBaseline, type SprintGuideline,
 } from "@/lib/sprint";
+import { psNeighbours } from "@/lib/quick-ps";
 
 // Training mode for one athlete and one sprint condition (0143/0144) -
 // used by the coach's Sprint Station (shared tablet), the formal sled test
@@ -83,6 +84,7 @@ export default function SprintTrainingPanel({
   const [error, setError] = useState("");
   const [last, setLast] = useState<{ attempt: SprintAttempt; fb: AttemptFeedback }[] | null>(null);
   const firstInput = useRef<HTMLInputElement>(null);
+  const [addedFocus, setAddedFocus] = useState(false);
 
   // A different fixed test load keeps the sled and changes the plates.
   useEffect(() => { setAdded(String(addedFromTotal(targetTotal, sled || defaultSled))); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [targetTotal]);
@@ -179,7 +181,7 @@ export default function SprintTrainingPanel({
           <span style={s.plus}>+</span>
           <label style={s.smallField}>
             <span style={s.mutedSmall}>Added plates (kg)</span>
-            <input style={s.smallInput} inputMode="decimal" value={added} onChange={(e) => setAdded(e.target.value)} />
+            <input style={s.smallInput} inputMode="decimal" value={added} onFocus={() => setAddedFocus(true)} onChange={(e) => setAdded(e.target.value)} />
           </label>
           <span style={s.plus}>=</span>
           <div style={s.totalBox}><span style={s.mutedSmall}>Total</span><b>{kg(total)}</b></div>
@@ -188,6 +190,24 @@ export default function SprintTrainingPanel({
           )}
         </div>
       )}
+      {sledKind && addedFocus && (() => {
+        // Quick picks for the added plates (lib/quick-ps.ts): last time's plates,
+        // and a plate step either side of what's in the box now.
+        const lastAdded = [...history].filter((a) => a.kind === kind && a.date < date).sort((a, b) => (a.date < b.date ? 1 : -1))[0]?.added_kg;
+        const picks = [...new Set([...(addedKg > 0 ? psNeighbours("load", "sled", addedKg) : [5, 10]), ...(lastAdded ? [Number(lastAdded)] : [])])]
+          .filter((n) => n > 0 && n !== addedKg).sort((a, b) => a - b);
+        if (!picks.length) return null;
+        return (
+          <div style={s.quickPicks}>
+            <span style={s.mutedSmall}>Quick pick:</span>
+            {picks.map((v) => (
+              <button key={v} type="button" style={s.quickPickBtn} onClick={() => { setAdded(String(v)); setAddedFocus(false); }}>
+                +{v}kg{v === Number(lastAdded) ? " (last)" : ""}
+              </button>
+            ))}
+          </div>
+        );
+      })()}
 
       <div style={s.distRow}>
         <span style={s.mutedSmall}>Timed distances</span>
@@ -329,6 +349,8 @@ function Toggle({ on, onLabel, offLabel, onChange }: { on: boolean; onLabel: str
 }
 
 const s: Record<string, React.CSSProperties> = {
+  quickPicks: { display: "flex", alignItems: "center", flexWrap: "wrap", gap: 6, margin: "-4px 0 10px 0" },
+  quickPickBtn: { background: "var(--accent-dim)", border: "1px solid var(--accent)", color: "var(--text)", borderRadius: 8, padding: "7px 10px", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap" },
   wrap: { display: "flex", flexDirection: "column", gap: 10 },
   cards: { display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(118px, 1fr))", gap: 8 },
   card: { background: "var(--ink)", border: "1px solid var(--line)", borderRadius: 10, padding: "8px 10px", minWidth: 0 },

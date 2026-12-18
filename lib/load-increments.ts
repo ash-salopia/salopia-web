@@ -16,9 +16,10 @@ export interface LoadIncrements {
   kettlebell: number; // kg between bells
   plate: number; // smallest plate - a barbell goes up by two of them
   machine: number; // pin-stack / cable steps
+  box: number; // cm between plyo box heights (box / drop / depth jumps)
 }
 
-export const DEFAULT_INCREMENTS: LoadIncrements = { dumbbell: "1-2", kettlebell: 4, plate: 1.25, machine: 2.5 };
+export const DEFAULT_INCREMENTS: LoadIncrements = { dumbbell: "1-2", kettlebell: 4, plate: 1.25, machine: 2.5, box: 15 };
 
 export const DUMBBELL_OPTIONS: { value: DumbbellSteps; label: string }[] = [
   { value: "1-2", label: "1kg up to 10kg, then 2kg" },
@@ -30,6 +31,7 @@ export const DUMBBELL_OPTIONS: { value: DumbbellSteps; label: string }[] = [
 export const KETTLEBELL_OPTIONS = [2, 4].map((v) => ({ value: v, label: `Every ${v}kg` }));
 export const PLATE_OPTIONS = [0.5, 1, 1.25, 2.5].map((v) => ({ value: v, label: `${v}kg plates (bar +${v * 2}kg)` }));
 export const MACHINE_OPTIONS = [1, 2.5, 5].map((v) => ({ value: v, label: `Every ${v}kg` }));
+export const BOX_OPTIONS = [5, 10, 15].map((v) => ({ value: v, label: `Every ${v}cm (${v}, ${v * 2}, ${v * 3}cm…)` }));
 
 export function resolveIncrements(
   athlete: Partial<LoadIncrements> | null | undefined,
@@ -43,7 +45,7 @@ function clean(v: Partial<LoadIncrements> | null | undefined): Partial<LoadIncre
   if (!v || typeof v !== "object") return {};
   const out: Partial<LoadIncrements> = {};
   if (DUMBBELL_OPTIONS.some((o) => o.value === v.dumbbell)) out.dumbbell = v.dumbbell;
-  for (const k of ["kettlebell", "plate", "machine"] as const) {
+  for (const k of ["kettlebell", "plate", "machine", "box"] as const) {
     const n = Number(v[k]);
     if (Number.isFinite(n) && n > 0) out[k] = n;
   }

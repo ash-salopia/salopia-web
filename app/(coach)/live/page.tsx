@@ -29,6 +29,7 @@ import {
 import { repsForSet, looksTimed } from "@/lib/exercise-dose";
 import { useOrgBands, useOrgIncrements } from "@/lib/use-org-bands";
 import { guessLoads } from "@/lib/quick-loads";
+import { guessPSValues, isPSPickKey, psSetValues } from "@/lib/quick-ps";
 import { resolveIncrements } from "@/lib/load-increments";
 import { bandLabel, bandOf, isBandExercise, isMiniBandExercise } from "@/lib/bands";
 import { exerciseMatchesQuery } from "@/lib/exercise-name-match";
@@ -926,12 +927,44 @@ export default function LiveGroupPage() {
                                           defaultValue={set.set_metrics[key] ?? ""}
                                           inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
                                           style={s.setInput}
+                                          data-ps-set={`${ex.id}:${si}:${key}`}
+                                          onFocus={() => setLoadFocus(`ps:${ex.id}:${si}:${key}`)}
                                           onBlur={(e) => { if (e.target.value !== (set.set_metrics[key] ?? "")) setSM(si, key, e.target.value); }}
                                         />
                                       </label>
                                     ))}
                                   </div>
                                 )}
+                                {!completionOnly && (() => {
+                                  // Quick picks for box height / load / reps (lib/quick-ps.ts) - never for measured results.
+                                  const key = setMetrics.find((k) => loadFocus === `ps:${ex.id}:${si}:${k}`);
+                                  if (!key || !isPSPickKey(key)) return null;
+                                  if (set.done && (set.set_metrics[key] ?? "").trim()) return null;
+                                  const picks = guessPSValues(key, ex, log, si, psSetValues(prevEx?.log),
+                                    resolveIncrements(activeAthlete.load_increments, orgIncrements));
+                                  if (!picks.length) return null;
+                                  return (
+                                    <div style={s.quickLoads}>
+                                      <span style={s.quickLoadLabel}>Quick pick:</span>
+                                      {picks.map((v) => (
+                                        <button key={v} type="button" style={s.quickLoadBtn}
+                                          onMouseDown={(e) => e.preventDefault()}
+                                          onClick={() => {
+                                            setLoadFocus(null);
+                                            setSM(si, key, String(v));
+                                            const nextKey = setMetrics.find((k) => k !== key && !(set.set_metrics[k] ?? "").trim());
+                                            if (nextKey) setTimeout(() => {
+                                              const el = document.querySelector<HTMLInputElement>(`[data-ps-set="${ex.id}:${si}:${nextKey}"]`);
+                                              el?.focus();
+                                              el?.select();
+                                            }, 80);
+                                          }}>
+                                          {v}{PS_METRIC_META[key].unit}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  );
+                                })()}
                                 {!completionOnly && repMetrics.length > 0 && (
                                   Array.from({ length: Math.max(1, set.rep_metrics.length) }).map((_, ri) => (
                                     <div key={ri} style={s.psRepRow}>
@@ -943,6 +976,7 @@ export default function LiveGroupPage() {
                                             defaultValue={set.rep_metrics[ri]?.[key] ?? ""}
                                             inputMode="decimal" placeholder={PS_METRIC_META[key].placeholder}
                                             style={s.setInput}
+                                            onFocus={() => setLoadFocus(null)}
                                             onBlur={(e) => { if (e.target.value !== (set.rep_metrics[ri]?.[key] ?? "")) setRM(si, ri, key, e.target.value); }}
                                           />
                                           <span style={s.psRepUnit}>{PS_METRIC_META[key].short}</span>

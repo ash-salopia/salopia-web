@@ -21,6 +21,8 @@ import AthleteSwapExerciseModal from "@/components/AthleteSwapExerciseModal";
 import AthleteSprintLogger from "@/components/sprint/AthleteSprintLogger";
 import { useSessionCheckIn, lockedContentStyle } from "@/lib/use-session-checkin";
 import type { Session } from "@/types";
+import { guessPSValues, isPSPickKey, type PSLastValues } from "@/lib/quick-ps";
+import type { LoadIncrements } from "@/lib/load-increments";
 import {
   PS_METRIC_META, resolveTrackedMetrics, normalizePSLog,
   type PSMetricKey, type PSSetLog,
@@ -35,6 +37,8 @@ export default function PowerSpeedAthleteView({
   checkedInToday,
   wellnessCheckIn,
   painCheckIn,
+  lastPS,
+  increments,
 }: {
   session: Session;
   token: string;
@@ -50,6 +54,8 @@ export default function PowerSpeedAthleteView({
   checkedInToday?: boolean;
   wellnessCheckIn?: boolean;
   painCheckIn?: boolean;
+  lastPS?: Map<string, PSLastValues>; // last time's box height / load / reps, for quick picks
+  increments?: LoadIncrements;
 }) {
   const [session, setSession] = useState(initialSession);
   const [error, setError] = useState("");
@@ -145,6 +151,8 @@ export default function PowerSpeedAthleteView({
               }}
               onSaveNotes={(notes) => saveExerciseNotes(ex.id, notes)}
               onSwapOrSkipDone={onUpdated}
+              lastPS={lastPS?.get(String(ex.name ?? "").trim().toLowerCase())}
+              increments={increments}
               rt={rt}
             />
           ))}
@@ -174,7 +182,7 @@ export default function PowerSpeedAthleteView({
 
 // Also used for a Power/Speed exercise inside a Strength session (0157),
 // rendered by AthleteSessionView alongside the kg x reps lifts.
-export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSaveNotes, onSwapOrSkipDone, rt }: {
+export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChange, onSaveNotes, onSwapOrSkipDone, rt, lastPS, increments }: {
   ex: any;
   token: string;
   sessionId: string;
@@ -184,6 +192,8 @@ export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChang
   onSaveNotes: (notes: string) => void;
   onSwapOrSkipDone: () => void;
   rt: RestTimerState;
+  lastPS?: PSLastValues;
+  increments?: LoadIncrements;
 }) {
   const tracked = resolveTrackedMetrics(ex.ps_tracked_metrics, ex.tempo, ex.intensity_label);
   const reps = parseInt(String(ex.reps ?? "")) || 4;
@@ -202,6 +212,8 @@ export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChang
   const [swapOpen, setSwapOpen] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
   const [undoingOptOut, setUndoingOptOut] = useState(false);
+  // Which set-up box is focused ("set:key"), to show quick picks under it (lib/quick-ps.ts).
+  const [pickFocus, setPickFocus] = useState<string | null>(null);
 
   const handleUndoOptOut = async () => {
     setUndoingOptOut(true);
@@ -357,11 +369,44 @@ export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChang
                         <span style={s.boxLabel}>{PS_METRIC_META[key].label}{PS_METRIC_META[key].unit ? ` (${PS_METRIC_META[key].unit})` : ""}</span>
                         <input value={set.set_metrics[key] ?? ""} inputMode="decimal"
                           placeholder={PS_METRIC_META[key].placeholder}
+                          data-ps-set={`${ex.id}:${si}:${key}`}
+                          onFocus={() => setPickFocus(`${si}:${key}`)}
                           onChange={(e) => setMetric(si, key, e.target.value)} style={s.input} />
                       </label>
                     ))}
                   </div>
                 )}
+                {!completionOnly && (() => {
+                  const [fsi, fkey] = (pickFocus ?? "").split(":");
+                  if (Number(fsi) !== si || !fkey) return null;
+                  const key = fkey as PSMetricKey;
+                  if (!setMetrics.includes(key) || !isPSPickKey(key)) return null;
+                  if (set.done && (set.set_metrics[key] ?? "").trim()) return null;
+                  const picks = guessPSValues(key, ex, log, si, lastPS, increments);
+                  if (!picks.length) return null;
+                  const unit = PS_METRIC_META[key].unit;
+                  return (
+                    <div style={s.quickPicks}>
+                      <span style={s.quickPickLabel}>Quick pick:</span>
+                      {picks.map((v) => (
+                        <button key={v} type="button" style={s.quickPickBtn}
+                          onClick={() => {
+                            setPickFocus(null);
+                            setMetric(si, key, String(v));
+                            // On to the next empty set-up box in this set, if there is one.
+                            const nextKey = setMetrics.find((k) => k !== key && !(set.set_metrics[k] ?? "").trim());
+                            if (nextKey) setTimeout(() => {
+                              const el = document.querySelector<HTMLInputElement>(`[data-ps-set="${ex.id}:${si}:${nextKey}"]`);
+                              el?.focus();
+                              el?.select();
+                            }, 60);
+                          }}>
+                          {v}{unit}
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })()}
 
                 {/* Rep-level metrics: a compact grid - one row per
                     tracked metric, one narrow column per rep (or a
@@ -387,6 +432,7 @@ export function ExerciseLog({ ex, token, sessionId, saving, onSave, onNotesChang
                           {Array.from({ length: colCount }).map((_, ci) => (
                             <input key={ci} value={set.rep_metrics[ci]?.[key] ?? ""} inputMode="decimal"
                               placeholder={PS_METRIC_META[key].placeholder}
+                              onFocus={() => setPickFocus(null)}
                               onChange={(e) => repMetric(si, ci, key, e.target.value)}
                               style={s.repGridInput} />
                           ))}
@@ -474,6 +520,9 @@ const s: Record<string, React.CSSProperties> = {
   doneBtn: { width: 30, height: 30, borderRadius: 6, border: "1px solid var(--line)", background: "transparent", color: "var(--mute)", cursor: "pointer", fontSize: 13 },
   doneBtnOn: { background: "#10B98122", color: "#10B981", borderColor: "#10B981" },
   boxRow: { display: "flex", flexWrap: "wrap" as const, gap: 8 },
+  quickPicks: { display: "flex", alignItems: "center", flexWrap: "nowrap", gap: 5, padding: "6px 0 2px 0" },
+  quickPickLabel: { fontSize: 11, fontWeight: 600, color: "var(--mute)", marginRight: 1, whiteSpace: "nowrap" },
+  quickPickBtn: { flex: "1 1 0", minWidth: 0, maxWidth: 96, background: "var(--accent-dim)", border: "1px solid var(--accent)", color: "var(--text)", borderRadius: 8, padding: "7px 4px", fontSize: 13, fontWeight: 700, cursor: "pointer", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "clip" },
   box: { display: "flex", flexDirection: "column" as const, gap: 3, flex: "1 1 90px" },
   boxLabel: { fontSize: 10, fontWeight: 700, color: "var(--mute)", textTransform: "uppercase" as const },
   // Rep-metric grid: one row per tracked metric, one narrow column per

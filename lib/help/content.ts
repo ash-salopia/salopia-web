@@ -1201,15 +1201,17 @@ export const HELP_ARTICLES: HelpArticle[] = [
     category: "programmes",
     title: "Quick-pick weights and gym weight steps",
     summary: "Tap a kg box and three buttons offer the likely weight - one tap logs the set.",
-    keywords: ["quick pick", "quick select", "weights", "dumbbell", "kettlebell", "plates", "increments", "gym", "2kg", "2.5kg", "1.25kg"],
+    keywords: ["quick pick", "quick select", "weights", "dumbbell", "kettlebell", "plates", "increments", "gym", "2kg", "2.5kg", "1.25kg", "box height", "box jump", "drop jump", "plyo box", "sled", "power speed"],
     body: [
       { type: "p", text: "When an athlete taps a kg box (in their app, or you in Live group), **Quick pick** buttons appear under the set: one step lighter, the most likely weight, and one step heavier. Tapping one logs the set with its reps. The middle weight is the set before, else your %1RM target, else what they lifted on that set last time, else your prescribed kg. A weight they actually lifted (or you typed) stays exactly as it is in the middle - 7.5kg offers 7 / 7.5 / 8, or 5 / 7.5 / 10 if your dumbbells go every 2.5kg - and either side is the next weight your gym has." },
       { type: "p", text: "The steps follow the gym's weights: **Settings \u2192 Gym equipment \u2192 Gym weights** sets dumbbells (e.g. 1kg up to 10kg, then 2kg), kettlebells, the smallest barbell plates (1.25kg plates = the bar goes up 2.5kg) and machines. An athlete who trains somewhere else can set their own gym in their app under **Settings \u2192 My gym's weights**." },
       { type: "steps", items: [
-        "For your gym: **Settings \u2192 Gym equipment \u2192 Gym weights**. Choose from the dropdowns - **Dumbbells** (1kg up to 10kg then 2kg, 1kg up to 10kg then 2.5kg, or every 1 / 2 / 2.5kg), **Kettlebells** (every 2 or 4kg), **Smallest barbell plates** (0.5 / 1 / 1.25 / 2.5kg) and **Machines & cables** (every 1 / 2.5 / 5kg). It saves automatically.",
+        "For your gym: **Settings \u2192 Gym equipment \u2192 Gym weights**. Choose from the dropdowns - **Dumbbells** (1kg up to 10kg then 2kg, 1kg up to 10kg then 2.5kg, or every 1 / 2 / 2.5kg), **Kettlebells** (every 2 or 4kg), **Smallest barbell plates** (0.5 / 1 / 1.25 / 2.5kg) **Machines & cables** (every 1 / 2.5 / 5kg) and **Plyo boxes** (every 5 / 10 / 15cm). It saves automatically.",
         "For an athlete at a different gym: in their app they open **Settings \u2192 My gym's weights**, tick **I train at a different gym (set my own weights)** and choose from the same dropdowns. Theirs is used instead of yours; untick to go back to yours.",
       ] },
       { type: "note", text: "Which step applies comes from the exercise name: dumbbell/goblet lifts (and raises, flys and curls that don't say - Lat Raise, Hammer Curl) use the dumbbell steps, kettlebell lifts the kettlebell steps, barbell lifts (squat, deadlift, bench, presses...) go up by two of the smallest plates, and machine/cable lifts the machine steps." },
+      { type: "p", text: "**Power / speed exercises** get quick picks too, for the set-up boxes only: **Box height**, **Load** and **Reps**. Did 30cm drop jumps last time? Tapping the Box height box offers 15 / 30 / 45cm (with boxes every 15cm). The middle value is this set or an earlier set today, else your prescribed reps (reps only), else what they used last time. Box heights step by **Plyo boxes** in Gym weights, loads by the gym's weight steps (sleds and prowlers in 5kg plates), reps by one. In a sled sprint, tapping **Added plates** offers a plate either side and last time's plates." },
+      { type: "note", text: "Results the athlete measures - sprint times, jump height, distance, RSI, contact time, power and velocity - never get quick picks, so nobody taps a likely-looking number instead of reading the stopwatch or force plate. Those are what PBs, testing reports and trends are built on." },
     ],
   },
   {
