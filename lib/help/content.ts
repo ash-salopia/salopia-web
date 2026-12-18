@@ -1334,7 +1334,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
           "Click **Live group** in the sidebar.",
           "Choose **★ Starred** (athletes you've starred) or **Group** (pick a group).",
           "Each athlete is a tab across the top. Click a tab to see their session.",
-          "Use the session dropdown to switch between today's, the next, or yesterday's session for that athlete.",
+          "Use the session dropdown to switch between today's, the next, or yesterday's session for that athlete. It also lists their **Last workout** (the last day they logged anything, even weeks ago) with how many exercises they completed - pick it to see which exercises were done (green dots), then **Back to today**. Live Group always reopens on today's session.",
           "Click **Open full session →** for the complete builder/timer view.",
         ],
       },

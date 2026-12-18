@@ -58,6 +58,23 @@ function minutesAgo(iso: string): string {
   const m = Math.max(0, Math.round((Date.now() - Date.parse(iso)) / 60000));
   return m === 0 ? "just now" : m === 1 ? "1 min ago" : `${m} mins ago`;
 }
+// Anything logged in a session: a set ticked done (lifts and Power/Speed
+// both carry `done` per set) or a session RPE.
+function sessionHasLogged(x: Session): boolean {
+  if ((x as any).rpe != null) return true;
+  return (x.exercises ?? []).some((e) => Array.isArray(e.log) && (e.log as any[]).some((l) => l?.done));
+}
+
+// How many exercises had at least one set done, across a day's sessions
+// (skipped exercises don't count toward the total).
+function exercisesDone(list: Session[]): { done: number; total: number } {
+  const exs = list.flatMap((x) => x.exercises ?? []).filter((e) => !(e as any).opted_out);
+  return {
+    done: exs.filter((e) => Array.isArray(e.log) && (e.log as any[]).some((l) => l?.done)).length,
+    total: exs.length,
+  };
+}
+
 function fmtDate(iso: string): string {
   const today = todayISO();
   const tomorrow = addDays(today, 1);
@@ -359,21 +376,48 @@ export default function LiveGroupPage() {
     : eligibleAthletes;
   const hiddenByCap = eligibleAthletes.length - shownAthletes.length;
 
-  const athleteSessions = (athleteId: string): Session[] => {
+  // Same-day sessions in the order they were made (AM before PM).
+  const byDateThenMade = (a: Session, b: Session) =>
+    a.date !== b.date ? (a.date < b.date ? -1 : 1) : String((a as any).created_at ?? "").localeCompare(String((b as any).created_at ?? ""));
+
+  const windowSessions = (athleteId: string): Session[] => {
     const today  = todayISO();
     const cutoff = addDays(today, -1);   // include yesterday's late sessions
     const ahead  = addDays(today, 7);    // only show up to 1 week ahead
     return sessions
       .filter((s) => s.athlete_id === athleteId && s.date >= cutoff && s.date <= ahead)
-      // Same-day sessions in the order they were made (AM before PM).
-      .sort((a, b) => a.date !== b.date ? (a.date < b.date ? -1 : 1) : String((a as any).created_at ?? "").localeCompare(String((b as any).created_at ?? "")));
+      .sort(byDateThenMade);
+  };
+
+  // The day of the athlete's last workout - the most recent day before
+  // today with a set ticked done (or a session RPE) - which may be weeks
+  // ago. Offered in the session dropdown so the coach can see what was
+  // completed last time before today's session.
+  const lastWorkoutDate = (athleteId: string): string | null => {
+    const today = todayISO();
+    let best: string | null = null;
+    for (const x of sessions) {
+      if (x.athlete_id !== athleteId || x.date >= today || (best && x.date <= best)) continue;
+      if (sessionHasLogged(x)) best = x.date;
+    }
+    return best;
+  };
+
+  // Dropdown choices: the window above, plus the last workout's day when
+  // it's older than that.
+  const athleteSessions = (athleteId: string): Session[] => {
+    const win = windowSessions(athleteId);
+    const last = lastWorkoutDate(athleteId);
+    if (!last || win.some((x) => x.date === last)) return win;
+    return [...sessions.filter((x) => x.athlete_id === athleteId && x.date === last).sort(byDateThenMade), ...win];
   };
 
   const getActiveSession = (athleteId: string): Session | null => {
-    const choices = athleteSessions(athleteId);
-    if (!choices.length) return null;
     const pinned = sessionMap[athleteId];
-    if (pinned) { const f = choices.find((s) => s.id === pinned); if (f) return f; }
+    if (pinned) { const f = athleteSessions(athleteId).find((s) => s.id === pinned); if (f) return f; }
+    // Never opens on the old last-workout day by itself - only when picked.
+    const choices = windowSessions(athleteId);
+    if (!choices.length) return null;
     const today = todayISO();
     return choices.find((s) => s.date === today)
       ?? choices.filter((s) => s.date > today)[0]
@@ -390,9 +434,18 @@ export default function LiveGroupPage() {
     return athleteSessions(athleteId).filter((s) => s.date === active.date);
   };
 
-  const setSessionPin = (athleteId: string, sessionId: string) => {
-    const next = { ...sessionMap, [athleteId]: sessionId };
-    setSessionMap(next); lsSetObj(LS_SES, next);
+  const setSessionPin = (athleteId: string, sessionId: string | null) => {
+    const next = { ...sessionMap };
+    if (sessionId) next[athleteId] = sessionId; else delete next[athleteId];
+    setSessionMap(next);
+    // A look back at an old workout isn't remembered - next time Live
+    // Group opens on today's session as usual.
+    const cutoff = addDays(todayISO(), -1);
+    const saved = Object.fromEntries(Object.entries(next).filter(([, id]) => {
+      const picked = sessions.find((x) => x.id === id);
+      return !picked || picked.date >= cutoff;
+    }));
+    lsSetObj(LS_SES, saved);
     setExpandedEx(null);
   };
 
@@ -806,6 +859,8 @@ export default function LiveGroupPage() {
   const daySessions   = activeAthlete ? getDaySessions(activeAthlete.id) : [];
   const multiDay      = daySessions.length > 1;
   // Dropdown picks a DAY - one option per date, naming every session on it.
+  const lastDay       = activeAthlete ? lastWorkoutDate(activeAthlete.id) : null;
+  const lookingBack   = !!daySessions[0] && daySessions[0].date < todayISO();
   const dayChoices = sessChoices.reduce<{ date: string; sessions: Session[] }[]>((acc, x) => {
     const last = acc[acc.length - 1];
     if (last && last.date === x.date) last.sessions.push(x); else acc.push({ date: x.date, sessions: [x] });
@@ -1147,12 +1202,14 @@ export default function LiveGroupPage() {
                   {activeAthlete.group && <div style={s.panelGroup}>{activeAthlete.group}</div>}
                 </div>
                 <div style={s.sesRow}>
-                  {dayChoices.length > 1 ? (
+                  {dayChoices.length > 1 || (!activeSess && dayChoices.length > 0) ? (
                     <select style={s.sesSelect} value={daySessions[0]?.id ?? ""}
-                      onChange={(e) => setSessionPin(activeAthlete.id, e.target.value)}>
+                      onChange={(e) => setSessionPin(activeAthlete.id, e.target.value || null)}>
+                      {!activeSess && <option value="">No upcoming sessions</option>}
                       {dayChoices.map((d) => (
                         <option key={d.date} value={d.sessions[0].id}>
-                          {fmtDate(d.date)} - {d.sessions.map((x) => x.name || "Session").join(" + ")}
+                          {d.date === lastDay ? "Last workout · " : ""}{fmtDate(d.date)} - {d.sessions.map((x) => x.name || "Session").join(" + ")}
+                          {d.date === lastDay ? ` (${exercisesDone(d.sessions).done}/${exercisesDone(d.sessions).total} done)` : ""}
                         </option>
                       ))}
                     </select>
@@ -1186,6 +1243,20 @@ export default function LiveGroupPage() {
                   )}
                 </div>
               </div>
+
+              {lookingBack && (() => {
+                const { done, total } = exercisesDone(daySessions);
+                const ago = Math.round((Date.parse(todayISO()) - Date.parse(daySessions[0].date)) / 864e5);
+                return (
+                  <div style={s.lookBack}>
+                    <span>
+                      <b>{daySessions[0].date === lastDay ? "Last workout" : "Past session"}</b> · {fmtDate(daySessions[0].date)}
+                      {ago > 1 ? ` (${ago} days ago)` : ""} · {done} of {total} exercise{total === 1 ? "" : "s"} completed
+                    </span>
+                    <button style={s.lookBackBtn} onClick={() => setSessionPin(activeAthlete.id, null)}>Back to today</button>
+                  </div>
+                );
+              })()}
 
               {daySessions.map((activeSess, dayIdx) => {
               const meta = TYPE_META[activeSess.type ?? "strength"];
@@ -1836,6 +1907,8 @@ const s: Record<string, React.CSSProperties> = {
   daySessionHead: { display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 },
   daySessionName: { display: "flex", alignItems: "center", gap: 8, fontSize: 15, fontWeight: 700, color: "var(--text)", minWidth: 0 },
   daySessionCount: { fontSize: 11, fontWeight: 700, color: "var(--mute)", border: "1px solid var(--line)", borderRadius: 6, padding: "2px 6px" },
+  lookBack:     { display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" as const, background: "var(--accent-dim)", border: "1px solid var(--accent)", borderRadius: 8, padding: "8px 12px", margin: "0 0 10px 0", fontSize: 13, color: "var(--text)" },
+  lookBackBtn:  { background: "transparent", border: "1px solid var(--accent)", color: "var(--text)", borderRadius: 8, padding: "5px 10px", fontSize: 12, fontWeight: 600, cursor: "pointer" },
   sesNone:      { fontSize: 13, color: "var(--mute)", fontStyle: "italic" as const },
   openBtn:      { background: "var(--accent)", color: "#0a1420", border: "none", borderRadius: 8, padding: "8px 16px", fontSize: 13, fontWeight: 700, cursor: "pointer" },
   noteBtn:      { background: "transparent", border: "1px solid var(--line)", color: "var(--mute)", borderRadius: 8, padding: "8px 12px", fontSize: 12, fontWeight: 600, cursor: "pointer" },
